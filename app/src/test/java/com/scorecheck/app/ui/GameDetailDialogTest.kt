@@ -43,12 +43,16 @@ class GameDetailDialogTest {
     private var dismissed = false
     private var visibility = -1f
 
+    private var favorites by mutableStateOf(emptySet<String>())
+
     private fun showDialog() {
         compose.setContent {
             var open by mutableStateOf(true)
             ScorecheckTheme(color = ThemeColor.TURF) {
                 if (open) {
                     GameDetailDialog(
+                        favoriteIds = favorites,
+                        onToggleFavorite = { t -> favorites = if (t.id in favorites) favorites - t.id else favorites + t.id },
                         state = DetailUiState(game = detail.game, detail = detail, loading = false),
                         onDismiss = { dismissed = true; open = false },
                         onRefresh = {},
@@ -131,6 +135,17 @@ class GameDetailDialogTest {
         compose.waitForIdle()
         assertFalse(dismissed)
         assertEquals(1f, visibility, 0.01f)
+    }
+
+    @Test fun starButtonTogglesFavorite() {
+        showDialog()
+        compose.onNodeWithContentDescription("Add Ohio State to favorites").performClick()
+        compose.waitForIdle()
+        assertEquals(setOf("194"), favorites)
+        compose.onNodeWithContentDescription("Remove Ohio State from favorites").performClick()
+        compose.waitForIdle()
+        assertEquals(emptySet<String>(), favorites)
+        assertFalse(dismissed)
     }
 
     @Test fun closeButtonDismisses() {

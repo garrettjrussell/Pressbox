@@ -95,6 +95,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore, viewModel: Scor
     val onGameClick: (Game) -> Unit = viewModel::openGame
     // 0..1, driven by the details pop-up; read only in the draw phase so blurring doesn't recompose.
     val blur = remember { mutableFloatStateOf(0f) }
+    val favoriteIds = remember(settings.favorites) { settings.favoriteIds }
 
     Scaffold(
         modifier = Modifier.graphicsLayer {
@@ -119,8 +120,8 @@ private fun HomeScreen(settings: Settings, store: SettingsStore, viewModel: Scor
         },
     ) { padding ->
         when (tab) {
-            Tab.LIVE -> LiveScreen(viewModel, padding, settings.liveRefresh, onGameClick)
-            Tab.SCORES -> ResultsScreen(viewModel, padding, onGameClick)
+            Tab.LIVE -> LiveScreen(viewModel, padding, settings.liveRefresh, favoriteIds, onGameClick)
+            Tab.SCORES -> ResultsScreen(viewModel, padding, favoriteIds, onGameClick)
             Tab.SETTINGS -> SettingsScreen(settings, store, padding)
         }
     }
@@ -131,6 +132,8 @@ private fun HomeScreen(settings: Settings, store: SettingsStore, viewModel: Scor
             onDismiss = viewModel::closeGame,
             onRefresh = viewModel::refreshDetail,
             refreshMillis = settings.detailRefresh.millis,
+            favoriteIds = favoriteIds,
+            onToggleFavorite = { team -> store.toggleFavorite(team.toFavorite()) },
             onVisibility = { v -> blur.floatValue = v },
         )
     }

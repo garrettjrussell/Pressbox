@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SportsFootball
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +48,7 @@ private val kickoffDay = DateTimeFormatter.ofPattern("EEE M/d")
 
 /** Compact two-line scoreboard row: teams and scores on the left, status on the right. */
 @Composable
-fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
             Modifier
@@ -56,8 +57,8 @@ fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TeamLine(game.away, game)
-                TeamLine(game.home, game)
+                TeamLine(game.away, game, game.away.id in favoriteIds)
+                TeamLine(game.home, game, game.home.id in favoriteIds)
             }
             VerticalDivider(
                 Modifier.fillMaxHeight().padding(horizontal = 10.dp),
@@ -69,7 +70,7 @@ fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TeamLine(team: TeamScore, game: Game) {
+private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
     // In a final, dim the losing side so the winner stands out.
     val dimmed = game.state == GameState.FINAL && !team.isWinner
     val color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
@@ -101,6 +102,14 @@ private fun TeamLine(team: TeamScore, game: Game) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+            if (isFavorite) {
+                Icon(
+                    Icons.Filled.Star,
+                    contentDescription = "Favorite",
+                    modifier = Modifier.padding(start = 4.dp).size(12.dp),
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
             if (team.hasPossession) {

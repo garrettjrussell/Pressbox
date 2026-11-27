@@ -70,6 +70,9 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -120,6 +123,8 @@ fun GameDetailDialog(
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
     refreshMillis: Long? = RefreshInterval.DEFAULT.millis,
+    favoriteIds: Set<String> = emptySet(),
+    onToggleFavorite: (TeamScore) -> Unit = {},
     onVisibility: (Float) -> Unit = {},
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
@@ -189,6 +194,8 @@ fun GameDetailDialog(
                 state = state,
                 onDismiss = dismiss,
                 onRefresh = onRefresh,
+                favoriteIds = favoriteIds,
+                onToggleFavorite = onToggleFavorite,
                 modifier = Modifier
                     .padding(16.dp)
                     .widthIn(max = 560.dp)
@@ -329,6 +336,8 @@ internal fun GameDetailCard(
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    favoriteIds: Set<String> = emptySet(),
+    onToggleFavorite: (TeamScore) -> Unit = {},
 ) {
     Card(
         shape = MaterialTheme.shapes.extraLarge,
@@ -336,12 +345,18 @@ internal fun GameDetailCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = modifier,
     ) {
-        CardContent(state, onDismiss, onRefresh)
+        CardContent(state, onDismiss, onRefresh, favoriteIds, onToggleFavorite)
     }
 }
 
 @Composable
-private fun CardContent(state: DetailUiState, onDismiss: () -> Unit, onRefresh: () -> Unit) {
+private fun CardContent(
+    state: DetailUiState,
+    onDismiss: () -> Unit,
+    onRefresh: () -> Unit,
+    favoriteIds: Set<String>,
+    onToggleFavorite: (TeamScore) -> Unit,
+) {
     val game = state.currentGame
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 4.dp),
@@ -365,9 +380,9 @@ private fun CardContent(state: DetailUiState, onDismiss: () -> Unit, onRefresh: 
         modifier = Modifier.fillMaxSize(),
     ) {
         if (state.detail != null) {
-            gameDetailItems(state.detail)
+            gameDetailItems(state.detail, favoriteIds, onToggleFavorite)
         } else {
-            item(contentType = "header") { ScoreHeader(game) }
+            item(contentType = "header") { ScoreHeader(game, favoriteIds, onToggleFavorite) }
             if (state.error != null) item {
                 EmptyState(
                     icon = Icons.Outlined.CloudOff,
@@ -382,8 +397,12 @@ private fun CardContent(state: DetailUiState, onDismiss: () -> Unit, onRefresh: 
 }
 
 /** The detail sections, shown for whatever data the game has (pregame games have few). */
-internal fun LazyListScope.gameDetailItems(detail: GameDetail) {
-    item(contentType = "header") { ScoreHeader(detail.game) }
+internal fun LazyListScope.gameDetailItems(
+    detail: GameDetail,
+    favoriteIds: Set<String> = emptySet(),
+    onToggleFavorite: (TeamScore) -> Unit = {},
+) {
+    item(contentType = "header") { ScoreHeader(detail.game, favoriteIds, onToggleFavorite) }
     if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
         item(contentType = "section") { Section("Line score") { LineScore(detail.game) } }
     }
@@ -411,10 +430,10 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ScoreHeader(game: Game) {
+private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: (TeamScore) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HeaderTeam(game.away, Modifier.weight(1f))
+            HeaderTeam(game.away, game.away.id in favoriteIds, { onToggleFavorite(game.away) }, Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 8.dp)) {
                 if (game.state == GameState.PRE) {
                     Text("vs", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -426,7 +445,7 @@ private fun ScoreHeader(game: Game) {
                     }
                 }
             }
-            HeaderTeam(game.home, Modifier.weight(1f))
+            HeaderTeam(game.home, game.home.id in favoriteIds, { onToggleFavorite(game.home) }, Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -451,7 +470,7 @@ private fun ScoreHeader(game: Game) {
 }
 
 @Composable
-private fun HeaderTeam(team: TeamScore, modifier: Modifier = Modifier) {
+private fun HeaderTeam(team: TeamScore, isFavorite: Boolean, onToggleFavorite: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(56.dp))
@@ -473,6 +492,13 @@ private fun HeaderTeam(team: TeamScore, modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis,
         )
         team.record?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        IconToggleButton(checked = isFavorite, onCheckedChange = { onToggleFavorite() }) {
+            Icon(
+                if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                contentDescription = if (isFavorite) "Remove ${team.shortName} from favorites" else "Add ${team.shortName} to favorites",
+                tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

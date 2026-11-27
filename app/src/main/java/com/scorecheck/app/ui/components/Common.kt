@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,4 +50,14 @@ fun EmptyState(
             FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
         }
     }
+}
+
+@Composable
+fun NoFavoritesYet(modifier: Modifier = Modifier) {
+    EmptyState(
+        icon = androidx.compose.material.icons.Icons.Outlined.StarOutline,
+        title = "No favorite teams yet",
+        message = "Open any game and tap the star next to a team to add it to your favorites.",
+        modifier = modifier,
+    )
 }

@@ -22,8 +22,12 @@ import java.time.Instant
 data class Filters(
     val conference: Conference,
     val topTwentyFiveOnly: Boolean = false,
+    /** Only games with a starred team. Searches all of FBS, ignoring [conference]. */
+    val favoritesOnly: Boolean = false,
 ) {
-    fun apply(games: List<Game>): List<Game> = if (topTwentyFiveOnly) games.filter { it.isRankedMatchup } else games
+    fun apply(games: List<Game>, favoriteIds: Set<String>): List<Game> = games.filter { g ->
+        (!topTwentyFiveOnly || g.isRankedMatchup) && (!favoritesOnly || g.involvesAny(favoriteIds))
+    }
 }
 
 data class LiveUiState(
@@ -64,8 +68,13 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
         Filters(
             conference = conferences.firstOrNull { it.id == prefs.getString(KEY_CONFERENCE, null) } ?: league.defaultConference,
             topTwentyFiveOnly = prefs.getBoolean(KEY_TOP25, false),
+            favoritesOnly = prefs.getBoolean(KEY_FAVORITES_ONLY, false),
         )
     )
+
+    /** The ESPN group actually fetched: favorites mode looks across all of FBS. */
+    private val fetchConference: Conference
+        get() = _filters.value.let { if (it.favoritesOnly) league.defaultConference else it.conference }
     val filters: StateFlow<Filters> = _filters.asStateFlow()
 
     private val _live = MutableStateFlow(LiveUiState())
@@ -87,9 +96,25 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setConference(conference: Conference) {
         if (conference == _filters.value.conference) return
-        _filters.update { it.copy(conference = conference) }
-        prefs.edit().putString(KEY_CONFERENCE, conference.id).apply()
-        // Drop the old conference's games so they don't flash while the new ones load.
+        changeFetchedGroup {
+            _filters.update { it.copy(conference = conference) }
+            prefs.edit().putString(KEY_CONFERENCE, conference.id).apply()
+        }
+    }
+
+    fun setFavoritesOnly(enabled: Boolean) {
+        changeFetchedGroup {
+            _filters.update { it.copy(favoritesOnly = enabled) }
+            prefs.edit().putBoolean(KEY_FAVORITES_ONLY, enabled).apply()
+        }
+    }
+
+    /** Applies [change]; if that changes which group is fetched, reloads both tabs. */
+    private inline fun changeFetchedGroup(change: () -> Unit) {
+        val before = fetchConference
+        change()
+        if (fetchConference == before) return
+        // Drop the old group's games so they don't flash while the new ones load.
         liveJob?.cancel()
         _live.update { LiveUiState() }
         refreshLive()
@@ -105,7 +130,7 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
     /** Refreshes the current week's scoreboard. Called on a timer while the Live tab is visible. */
     fun refreshLive() {
         if (liveJob?.isActive == true) return
-        val conference = _filters.value.conference
+        val conference = fetchConference
         liveJob = viewModelScope.launch {
             _live.update { it.copy(loading = true) }
             runCatching { repo.scoreboard(conference = conference) }
@@ -133,7 +158,7 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun loadResults(week: Week?) {
         resultsJob?.cancel()
-        val conference = _filters.value.conference
+        val conference = fetchConference
         resultsJob = viewModelScope.launch {
             _results.update { it.copy(loading = true, selectedWeek = week ?: it.selectedWeek, error = null) }
             runCatching { repo.scoreboard(week, conference) }
@@ -176,6 +201,7 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
     private companion object {
         const val KEY_CONFERENCE = "conference"
         const val KEY_TOP25 = "top25"
+        const val KEY_FAVORITES_ONLY = "favorites_only"
     }
 }
 

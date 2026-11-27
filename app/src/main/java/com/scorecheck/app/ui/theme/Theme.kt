@@ -41,10 +41,22 @@ fun ScorecheckTheme(
                 if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             else -> dynamicColorScheme(seedColor = seed ?: ThemeColor.TURF.seed!!, isDark = dark, isAmoled = false)
         }
-        if (black) base.toBlack() else base
+        val neutral = base.withNeutralText(dark)
+        if (black) neutral.toBlack() else neutral
     }
     MaterialTheme(colorScheme = colorScheme, content = content)
 }
+
+/**
+ * Main text is neutral (pure white in dark/black, near-black in light) and secondary text is a
+ * neutral gray, so only accents (primary, containers, indicators) carry the theme color.
+ */
+private fun ColorScheme.withNeutralText(dark: Boolean): ColorScheme =
+    if (dark) {
+        copy(onBackground = Color.White, onSurface = Color.White, onSurfaceVariant = Color(0xFFC2C2C2))
+    } else {
+        copy(onBackground = Color(0xFF1A1A1A), onSurface = Color(0xFF1A1A1A), onSurfaceVariant = Color(0xFF5E5E5E))
+    }
 
 /** OLED black: pure black background, with containers only slightly lifted so cards stay visible. */
 private fun ColorScheme.toBlack(): ColorScheme = copy(

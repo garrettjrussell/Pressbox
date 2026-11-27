@@ -35,4 +35,22 @@ class SettingsStoreTest {
         assertEquals("MIN_2", prefs.getString("live_refresh", null))
         assertEquals("BLACK", prefs.getString("theme_mode", null))
     }
+
+    @Test fun favoritesToggleAndPersist() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = SettingsStore(context)
+        val osu = FavoriteTeam("194", "Ohio State", "https://example/osu.png")
+        store.toggleFavorite(osu)
+        store.toggleFavorite(FavoriteTeam("8", "Arkansas", null))
+        assertEquals(listOf("Arkansas", "Ohio State"), store.settings.value.favorites.map { it.name })
+        // A fresh store (like after an app restart) reads them back.
+        assertEquals(store.settings.value.favorites, SettingsStore(context).settings.value.favorites)
+        store.toggleFavorite(osu)
+        assertEquals(setOf("8"), store.settings.value.favoriteIds)
+    }
+
+    @Test fun corruptFavoritesDataIsIgnored() {
+        assertEquals(emptyList<FavoriteTeam>(), SettingsStore.decodeFavorites("not json"))
+        assertEquals(emptyList<FavoriteTeam>(), SettingsStore.decodeFavorites(null))
+    }
 }

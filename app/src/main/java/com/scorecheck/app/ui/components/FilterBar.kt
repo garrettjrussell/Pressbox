@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -24,20 +26,34 @@ import androidx.compose.ui.unit.dp
 import com.scorecheck.app.data.Conference
 import com.scorecheck.app.ui.Filters
 
-/** Conference picker plus Top 25 toggle, shared by both tabs. */
+/** Favorites star, conference picker and Top 25 toggle, shared by both tabs. */
 @Composable
 fun FilterBar(
     filters: Filters,
     conferences: List<Conference>,
     onConference: (Conference) -> Unit,
     onTopTwentyFive: (Boolean) -> Unit,
+    onFavorites: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = filters.favoritesOnly,
+            onClick = { onFavorites(!filters.favoritesOnly) },
+            label = {
+                Icon(
+                    if (filters.favoritesOnly) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                    contentDescription = "Favorites only",
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            },
+        )
         var expanded by remember { mutableStateOf(false) }
         Box {
             FilterChip(
-                selected = filters.conference != conferences.first(),
+                selected = filters.conference != conferences.first() && !filters.favoritesOnly,
+                // Favorites mode searches all of FBS, so the conference doesn't apply.
+                enabled = !filters.favoritesOnly,
                 onClick = { expanded = true },
                 label = { Text(filters.conference.name) },
                 trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose conference") },

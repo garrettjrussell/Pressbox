@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.IconButton
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -72,7 +76,33 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item { SectionHeader("Score updates") }
+        item { SectionHeader("Favorite teams") }
+        if (settings.favorites.isEmpty()) {
+            item {
+                Text(
+                    "No favorites yet. Open any game and tap the star next to a team. Then use the star " +
+                        "filter on the Live and Scores tabs to see just their games.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+        } else {
+            items(settings.favorites, key = { "fav-${it.id}" }) { team ->
+                ListItem(
+                    leadingContent = { AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(32.dp)) },
+                    headlineContent = { Text(team.name) },
+                    trailingContent = {
+                        IconButton(onClick = { store.toggleFavorite(team) }) {
+                            Icon(Icons.Filled.Star, contentDescription = "Remove ${team.name} from favorites", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+
+        item { SectionHeader("Score updates", Modifier.padding(top = 12.dp)) }
         item {
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp)) {

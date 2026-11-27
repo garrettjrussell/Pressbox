@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.scorecheck.app.data.Game
 import com.scorecheck.app.ui.components.FilterBar
+import com.scorecheck.app.ui.components.NoFavoritesYet
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,10 +40,15 @@ private val dayFormat = DateTimeFormatter.ofPattern("EEEE, MMMM d")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onGameClick: (Game) -> Unit) {
+fun ResultsScreen(
+    viewModel: ScoresViewModel,
+    contentPadding: PaddingValues,
+    favoriteIds: Set<String>,
+    onGameClick: (Game) -> Unit,
+) {
     val state by viewModel.results.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
-    val visibleGames = remember(state.games, filters) { filters.apply(state.games) }
+    val visibleGames = remember(state.games, filters, favoriteIds) { filters.apply(state.games, favoriteIds) }
 
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
         // Week picker
@@ -69,6 +75,7 @@ fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onG
             conferences = viewModel.conferences,
             onConference = viewModel::setConference,
             onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
+            onFavorites = viewModel::setFavoritesOnly,
         )
         Box(Modifier.fillMaxWidth()) {
             if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -100,16 +107,21 @@ fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onG
                             onAction = viewModel::retryResults,
                         )
                     }
+                    filters.favoritesOnly && favoriteIds.isEmpty() -> item { NoFavoritesYet() }
                     !state.loading && visibleGames.isEmpty() -> item {
                         EmptyState(
                             icon = Icons.Outlined.EventBusy,
-                            title = if (filters.topTwentyFiveOnly) "No ranked teams played" else "No games this week",
-                            message = filters.conference.name.takeIf { filters.conference != viewModel.conferences.first() },
+                            title = when {
+                                filters.favoritesOnly -> "No favorites played this week"
+                                filters.topTwentyFiveOnly -> "No ranked teams played"
+                                else -> "No games this week"
+                            },
+                            message = filters.conference.name.takeIf { filters.conference != viewModel.conferences.first() && !filters.favoritesOnly },
                         )
                     }
                     else -> grouped.forEach { (date, games) ->
                         item(key = "day-$date", contentType = "header") { SectionHeader(date?.format(dayFormat) ?: "Date TBD") }
-                        items(games, key = { it.id }, contentType = { "game" }) { GameCard(it, onClick = { onGameClick(it) }) }
+                        items(games, key = { it.id }, contentType = { "game" }) { GameCard(it, favoriteIds, onClick = { onGameClick(it) }) }
                     }
                 }
             }

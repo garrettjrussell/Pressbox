@@ -35,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.scorecheck.app.data.FavoriteTeam
 import com.scorecheck.app.data.SettingsStore
 import com.scorecheck.app.data.ThemeMode
 import com.scorecheck.app.ui.components.CompactNavItem
@@ -78,7 +79,7 @@ class ScreenshotTest {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SectionHeader("Live now · 1")
-                    games.forEach { GameCard(it, onClick = {}) }
+                    games.forEach { GameCard(it, setOf("194"), onClick = {}) }
                 }
             }
         }
@@ -92,7 +93,7 @@ class ScreenshotTest {
             val settings by store.settings.collectAsState()
             ScorecheckTheme(mode = settings.themeMode, color = ThemeColor.TURF) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 2) }) { padding ->
-                    SettingsScreen(settings.copy(themeColor = ThemeColor.TURF), store, padding)
+                    SettingsScreen(settings.copy(themeColor = ThemeColor.TURF, favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
                 }
             }
         }
@@ -110,7 +111,7 @@ class ScreenshotTest {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         SectionHeader("Live now · 1")
-                        games.forEach { GameCard(it, onClick = {}) }
+                        games.forEach { GameCard(it, setOf("194"), onClick = {}) }
                     }
                 }
             }
@@ -135,12 +136,12 @@ class ScreenshotTest {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     // Note: Robolectric doesn't render RenderEffect, so the real app's background blur isn't visible here.
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        board.games.forEach { GameCard(it, onClick = {}) }
+                        board.games.forEach { GameCard(it, setOf("194"), onClick = {}) }
                     }
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)), contentAlignment = Alignment.Center) {
                         GameDetailCard(
                             state = DetailUiState(game = detail.game, detail = detail, loading = false),
-                            onDismiss = {}, onRefresh = {},
+                            onDismiss = {}, onRefresh = {}, favoriteIds = setOf("194"),
                             modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().fillMaxHeight(0.86f),
                         )
                     }

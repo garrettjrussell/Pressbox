@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** How often to re-fetch scores while a screen is open. [millis] null = only when you pull to refresh. */
 enum class RefreshInterval(val label: String, val millis: Long?) {
@@ -39,12 +42,18 @@ enum class ThemeColor(val label: String, val seed: Color?) {
     GOLD("Gold", Color(0xFFB3893C)),
 }
 
+/** A starred team. Name and logo are kept so Settings can list favorites without a network call. */
+data class FavoriteTeam(val id: String, val name: String, val logoUrl: String?)
+
 data class Settings(
     val liveRefresh: RefreshInterval = RefreshInterval.DEFAULT,
     val detailRefresh: RefreshInterval = RefreshInterval.DEFAULT,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val themeColor: ThemeColor = ThemeColor.WALLPAPER,
-)
+    val favorites: List<FavoriteTeam> = emptyList(),
+) {
+    val favoriteIds: Set<String> get() = favorites.mapTo(HashSet()) { it.id }
+}
 
 /** App-wide settings, persisted in SharedPreferences and exposed as a flow. */
 class SettingsStore internal constructor(context: Context) {
@@ -56,6 +65,7 @@ class SettingsStore internal constructor(context: Context) {
             detailRefresh = prefs.enum(KEY_DETAIL, RefreshInterval.DEFAULT),
             themeMode = prefs.enum(KEY_MODE, ThemeMode.SYSTEM),
             themeColor = prefs.enum(KEY_COLOR, ThemeColor.WALLPAPER),
+            favorites = decodeFavorites(prefs.getString(KEY_FAVORITES, null)),
         )
     )
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -64,6 +74,14 @@ class SettingsStore internal constructor(context: Context) {
     fun setDetailRefresh(v: RefreshInterval) = save(KEY_DETAIL, v) { it.copy(detailRefresh = v) }
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
     fun setThemeColor(v: ThemeColor) = save(KEY_COLOR, v) { it.copy(themeColor = v) }
+
+    fun toggleFavorite(team: FavoriteTeam) {
+        val current = _settings.value.favorites
+        val updated = if (current.any { it.id == team.id }) current.filterNot { it.id == team.id }
+        else (current + team).sortedBy { it.name }
+        prefs.edit().putString(KEY_FAVORITES, encodeFavorites(updated)).apply()
+        _settings.update { it.copy(favorites = updated) }
+    }
 
     private fun save(key: String, value: Enum<*>, change: (Settings) -> Settings) {
         prefs.edit().putString(key, value.name).apply()
@@ -78,6 +96,24 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_DETAIL = "detail_refresh"
         private const val KEY_MODE = "theme_mode"
         private const val KEY_COLOR = "theme_color"
+        private const val KEY_FAVORITES = "favorites"
+
+        internal fun encodeFavorites(list: List<FavoriteTeam>): String = JsonArray(
+            list.map { f ->
+                buildJsonObject {
+                    put("id", f.id)
+                    put("name", f.name)
+                    f.logoUrl?.let { put("logo", it) }
+                }
+            }
+        ).toString()
+
+        internal fun decodeFavorites(raw: String?): List<FavoriteTeam> = runCatching {
+            espnJson.parseToJsonElement(raw ?: return emptyList()).arr.orEmpty().mapNotNull { e ->
+                val o = e.obj ?: return@mapNotNull null
+                FavoriteTeam(o["id"].str ?: return@mapNotNull null, o["name"].str ?: "Team", o["logo"].str)
+            }
+        }.getOrDefault(emptyList())
 
         @Volatile private var instance: SettingsStore? = null
 

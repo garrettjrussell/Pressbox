@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.remember
 import com.scorecheck.app.ui.components.FilterBar
+import com.scorecheck.app.ui.components.NoFavoritesYet
 import com.scorecheck.app.ui.liveSections
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,11 +47,12 @@ fun LiveScreen(
     viewModel: ScoresViewModel,
     contentPadding: PaddingValues,
     refresh: RefreshInterval,
+    favoriteIds: Set<String>,
     onGameClick: (Game) -> Unit,
 ) {
     val state by viewModel.live.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
-    val (live, upcoming, finals) = remember(state.games, filters) { filters.apply(state.games).liveSections() }
+    val (live, upcoming, finals) = remember(state.games, filters, favoriteIds) { filters.apply(state.games, favoriteIds).liveSections() }
 
     // Poll for fresh scores only while the screen is visible and the app is in the foreground.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -72,6 +74,7 @@ fun LiveScreen(
         conferences = viewModel.conferences,
         onConference = viewModel::setConference,
         onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
+        onFavorites = viewModel::setFavoritesOnly,
     )
     PullToRefreshBox(
         isRefreshing = state.loading && state.lastUpdated == null,
@@ -116,26 +119,30 @@ fun LiveScreen(
             }
             if (state.lastUpdated == null) return@LazyColumn
 
+            if (filters.favoritesOnly && favoriteIds.isEmpty()) {
+                item { NoFavoritesYet() }
+                return@LazyColumn
+            }
             if (live.isEmpty()) {
                 item {
                     EmptyState(
                         icon = Icons.Outlined.SportsFootball,
-                        title = "No games in progress",
+                        title = if (filters.favoritesOnly) "No favorites playing right now" else "No games in progress",
                         message = "Live games show up here automatically at kickoff.",
                     )
                 }
             } else {
-                section("Live now · ${live.size}", live, onGameClick)
+                section("Live now · ${live.size}", live, favoriteIds, onGameClick)
             }
-            section("Up next", upcoming.take(MAX_UPCOMING), onGameClick)
-            section("Final this week", finals, onGameClick)
+            section("Up next", upcoming.take(MAX_UPCOMING), favoriteIds, onGameClick)
+            section("Final this week", finals, favoriteIds, onGameClick)
         }
     }
     }
 }
 
-private fun LazyListScope.section(title: String, games: List<Game>, onGameClick: (Game) -> Unit) {
+private fun LazyListScope.section(title: String, games: List<Game>, favoriteIds: Set<String>, onGameClick: (Game) -> Unit) {
     if (games.isEmpty()) return
     item(key = "header-$title", contentType = "header") { SectionHeader(title) }
-    items(games, key = { "$title-${it.id}" }, contentType = { "game" }) { GameCard(it, onClick = { onGameClick(it) }) }
+    items(games, key = { "$title-${it.id}" }, contentType = { "game" }) { GameCard(it, favoriteIds, onClick = { onGameClick(it) }) }
 }

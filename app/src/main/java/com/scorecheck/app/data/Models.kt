@@ -51,7 +51,9 @@ data class TeamScore(
     val hasPossession: Boolean,
     /** Points per period, e.g. ["7", "3", "0", "14"]. */
     val lineScores: List<String> = emptyList(),
-)
+) {
+    fun toFavorite() = FavoriteTeam(id, shortName, logoUrl)
+}
 
 data class Game(
     val id: String,
@@ -67,6 +69,8 @@ data class Game(
     val situation: String?,
 ) {
     val isRankedMatchup: Boolean get() = away.rank != null || home.rank != null
+
+    fun involvesAny(teamIds: Set<String>): Boolean = away.id in teamIds || home.id in teamIds
 }
 
 /** One selectable week (or bowl/playoff round) in the season calendar. */
