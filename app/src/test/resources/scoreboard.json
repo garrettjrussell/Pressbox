@@ -1,0 +1,54 @@
+{
+  "leagues": [{
+    "season": {"year": 2026, "type": {"type": 2}},
+    "calendar": [
+      {"label": "Regular Season", "value": "2", "entries": [
+        {"label": "Week 13", "detail": "Nov 17-23", "value": "13", "startDate": "2026-11-17T08:00Z", "endDate": "2026-11-24T07:59Z"},
+        {"label": "Week 14", "detail": "Nov 24-30", "value": "14", "startDate": "2026-11-24T08:00Z", "endDate": "2026-12-01T07:59Z"}
+      ]},
+      {"label": "Postseason", "value": "3", "entries": [
+        {"label": "Bowls", "value": "1", "startDate": "2026-12-13T08:00Z", "endDate": "2027-01-20T07:59Z"}
+      ]}
+    ]
+  }],
+  "season": {"type": 2, "year": 2026},
+  "week": {"number": 14},
+  "events": [
+    {
+      "id": "401",
+      "date": "2026-11-28T17:00Z",
+      "competitions": [{
+        "status": {"displayClock": "4:12", "period": 3, "type": {"name": "STATUS_IN_PROGRESS", "state": "in", "completed": false, "shortDetail": "4:12 - 3rd"}},
+        "venue": {"fullName": "Ohio Stadium"},
+        "broadcasts": [{"names": ["FOX"]}],
+        "situation": {"possession": "194", "downDistanceText": "2nd & 7 at MICH 35"},
+        "competitors": [
+          {"homeAway": "home", "score": "21", "team": {"id": "194", "shortDisplayName": "Ohio State", "displayName": "Ohio State Buckeyes", "abbreviation": "OSU", "logo": "https://example/osu.png"}, "curatedRank": {"current": 2}, "records": [{"type": "total", "summary": "11-0"}]},
+          {"homeAway": "away", "score": "17", "team": {"id": "130", "shortDisplayName": "Michigan", "displayName": "Michigan Wolverines", "abbreviation": "MICH"}, "curatedRank": {"current": 99}, "records": [{"summary": "8-3"}]}
+        ]
+      }]
+    },
+    {
+      "id": "402",
+      "date": "2026-11-27T00:30Z",
+      "competitions": [{
+        "status": {"type": {"name": "STATUS_FINAL", "state": "post", "completed": true, "shortDetail": "Final/OT"}},
+        "competitors": [
+          {"homeAway": "home", "score": "30", "winner": false, "team": {"id": "1", "shortDisplayName": "Home U"}},
+          {"homeAway": "away", "score": "33", "winner": true, "team": {"id": "2", "shortDisplayName": "Away St"}}
+        ]
+      }]
+    },
+    {
+      "id": "403",
+      "date": "2026-11-29T00:00Z",
+      "competitions": [{
+        "status": {"type": {"name": "STATUS_SCHEDULED", "state": "pre", "shortDetail": "11/28 - 7:00 PM EST"}},
+        "competitors": [
+          {"homeAway": "home", "score": "0", "team": {"id": "3", "shortDisplayName": "Team C"}},
+          {"homeAway": "away", "score": "0", "team": {"id": "4", "shortDisplayName": "Team D"}}
+        ]
+      }]
+    }
+  ]
+}

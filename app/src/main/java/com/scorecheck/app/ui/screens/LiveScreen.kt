@@ -1,0 +1,113 @@
+package com.scorecheck.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.SportsFootball
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.scorecheck.app.data.Game
+import com.scorecheck.app.ui.ScoresViewModel
+import com.scorecheck.app.ui.components.EmptyState
+import com.scorecheck.app.ui.components.GameCard
+import com.scorecheck.app.ui.components.SectionHeader
+import kotlinx.coroutines.delay
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private const val LIVE_REFRESH_MS = 30_000L
+private const val MAX_UPCOMING = 8
+private val updatedFormat = DateTimeFormatter.ofPattern("h:mm:ss a")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
+    val state by viewModel.live.collectAsStateWithLifecycle()
+
+    // Poll for fresh scores only while the screen is visible and the app is in the foreground.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                viewModel.refreshLive()
+                delay(LIVE_REFRESH_MS)
+            }
+        }
+    }
+
+    PullToRefreshBox(
+        isRefreshing = state.loading && state.lastUpdated == null,
+        onRefresh = viewModel::refreshLive,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        LazyColumn(
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp,
+                top = contentPadding.calculateTopPadding() + 4.dp,
+                bottom = contentPadding.calculateBottomPadding() + 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            state.lastUpdated?.let { updated ->
+                item {
+                    Text(
+                        listOfNotNull(state.weekLabel, "Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}")
+                            .joinToString("  ·  "),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (state.error != null && state.lastUpdated == null) {
+                item {
+                    EmptyState(
+                        icon = Icons.Outlined.CloudOff,
+                        title = "Couldn't load scores",
+                        message = state.error,
+                        actionLabel = "Try again",
+                        onAction = viewModel::refreshLive,
+                    )
+                }
+                return@LazyColumn
+            }
+            if (state.lastUpdated == null) return@LazyColumn
+
+            if (state.live.isEmpty()) {
+                item {
+                    EmptyState(
+                        icon = Icons.Outlined.SportsFootball,
+                        title = "No games in progress",
+                        message = "Live games show up here automatically at kickoff.",
+                    )
+                }
+            } else {
+                section("Live now · ${state.live.size}", state.live)
+            }
+            section("Up next", state.upcoming.take(MAX_UPCOMING))
+            section("Final this week", state.recentFinals)
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String, games: List<Game>) {
+    if (games.isEmpty()) return
+    item(key = "header-$title") { SectionHeader(title) }
+    items(games, key = { "$title-${it.id}" }) { GameCard(it) }
+}
