@@ -14,10 +14,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -152,28 +148,11 @@ private fun HomeScreen(settings: Settings, store: SettingsStore, viewModel: Scor
     }
 }
 
-/** Top-bar button showing the current feed layout; tap to pick another. */
+/** Top-bar toggle between the standard list and the grid. Shows the layout you'll switch to. */
 @Composable
 private fun ViewPicker(current: FeedView, onPick: (FeedView) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(current.icon, contentDescription = "Change view (now ${current.label})")
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            FeedView.entries.forEach { v ->
-                DropdownMenuItem(
-                    leadingIcon = { Icon(v.icon, contentDescription = null) },
-                    text = { Text(v.label + if (v == FeedView.DEFAULT) " (default)" else "") },
-                    trailingIcon = if (v == current) {
-                        { Icon(Icons.Filled.Check, contentDescription = "Selected") }
-                    } else null,
-                    onClick = {
-                        open = false
-                        onPick(v)
-                    },
-                )
-            }
-        }
+    val next = if (current == FeedView.GRID) FeedView.STANDARD else FeedView.GRID
+    IconButton(onClick = { onPick(next) }) {
+        Icon(next.icon, contentDescription = "Switch to ${next.label.lowercase()} view")
     }
 }

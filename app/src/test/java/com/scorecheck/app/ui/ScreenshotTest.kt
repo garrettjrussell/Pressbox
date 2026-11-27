@@ -97,8 +97,6 @@ class ScreenshotTest {
     }
 
     @Test fun viewStandard() = feedView(FeedView.STANDARD)
-    @Test fun viewDetailed() = feedView(FeedView.DETAILED)
-    @Test fun viewScoresOnly() = feedView(FeedView.SCORES_ONLY)
     @Test fun viewGrid() = feedView(FeedView.GRID)
 
     @Config(qualifiers = "w800dp-h400dp-xhdpi")

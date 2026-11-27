@@ -45,8 +45,6 @@ enum class ThemeColor(val label: String, val seed: Color?) {
 /** How the Live and Scores feeds lay out games. */
 enum class FeedView(val label: String) {
     STANDARD("Standard"),
-    DETAILED("Detailed"),
-    SCORES_ONLY("Scores only"),
     GRID("Grid");
 
     companion object {
