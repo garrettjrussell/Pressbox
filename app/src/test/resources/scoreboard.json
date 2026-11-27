@@ -23,7 +23,7 @@
         "broadcasts": [{"names": ["FOX"]}],
         "situation": {"possession": "194", "downDistanceText": "2nd & 7 at MICH 35"},
         "competitors": [
-          {"homeAway": "home", "score": "21", "team": {"id": "194", "shortDisplayName": "Ohio State", "displayName": "Ohio State Buckeyes", "abbreviation": "OSU", "logo": "https://example/osu.png"}, "curatedRank": {"current": 2}, "records": [{"type": "total", "summary": "11-0"}]},
+          {"homeAway": "home", "score": "21", "team": {"id": "194", "shortDisplayName": "Ohio State", "displayName": "Ohio State Buckeyes", "abbreviation": "OSU", "logo": "https://example/osu.png"}, "curatedRank": {"current": 2}, "records": [{"type": "total", "summary": "11-0"}], "linescores": [{"value": 7}, {"value": 14}, {"value": 0}]},
           {"homeAway": "away", "score": "17", "team": {"id": "130", "shortDisplayName": "Michigan", "displayName": "Michigan Wolverines", "abbreviation": "MICH"}, "curatedRank": {"current": 99}, "records": [{"summary": "8-3"}]}
         ]
       }]

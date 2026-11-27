@@ -9,22 +9,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SportsFootball
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -41,166 +43,142 @@ import com.scorecheck.app.data.TeamScore
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val kickoffFormat = DateTimeFormatter.ofPattern("EEE h:mm a")
+private val kickoffTime = DateTimeFormatter.ofPattern("h:mm a")
+private val kickoffDay = DateTimeFormatter.ofPattern("EEE M/d")
 
+/** Compact two-line scoreboard row: teams and scores on the left, status on the right. */
 @Composable
-fun GameCard(game: Game, modifier: Modifier = Modifier) {
-    val live = game.state == GameState.LIVE
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        colors = if (live) {
-            CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        } else {
-            CardDefaults.elevatedCardColors()
-        },
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            StatusRow(game)
-            Spacer(Modifier.size(8.dp))
-            TeamRow(game.away, game)
-            Spacer(Modifier.size(6.dp))
-            TeamRow(game.home, game)
-            val footer = listOfNotNull(game.situation, game.broadcast).joinToString("  ·  ")
-            if (footer.isNotEmpty()) {
-                HorizontalDivider(
-                    Modifier.padding(top = 10.dp, bottom = 8.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-                Text(
-                    footer,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .height(IntrinsicSize.Min)
+                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TeamLine(game.away, game)
+                TeamLine(game.home, game)
             }
+            VerticalDivider(
+                Modifier.fillMaxHeight().padding(horizontal = 10.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            StatusColumn(game, Modifier.width(84.dp))
         }
     }
 }
 
 @Composable
-private fun StatusRow(game: Game) {
+private fun TeamLine(team: TeamScore, game: Game) {
+    // In a final, dim the losing side so the winner stands out.
+    val dimmed = game.state == GameState.FINAL && !team.isWinner
+    val color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     Row(verticalAlignment = Alignment.CenterVertically) {
-        when (game.state) {
-            GameState.LIVE -> LiveBadge()
-            GameState.FINAL -> StatusChip("FINAL", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
-            GameState.POSTPONED -> StatusChip(game.statusDetail.uppercase(), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
-            GameState.PRE -> {}
-        }
-        if (game.state != GameState.POSTPONED) {
-            val text = when (game.state) {
-                GameState.PRE -> game.startTime?.atZone(ZoneId.systemDefault())?.format(kickoffFormat) ?: game.statusDetail
-                GameState.FINAL -> game.statusDetail.removePrefix("Final").removePrefix("/").trim()
-                else -> game.statusDetail
-            }
-            if (text.isNotEmpty()) {
-                if (game.state != GameState.PRE) Spacer(Modifier.width(8.dp))
+        AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(8.dp))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            team.rank?.let {
                 Text(
-                    text,
-                    style = MaterialTheme.typography.labelLarge,
+                    "$it",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 4.dp),
+                )
+            }
+            Text(
+                team.shortName,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (dimmed) FontWeight.Normal else FontWeight.SemiBold,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            team.record?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+            if (team.hasPossession) {
+                Icon(
+                    Icons.Filled.SportsFootball,
+                    contentDescription = "Has possession",
+                    modifier = Modifier.padding(start = 4.dp).size(12.dp),
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
         }
-        Spacer(Modifier.weight(1f))
-        game.venue?.let {
+        Spacer(Modifier.width(8.dp))
+        team.score?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (dimmed) FontWeight.Normal else FontWeight.Bold,
+                color = color,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
+    val zoned = game.startTime?.atZone(ZoneId.systemDefault())
+    val (primary, secondary) = when (game.state) {
+        GameState.LIVE -> game.statusDetail to (game.situation ?: game.broadcast)
+        GameState.FINAL -> game.statusDetail to null
+        GameState.PRE -> (zoned?.format(kickoffTime) ?: game.statusDetail) to (game.broadcast ?: zoned?.format(kickoffDay))
+        GameState.POSTPONED -> game.statusDetail to null
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (game.state == GameState.LIVE) {
+                LiveDot()
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(
+                primary,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (game.state == GameState.LIVE) FontWeight.Bold else FontWeight.Medium,
+                color = when (game.state) {
+                    GameState.LIVE, GameState.POSTPONED -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        secondary?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 12.dp),
             )
         }
     }
 }
 
 @Composable
-private fun LiveBadge() {
+fun LiveDot(modifier: Modifier = Modifier) {
     val pulse by rememberInfiniteTransition(label = "live").animateFloat(
         initialValue = 1f,
-        targetValue = 0.3f,
+        targetValue = 0.25f,
         animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
         label = "pulse",
     )
-    Surface(color = MaterialTheme.colorScheme.error, shape = MaterialTheme.shapes.small) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(6.dp)
-                    .alpha(pulse)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onError),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text("LIVE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onError, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun StatusChip(text: String, container: androidx.compose.ui.graphics.Color, content: androidx.compose.ui.graphics.Color) {
-    Surface(color = container, shape = MaterialTheme.shapes.small) {
-        Text(
-            text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = content,
-        )
-    }
-}
-
-@Composable
-private fun TeamRow(team: TeamScore, game: Game) {
-    // In a final, dim the losing side so the winner stands out.
-    val dimmed = game.state == GameState.FINAL && !team.isWinner
-    val emphasis = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        AsyncImage(
-            model = team.logoUrl,
-            contentDescription = null,
-            modifier = Modifier.size(32.dp),
-        )
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                team.rank?.let {
-                    Text(
-                        "$it ",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    team.shortName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (dimmed) FontWeight.Normal else FontWeight.SemiBold,
-                    color = emphasis,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (team.hasPossession) {
-                    Icon(
-                        Icons.Filled.SportsFootball,
-                        contentDescription = "Has possession",
-                        modifier = Modifier.padding(start = 6.dp).size(14.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            team.record?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        team.score?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = if (dimmed) FontWeight.Normal else FontWeight.Bold,
-                color = emphasis,
-            )
-        }
-    }
+    Box(
+        modifier
+            .size(6.dp)
+            .alpha(pulse)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.error),
+    )
 }

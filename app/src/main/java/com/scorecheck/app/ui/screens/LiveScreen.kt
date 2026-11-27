@@ -1,6 +1,12 @@
 package com.scorecheck.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.remember
+import com.scorecheck.app.ui.components.FilterBar
+import com.scorecheck.app.ui.liveSections
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,8 +42,10 @@ private val updatedFormat = DateTimeFormatter.ofPattern("h:mm:ss a")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
+fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onGameClick: (Game) -> Unit) {
     val state by viewModel.live.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val (live, upcoming, finals) = remember(state.games, filters) { filters.apply(state.games).liveSections() }
 
     // Poll for fresh scores only while the screen is visible and the app is in the foreground.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -50,6 +58,13 @@ fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
         }
     }
 
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+    FilterBar(
+        filters = filters,
+        conferences = viewModel.conferences,
+        onConference = viewModel::setConference,
+        onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
+    )
     PullToRefreshBox(
         isRefreshing = state.loading && state.lastUpdated == null,
         onRefresh = viewModel::refreshLive,
@@ -58,10 +73,10 @@ fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
         LazyColumn(
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 4.dp,
+                top = 4.dp,
                 bottom = contentPadding.calculateBottomPadding() + 16.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             state.lastUpdated?.let { updated ->
@@ -89,7 +104,7 @@ fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
             }
             if (state.lastUpdated == null) return@LazyColumn
 
-            if (state.live.isEmpty()) {
+            if (live.isEmpty()) {
                 item {
                     EmptyState(
                         icon = Icons.Outlined.SportsFootball,
@@ -98,16 +113,17 @@ fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
                     )
                 }
             } else {
-                section("Live now · ${state.live.size}", state.live)
+                section("Live now · ${live.size}", live, onGameClick)
             }
-            section("Up next", state.upcoming.take(MAX_UPCOMING))
-            section("Final this week", state.recentFinals)
+            section("Up next", upcoming.take(MAX_UPCOMING), onGameClick)
+            section("Final this week", finals, onGameClick)
         }
+    }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String, games: List<Game>) {
+private fun LazyListScope.section(title: String, games: List<Game>, onGameClick: (Game) -> Unit) {
     if (games.isEmpty()) return
     item(key = "header-$title") { SectionHeader(title) }
-    items(games, key = { "$title-${it.id}" }) { GameCard(it) }
+    items(games, key = { "$title-${it.id}" }) { GameCard(it, onClick = { onGameClick(it) }) }
 }

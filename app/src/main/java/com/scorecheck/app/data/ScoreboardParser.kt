@@ -1,24 +1,15 @@
 package com.scorecheck.app.data
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
 
 /**
  * Parses ESPN's public scoreboard JSON. The format is undocumented, so everything is read
  * leniently: missing or odd fields degrade to null instead of failing the whole response.
  */
 object ScoreboardParser {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     fun parse(body: String): Scoreboard {
-        val root = json.parseToJsonElement(body).obj ?: return Scoreboard(null, null, emptyList(), emptyList())
+        val root = espnJson.parseToJsonElement(body).obj ?: return Scoreboard(null, null, emptyList(), emptyList())
         val league = root["leagues"].arr?.firstOrNull()?.obj
         val seasonType = root["season"].obj?.get("type").int ?: league?.get("season").obj?.get("type").obj?.get("type").int
         val season = root["season"].obj?.get("year").int ?: league?.get("season").obj?.get("year").int
@@ -31,16 +22,23 @@ object ScoreboardParser {
         }
         val current = weeks.firstOrNull { it.seasonType == seasonType && it.number == weekNumber }
 
-        val games = root["events"].arr.orEmpty().mapNotNull { parseGame(it.obj) }
+        val games = root["events"].arr.orEmpty().mapNotNull { e ->
+            val event = e.obj ?: return@mapNotNull null
+            parseCompetition(
+                id = event["id"].str,
+                fallbackDate = event["date"].str,
+                comp = event["competitions"].arr?.firstOrNull()?.obj,
+                fallbackStatus = event["status"].obj,
+            )
+        }
         return Scoreboard(season, current, weeks, games)
     }
 
     private fun parseWeek(e: JsonObject?, seasonType: Int): Week? {
         e ?: return null
         val number = e["value"].int ?: return null
-        val label = e["label"].str ?: "Week $number"
         return Week(
-            label = label,
+            label = e["label"].str ?: "Week $number",
             detail = e["detail"].str,
             number = number,
             seasonType = seasonType,
@@ -49,12 +47,17 @@ object ScoreboardParser {
         )
     }
 
-    private fun parseGame(event: JsonObject?): Game? {
-        event ?: return null
-        val id = event["id"].str ?: return null
-        val comp = event["competitions"].arr?.firstOrNull()?.obj ?: return null
-        val status = (comp["status"].obj ?: event["status"].obj)
-        val type = status?.get("type").obj
+    /** Parses one competition object; shared by the scoreboard and the game summary header. */
+    internal fun parseCompetition(
+        id: String?,
+        fallbackDate: String?,
+        comp: JsonObject?,
+        fallbackStatus: JsonObject? = null,
+        venueOverride: String? = null,
+    ): Game? {
+        id ?: return null
+        comp ?: return null
+        val type = (comp["status"].obj ?: fallbackStatus)?.get("type").obj
         val state = when (type?.get("state").str) {
             "in" -> GameState.LIVE
             "post" -> GameState.FINAL
@@ -67,21 +70,24 @@ object ScoreboardParser {
         val possessionId = situation?.get("possession").str
         val competitors = comp["competitors"].arr.orEmpty().mapNotNull { parseTeam(it.obj, possessionId, state) }
         val home = competitors.firstOrNull { it.isHome } ?: competitors.getOrNull(0) ?: return null
-        val away = competitors.firstOrNull { !it.isHome } ?: competitors.getOrNull(1) ?: return null
+        val away = competitors.firstOrNull { !it.isHome && it !== home } ?: competitors.getOrNull(1) ?: return null
 
         val broadcast = comp["broadcasts"].arr.orEmpty()
-            .flatMap { b -> b.obj?.get("names").arr.orEmpty().mapNotNull { it.str } }
+            .flatMap { b ->
+                val o = b.obj
+                o?.get("names").arr.orEmpty().mapNotNull { it.str } + listOfNotNull(o?.get("media").obj?.get("shortName").str)
+            }
             .distinct().joinToString(", ").ifBlank { null }
 
         return Game(
             id = id,
-            startTime = parseInstant(event["date"].str ?: comp["date"].str),
+            startTime = parseInstant(comp["date"].str ?: fallbackDate),
             state = state,
             statusDetail = type?.get("shortDetail").str ?: type?.get("detail").str ?: type?.get("description").str ?: "",
             away = away,
             home = home,
             broadcast = broadcast,
-            venue = comp["venue"].obj?.get("fullName").str,
+            venue = venueOverride ?: comp["venue"].obj?.get("fullName").str,
             situation = if (state == GameState.LIVE) situation?.get("downDistanceText").str else null,
         )
     }
@@ -90,10 +96,12 @@ object ScoreboardParser {
         c ?: return null
         val team = c["team"].obj ?: return null
         val id = team["id"].str ?: c["id"].str ?: return null
-        val rank = c["curatedRank"].obj?.get("current").int?.takeIf { it in 1..25 }
-        val record = c["records"].arr?.firstOrNull { it.obj?.get("type").str == "total" }?.obj?.get("summary").str
-            ?: c["records"].arr?.firstOrNull()?.obj?.get("summary").str
+        val rank = (c["curatedRank"].obj?.get("current").int ?: c["rank"].int)?.takeIf { it in 1..25 }
+        val records = c["records"].arr ?: c["record"].arr
+        val record = records?.firstOrNull { it.obj?.get("type").str == "total" }?.obj?.get("summary").str
+            ?: records?.firstOrNull()?.obj?.get("summary").str
         val logo = team["logo"].str ?: team["logos"].arr?.firstOrNull()?.obj?.get("href").str
+        val possession = possessionId?.let { it == id } ?: (c["possession"].bool == true)
         return TeamScore(
             id = id,
             name = team["displayName"].str ?: team["name"].str ?: "TBD",
@@ -106,20 +114,11 @@ object ScoreboardParser {
             record = record,
             isHome = c["homeAway"].str == "home",
             isWinner = c["winner"].bool == true,
-            hasPossession = state == GameState.LIVE && possessionId != null && possessionId == id,
+            hasPossession = state == GameState.LIVE && possession,
+            lineScores = c["linescores"].arr.orEmpty().mapNotNull { ls ->
+                val o = ls.obj
+                o?.get("displayValue").str ?: o?.get("value").int?.toString()
+            },
         )
     }
-
-    /** ESPN uses ISO-8601 with or without seconds, e.g. "2026-11-28T17:00Z". */
-    internal fun parseInstant(s: String?): Instant? {
-        if (s.isNullOrBlank()) return null
-        return runCatching { Instant.parse(s) }.getOrNull()
-            ?: runCatching { OffsetDateTime.parse(s, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mmX")).toInstant() }.getOrNull()
-    }
-
-    private val JsonElement?.obj: JsonObject? get() = this as? JsonObject
-    private val JsonElement?.arr: JsonArray? get() = this as? JsonArray
-    private val JsonElement?.str: String? get() = (this as? JsonPrimitive)?.contentOrNull
-    private val JsonElement?.int: Int? get() = str?.toDoubleOrNull()?.toInt()
-    private val JsonElement?.bool: Boolean? get() = str?.toBooleanStrictOrNull()
 }

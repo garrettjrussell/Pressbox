@@ -1,9 +1,13 @@
 package com.scorecheck.app.ui
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.scorecheck.app.data.Conference
 import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.GameState
+import com.scorecheck.app.data.League
 import com.scorecheck.app.data.ScoresRepository
 import com.scorecheck.app.data.Week
 import kotlinx.coroutines.Job
@@ -14,11 +18,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 
+data class Filters(
+    val conference: Conference,
+    val topTwentyFiveOnly: Boolean = false,
+) {
+    fun apply(games: List<Game>): List<Game> = if (topTwentyFiveOnly) games.filter { it.isRankedMatchup } else games
+}
+
 data class LiveUiState(
     val loading: Boolean = true,
-    val live: List<Game> = emptyList(),
-    val upcoming: List<Game> = emptyList(),
-    val recentFinals: List<Game> = emptyList(),
+    val games: List<Game> = emptyList(),
     val weekLabel: String? = null,
     val lastUpdated: Instant? = null,
     val error: String? = null,
@@ -29,16 +38,24 @@ data class ResultsUiState(
     val weeks: List<Week> = emptyList(),
     val selectedWeek: Week? = null,
     val games: List<Game> = emptyList(),
-    val topTwentyFiveOnly: Boolean = false,
     val error: String? = null,
-) {
-    val visibleGames: List<Game>
-        get() = if (topTwentyFiveOnly) games.filter { it.isRankedMatchup } else games
-}
+)
 
-class ScoresViewModel(
-    private val repo: ScoresRepository = ScoresRepository(),
-) : ViewModel() {
+class ScoresViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val league = League.COLLEGE_FOOTBALL
+    private val repo = ScoresRepository(league)
+    private val prefs = application.getSharedPreferences("filters", Context.MODE_PRIVATE)
+
+    val conferences: List<Conference> = league.conferences
+
+    private val _filters = MutableStateFlow(
+        Filters(
+            conference = conferences.firstOrNull { it.id == prefs.getString(KEY_CONFERENCE, null) } ?: league.defaultConference,
+            topTwentyFiveOnly = prefs.getBoolean(KEY_TOP25, false),
+        )
+    )
+    val filters: StateFlow<Filters> = _filters.asStateFlow()
 
     private val _live = MutableStateFlow(LiveUiState())
     val live: StateFlow<LiveUiState> = _live.asStateFlow()
@@ -53,20 +70,35 @@ class ScoresViewModel(
         loadResults(week = null)
     }
 
+    fun setConference(conference: Conference) {
+        if (conference == _filters.value.conference) return
+        _filters.update { it.copy(conference = conference) }
+        prefs.edit().putString(KEY_CONFERENCE, conference.id).apply()
+        // Drop the old conference's games so they don't flash while the new ones load.
+        liveJob?.cancel()
+        _live.update { LiveUiState() }
+        refreshLive()
+        _results.update { it.copy(games = emptyList()) }
+        loadResults(_results.value.selectedWeek)
+    }
+
+    fun setTopTwentyFiveOnly(enabled: Boolean) {
+        _filters.update { it.copy(topTwentyFiveOnly = enabled) }
+        prefs.edit().putBoolean(KEY_TOP25, enabled).apply()
+    }
+
     /** Refreshes the current week's scoreboard. Called on a timer while the Live tab is visible. */
     fun refreshLive() {
         if (liveJob?.isActive == true) return
+        val conference = _filters.value.conference
         liveJob = viewModelScope.launch {
             _live.update { it.copy(loading = true) }
-            runCatching { repo.scoreboard() }
+            runCatching { repo.scoreboard(conference = conference) }
                 .onSuccess { board ->
-                    val byTime = board.games.sortedBy { it.startTime }
                     _live.update {
                         it.copy(
                             loading = false,
-                            live = byTime.filter { g -> g.state == GameState.LIVE },
-                            upcoming = byTime.filter { g -> g.state == GameState.PRE },
-                            recentFinals = byTime.filter { g -> g.state == GameState.FINAL }.reversed(),
+                            games = board.games.sortedBy { g -> g.startTime },
                             weekLabel = board.currentWeek?.label,
                             lastUpdated = Instant.now(),
                             error = null,
@@ -84,13 +116,12 @@ class ScoresViewModel(
 
     fun retryResults() = loadResults(_results.value.selectedWeek)
 
-    fun setTopTwentyFiveOnly(enabled: Boolean) = _results.update { it.copy(topTwentyFiveOnly = enabled) }
-
     private fun loadResults(week: Week?) {
         resultsJob?.cancel()
+        val conference = _filters.value.conference
         resultsJob = viewModelScope.launch {
             _results.update { it.copy(loading = true, selectedWeek = week ?: it.selectedWeek, error = null) }
-            runCatching { repo.scoreboard(week) }
+            runCatching { repo.scoreboard(week, conference) }
                 .onSuccess { board ->
                     _results.update {
                         it.copy(
@@ -105,9 +136,21 @@ class ScoresViewModel(
         }
     }
 
-    private fun Throwable.friendlyMessage(): String = when (this) {
-        is java.net.UnknownHostException -> "No internet connection"
-        is java.net.SocketTimeoutException -> "The score service timed out"
-        else -> message ?: "Something went wrong"
+    private companion object {
+        const val KEY_CONFERENCE = "conference"
+        const val KEY_TOP25 = "top25"
     }
+}
+
+/** Splits the live scoreboard into the sections the Live tab shows. */
+fun List<Game>.liveSections(): Triple<List<Game>, List<Game>, List<Game>> = Triple(
+    filter { it.state == GameState.LIVE },
+    filter { it.state == GameState.PRE },
+    filter { it.state == GameState.FINAL }.reversed(),
+)
+
+internal fun Throwable.friendlyMessage(): String = when (this) {
+    is java.net.UnknownHostException -> "No internet connection"
+    is java.net.SocketTimeoutException -> "The score service timed out"
+    else -> message ?: "Something went wrong"
 }

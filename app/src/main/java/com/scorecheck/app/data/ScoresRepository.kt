@@ -10,9 +10,12 @@ import java.net.URL
 class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL) {
 
     /** Current scoreboard (this week), or a specific week when [week] is given. */
-    suspend fun scoreboard(week: Week? = null): Scoreboard = withContext(Dispatchers.IO) {
+    suspend fun scoreboard(
+        week: Week? = null,
+        conference: Conference = league.defaultConference,
+    ): Scoreboard = withContext(Dispatchers.IO) {
         val params = buildList {
-            league.groups?.let { add("groups=$it") }
+            add("groups=${conference.id}")
             add("limit=500")
             if (week != null) {
                 add("week=${week.number}")
@@ -20,6 +23,11 @@ class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL) {
             }
         }.joinToString("&")
         ScoreboardParser.parse(get("$BASE/${league.sportPath}/scoreboard?$params"))
+    }
+
+    suspend fun gameDetail(eventId: String): GameDetail = withContext(Dispatchers.IO) {
+        GameSummaryParser.parse(eventId, get("$BASE/${league.sportPath}/summary?event=$eventId"))
+            ?: throw IOException("Game details unavailable")
     }
 
     private fun get(url: String): String {

@@ -6,11 +6,33 @@ import java.time.Instant
 enum class League(
     val displayName: String,
     val sportPath: String,
-    /** ESPN "groups" filter. 80 = all FBS games for college football. */
-    val groups: String? = null,
+    /** Conference choices; the first is the default "everything" group. */
+    val conferences: List<Conference>,
 ) {
-    COLLEGE_FOOTBALL("College Football", "football/college-football", groups = "80"),
+    COLLEGE_FOOTBALL(
+        "College Football",
+        "football/college-football",
+        // ESPN "groups" ids. 80 = all of FBS.
+        listOf(
+            Conference("80", "All FBS"),
+            Conference("1", "ACC"),
+            Conference("151", "American"),
+            Conference("4", "Big 12"),
+            Conference("5", "Big Ten"),
+            Conference("12", "Conference USA"),
+            Conference("18", "FBS Independents"),
+            Conference("15", "MAC"),
+            Conference("17", "Mountain West"),
+            Conference("9", "Pac-12"),
+            Conference("8", "SEC"),
+            Conference("37", "Sun Belt"),
+        ),
+    );
+
+    val defaultConference: Conference get() = conferences.first()
 }
+
+data class Conference(val id: String, val name: String)
 
 enum class GameState { PRE, LIVE, FINAL, POSTPONED }
 
@@ -27,6 +49,8 @@ data class TeamScore(
     val isHome: Boolean,
     val isWinner: Boolean,
     val hasPossession: Boolean,
+    /** Points per period, e.g. ["7", "3", "0", "14"]. */
+    val lineScores: List<String> = emptyList(),
 )
 
 data class Game(
@@ -62,4 +86,31 @@ data class Scoreboard(
     val currentWeek: Week?,
     val weeks: List<Week>,
     val games: List<Game>,
+)
+
+data class ScoringPlay(
+    val teamId: String?,
+    val teamLogo: String?,
+    val type: String?,
+    val text: String,
+    val period: Int?,
+    val clock: String?,
+    val awayScore: String?,
+    val homeScore: String?,
+)
+
+data class StatLine(val label: String, val away: String, val home: String)
+
+data class Leader(val name: String, val position: String?, val headshot: String?, val line: String)
+
+data class LeaderCategory(val label: String, val away: Leader?, val home: Leader?)
+
+data class GameDetail(
+    val game: Game,
+    val scoringPlays: List<ScoringPlay>,
+    val teamStats: List<StatLine>,
+    val leaders: List<LeaderCategory>,
+    val location: String?,
+    val attendance: Int?,
+    val odds: String?,
 )

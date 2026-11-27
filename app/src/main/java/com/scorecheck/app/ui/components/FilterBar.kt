@@ -1,0 +1,69 @@
+package com.scorecheck.app.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.scorecheck.app.data.Conference
+import com.scorecheck.app.ui.Filters
+
+/** Conference picker plus Top 25 toggle, shared by both tabs. */
+@Composable
+fun FilterBar(
+    filters: Filters,
+    conferences: List<Conference>,
+    onConference: (Conference) -> Unit,
+    onTopTwentyFive: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        var expanded by remember { mutableStateOf(false) }
+        Box {
+            FilterChip(
+                selected = filters.conference != conferences.first(),
+                onClick = { expanded = true },
+                label = { Text(filters.conference.name) },
+                trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose conference") },
+            )
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                conferences.forEach { c ->
+                    DropdownMenuItem(
+                        text = { Text(c.name) },
+                        onClick = {
+                            expanded = false
+                            onConference(c)
+                        },
+                        trailingIcon = if (c == filters.conference) {
+                            { Icon(Icons.Filled.Check, contentDescription = "Selected") }
+                        } else null,
+                    )
+                }
+            }
+        }
+        FilterChip(
+            selected = filters.topTwentyFiveOnly,
+            onClick = { onTopTwentyFive(!filters.topTwentyFiveOnly) },
+            label = { Text("Top 25") },
+            leadingIcon = if (filters.topTwentyFiveOnly) {
+                { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+            } else null,
+        )
+    }
+}

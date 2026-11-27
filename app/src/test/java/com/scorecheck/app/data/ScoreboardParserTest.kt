@@ -31,6 +31,7 @@ class ScoreboardParserTest {
         assertEquals("2nd & 7 at MICH 35", g.situation)
         assertEquals("FOX", g.broadcast)
         assertTrue(g.isRankedMatchup)
+        assertEquals(listOf("7", "14", "0"), g.home.lineScores)
     }
 
     @Test fun parsesFinalAndPregame() {

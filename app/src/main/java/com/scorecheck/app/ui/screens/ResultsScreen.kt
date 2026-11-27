@@ -4,29 +4,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import com.scorecheck.app.data.Game
+import com.scorecheck.app.ui.components.FilterBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,8 +39,10 @@ private val dayFormat = DateTimeFormatter.ofPattern("EEEE, MMMM d")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
+fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onGameClick: (Game) -> Unit) {
     val state by viewModel.results.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val visibleGames = remember(state.games, filters) { filters.apply(state.games) }
 
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
         // Week picker
@@ -64,16 +64,12 @@ fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
                 )
             }
         }
-        Row(Modifier.padding(horizontal = 16.dp)) {
-            FilterChip(
-                selected = state.topTwentyFiveOnly,
-                onClick = { viewModel.setTopTwentyFiveOnly(!state.topTwentyFiveOnly) },
-                label = { Text("Top 25") },
-                leadingIcon = if (state.topTwentyFiveOnly) {
-                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                } else null,
-            )
-        }
+        FilterBar(
+            filters = filters,
+            conferences = viewModel.conferences,
+            onConference = viewModel::setConference,
+            onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
+        )
         Box(Modifier.fillMaxWidth()) {
             if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
@@ -83,13 +79,13 @@ fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
             onRefresh = viewModel::retryResults,
             modifier = Modifier.fillMaxSize(),
         ) {
-            val grouped = state.visibleGames.groupBy { it.startTime?.atZone(ZoneId.systemDefault())?.toLocalDate() }
+            val grouped = visibleGames.groupBy { it.startTime?.atZone(ZoneId.systemDefault())?.toLocalDate() }
             LazyColumn(
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp, top = 4.dp,
                     bottom = contentPadding.calculateBottomPadding() + 16.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 when {
@@ -102,15 +98,16 @@ fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues) {
                             onAction = viewModel::retryResults,
                         )
                     }
-                    !state.loading && state.visibleGames.isEmpty() -> item {
+                    !state.loading && visibleGames.isEmpty() -> item {
                         EmptyState(
                             icon = Icons.Outlined.EventBusy,
-                            title = if (state.topTwentyFiveOnly) "No ranked teams played" else "No games this week",
+                            title = if (filters.topTwentyFiveOnly) "No ranked teams played" else "No games this week",
+                            message = filters.conference.name.takeIf { filters.conference != viewModel.conferences.first() },
                         )
                     }
                     else -> grouped.forEach { (date, games) ->
                         item(key = "day-$date") { SectionHeader(date?.format(dayFormat) ?: "Date TBD") }
-                        items(games, key = { it.id }) { GameCard(it) }
+                        items(games, key = { it.id }) { GameCard(it, onClick = { onGameClick(it) }) }
                     }
                 }
             }

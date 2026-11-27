@@ -1,0 +1,82 @@
+package com.scorecheck.app.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import com.scorecheck.app.data.GameSummaryParser
+import com.scorecheck.app.data.ScoreboardParser
+import com.scorecheck.app.ui.components.GameCard
+import com.scorecheck.app.ui.components.SectionHeader
+import com.scorecheck.app.ui.screens.gameDetailItems
+import com.scorecheck.app.ui.theme.ScorecheckTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders key UI to PNGs under app/build/screenshots so layout changes can be eyeballed
+ * without a device. Uses fixture data (no network), so team logos render blank.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w400dp-h900dp-xhdpi")
+class ScreenshotTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun fixture(name: String) = javaClass.classLoader!!.getResource(name)!!.readText()
+
+    private fun save(name: String) {
+        val dir = File("build/screenshots").apply { mkdirs() }
+        compose.waitForIdle()
+        val view = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun gameCards() {
+        val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
+        compose.setContent {
+            ScorecheckTheme(dynamicColor = false) {
+                Column(
+                    Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SectionHeader("Live now · 1")
+                    games.forEach { GameCard(it, onClick = {}) }
+                }
+            }
+        }
+        save("game_cards")
+    }
+
+    @Config(qualifiers = "w400dp-h1900dp-xhdpi")
+    @Test fun gameDetail() {
+        val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
+        compose.setContent {
+            ScorecheckTheme(dynamicColor = false) {
+                LazyColumn(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) { gameDetailItems(detail) }
+            }
+        }
+        save("game_detail")
+    }
+}
