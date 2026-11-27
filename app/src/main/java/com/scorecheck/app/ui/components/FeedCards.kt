@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,9 +42,9 @@ val FeedView.icon: ImageVector
         FeedView.GRID -> Icons.Outlined.GridView
     }
 
-/** Grid view packs as many ~80dp columns as fit (4 on most phones, more in landscape/tablets). */
+/** Grid view packs as many ~104dp columns as fit (3 on most phones, more in landscape/tablets). */
 val FeedView.columns: GridCells
-    get() = if (this == FeedView.GRID) GridCells.Adaptive(80.dp) else GridCells.Fixed(1)
+    get() = if (this == FeedView.GRID) GridCells.Adaptive(104.dp) else GridCells.Fixed(1)
 
 /** Draws a game in the chosen feed layout. */
 @Composable
@@ -54,11 +55,11 @@ fun FeedGameCard(game: Game, view: FeedView, favoriteIds: Set<String>, onClick: 
     }
 }
 
-private val kickoffTime = DateTimeFormatter.ofPattern("h:mm a")
+private val kickoffDateTime = DateTimeFormatter.ofPattern("M/d · h:mm a")
 
 /** Short status text: clock while live, "Final", or local kickoff time. */
 private fun Game.shortStatus(): String = when (state) {
-    GameState.PRE -> startTime?.atZone(ZoneId.systemDefault())?.format(kickoffTime) ?: statusDetail
+    GameState.PRE -> startTime?.atZone(ZoneId.systemDefault())?.format(kickoffDateTime) ?: statusDetail
     else -> statusDetail
 }
 
@@ -122,8 +123,8 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit) {
 @Composable
 private fun GridTeamLine(team: TeamScore, game: Game) {
     val dimmed = team.isDimmed(game)
-    // Fixed height so tiles for upcoming games (no scores yet) line up with the rest.
-    Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Minimum height so tiles for upcoming games (no scores yet) line up; grows with larger font sizes.
+    Row(Modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(3.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {

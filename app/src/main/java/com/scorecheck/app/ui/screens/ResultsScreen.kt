@@ -84,12 +84,12 @@ fun ResultsScreen(
             onFavorites = viewModel::setFavoritesOnly,
         )
         Box(Modifier.fillMaxWidth()) {
-            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.loading && !state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
 
         PullToRefreshBox(
-            isRefreshing = false,
-            onRefresh = viewModel::retryResults,
+            isRefreshing = state.refreshing,
+            onRefresh = viewModel::pullToRefreshResults,
             modifier = Modifier.fillMaxSize(),
         ) {
             val grouped = remember(visibleGames) {

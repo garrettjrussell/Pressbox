@@ -83,8 +83,9 @@ fun LiveScreen(
         onFavorites = viewModel::setFavoritesOnly,
     )
     PullToRefreshBox(
-        isRefreshing = state.loading && state.lastUpdated == null,
-        onRefresh = viewModel::refreshLive,
+        // Spinner for the first load and for user pulls; it must go true then false so it hides again.
+        isRefreshing = state.refreshing || (state.loading && state.lastUpdated == null),
+        onRefresh = { viewModel.refreshLive(manual = true) },
         modifier = Modifier.fillMaxSize(),
     ) {
         LazyVerticalGrid(

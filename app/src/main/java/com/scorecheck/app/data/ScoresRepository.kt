@@ -7,10 +7,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** Fetches scoreboards from ESPN's public (unofficial, keyless) site API. */
-class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL) {
+open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL) {
 
     /** Current scoreboard (this week), or a specific week when [week] is given. */
-    suspend fun scoreboard(
+    open suspend fun scoreboard(
         week: Week? = null,
         conference: Conference = league.defaultConference,
     ): Scoreboard = withContext(Dispatchers.IO) {
@@ -25,7 +25,7 @@ class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL) {
         ScoreboardParser.parse(get("$BASE/${league.sportPath}/scoreboard?$params"))
     }
 
-    suspend fun gameDetail(eventId: String): GameDetail = withContext(Dispatchers.IO) {
+    open suspend fun gameDetail(eventId: String): GameDetail = withContext(Dispatchers.IO) {
         GameSummaryParser.parse(eventId, get("$BASE/${league.sportPath}/summary?event=$eventId"))
             ?: throw IOException("Game details unavailable")
     }

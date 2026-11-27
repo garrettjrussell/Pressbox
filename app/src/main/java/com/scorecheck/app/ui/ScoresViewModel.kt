@@ -36,6 +36,8 @@ data class LiveUiState(
     val weekLabel: String? = null,
     val lastUpdated: Instant? = null,
     val error: String? = null,
+    /** True only while a pull-to-refresh the user started is running (drives the spinner). */
+    val refreshing: Boolean = false,
 )
 
 /** The game shown in the details pop-up. [game] comes from the list so the header shows instantly. */
@@ -54,12 +56,19 @@ data class ResultsUiState(
     val selectedWeek: Week? = null,
     val games: List<Game> = emptyList(),
     val error: String? = null,
+    /** True only while a pull-to-refresh the user started is running (drives the spinner). */
+    val refreshing: Boolean = false,
 )
 
-class ScoresViewModel(application: Application) : AndroidViewModel(application) {
+class ScoresViewModel(
+    application: Application,
+    private val repo: ScoresRepository,
+) : AndroidViewModel(application) {
+
+    /** Used by the default ViewModel factory. */
+    constructor(application: Application) : this(application, ScoresRepository(League.COLLEGE_FOOTBALL))
 
     private val league = League.COLLEGE_FOOTBALL
-    private val repo = ScoresRepository(league)
     private val prefs = application.getSharedPreferences("filters", Context.MODE_PRIVATE)
 
     val conferences: List<Conference> = league.conferences
@@ -128,7 +137,9 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Refreshes the current week's scoreboard. Called on a timer while the Live tab is visible. */
-    fun refreshLive() {
+    fun refreshLive(manual: Boolean = false) {
+        // Show the pull spinner even if an automatic refresh is already in flight; it clears when that ends.
+        if (manual) _live.update { it.copy(refreshing = true) }
         if (liveJob?.isActive == true) return
         val conference = fetchConference
         liveJob = viewModelScope.launch {
@@ -142,10 +153,11 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
                             weekLabel = board.currentWeek?.label,
                             lastUpdated = Instant.now(),
                             error = null,
+                            refreshing = false,
                         )
                     }
                 }
-                .onFailure { e -> _live.update { it.copy(loading = false, error = e.friendlyMessage()) } }
+                .onFailure { e -> _live.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
         }
     }
 
@@ -156,11 +168,13 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
 
     fun retryResults() = loadResults(_results.value.selectedWeek)
 
-    private fun loadResults(week: Week?) {
+    fun pullToRefreshResults() = loadResults(_results.value.selectedWeek, manual = true)
+
+    private fun loadResults(week: Week?, manual: Boolean = false) {
         resultsJob?.cancel()
         val conference = fetchConference
         resultsJob = viewModelScope.launch {
-            _results.update { it.copy(loading = true, selectedWeek = week ?: it.selectedWeek, error = null) }
+            _results.update { it.copy(loading = true, refreshing = manual, selectedWeek = week ?: it.selectedWeek, error = null) }
             runCatching { repo.scoreboard(week, conference) }
                 .onSuccess { board ->
                     _results.update {
@@ -169,10 +183,11 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
                             weeks = board.weeks.ifEmpty { it.weeks },
                             selectedWeek = week ?: board.currentWeek ?: it.selectedWeek,
                             games = board.games.sortedWith(compareBy<Game> { g -> g.startTime }.thenBy { g -> g.home.name }),
+                            refreshing = false,
                         )
                     }
                 }
-                .onFailure { e -> _results.update { it.copy(loading = false, error = e.friendlyMessage()) } }
+                .onFailure { e -> _results.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
         }
     }
 

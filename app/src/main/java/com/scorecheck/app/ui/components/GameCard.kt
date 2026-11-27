@@ -158,9 +158,11 @@ private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
     val (primary, secondary) = when (game.state) {
         GameState.LIVE -> game.statusDetail to (game.situation ?: game.broadcast)
         GameState.FINAL -> game.statusDetail to null
-        GameState.PRE -> (zoned?.format(kickoffTime) ?: game.statusDetail) to (game.broadcast ?: zoned?.format(kickoffDay))
+        // Upcoming: time on top, then the date, then TV (third line below).
+        GameState.PRE -> (zoned?.format(kickoffTime) ?: game.statusDetail) to zoned?.format(kickoffDay)
         GameState.POSTPONED -> game.statusDetail to null
     }
+    val tertiary = if (game.state == GameState.PRE) game.broadcast else null
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (game.state == GameState.LIVE) {
@@ -187,6 +189,16 @@ private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        tertiary?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
