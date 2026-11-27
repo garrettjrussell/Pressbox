@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,12 +52,7 @@ private val kickoffDay = DateTimeFormatter.ofPattern("EEE M/d")
 /** Compact two-line scoreboard row: teams and scores on the left, status on the right. */
 @Composable
 fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val gameColors = LocalGameColors.current
-    val container = when (game.state) {
-        GameState.LIVE -> gameColors.liveContainer
-        GameState.FINAL -> gameColors.finalContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
-    }
+    val container = gameContainerColor(game)
     ElevatedCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -78,6 +74,17 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
             )
             StatusColumn(game, Modifier.width(84.dp))
         }
+    }
+}
+
+/** Card background by game state: blue when live, muted red when final. */
+@Composable
+internal fun gameContainerColor(game: Game): Color {
+    val gameColors = LocalGameColors.current
+    return when (game.state) {
+        GameState.LIVE -> gameColors.liveContainer
+        GameState.FINAL -> gameColors.finalContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
 }
 

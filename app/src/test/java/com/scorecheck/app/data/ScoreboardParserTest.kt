@@ -40,6 +40,8 @@ class ScoreboardParserTest {
         assertTrue(final.away.isWinner)
         assertEquals("Final/OT", final.statusDetail)
 
+        assertEquals("full name falls back to the short name", "Away St", final.away.name)
+
         val pre = board.games.first { it.id == "403" }
         assertEquals(GameState.PRE, pre.state)
         assertNull("no score before kickoff", pre.home.score)

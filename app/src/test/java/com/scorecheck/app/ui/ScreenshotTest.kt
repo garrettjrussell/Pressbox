@@ -41,6 +41,12 @@ import com.scorecheck.app.data.ThemeMode
 import com.scorecheck.app.ui.components.CompactNavItem
 import com.scorecheck.app.ui.components.CompactNavigationBar
 import com.scorecheck.app.ui.screens.SettingsScreen
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.scorecheck.app.data.FeedView
+import com.scorecheck.app.ui.components.FeedGameCard
+import com.scorecheck.app.ui.components.columns
+import com.scorecheck.app.ui.components.fullWidthItem
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,6 +90,35 @@ class ScreenshotTest {
                 ) {
                     SectionHeader("Live now · 1")
                     games.forEach { GameCard(it, setOf("194"), onClick = {}) }
+                }
+            }
+        }
+        save(name)
+    }
+
+    @Test fun viewStandard() = feedView(FeedView.STANDARD)
+    @Test fun viewDetailed() = feedView(FeedView.DETAILED)
+    @Test fun viewScoresOnly() = feedView(FeedView.SCORES_ONLY)
+    @Test fun viewGrid() = feedView(FeedView.GRID)
+
+    @Config(qualifiers = "w800dp-h400dp-xhdpi")
+    @Test fun viewGridLandscape() = feedView(FeedView.GRID, "view_grid_landscape")
+
+    private fun feedView(view: FeedView, name: String = "view_${view.name.lowercase()}") {
+        val board = ScoreboardParser.parse(fixture("scoreboard.json"))
+        // Repeat the fixture games so the grid shows several rows.
+        val games = board.games + board.games.map { it.copy(id = it.id + "b") }
+        compose.setContent {
+            ScorecheckTheme(mode = ThemeMode.DARK, color = ThemeColor.TURF) {
+                LazyVerticalGrid(
+                    columns = view.columns,
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                ) {
+                    fullWidthItem { SectionHeader(view.label) }
+                    items(games, key = { it.id }) { FeedGameCard(it, view, setOf("194"), onClick = {}) }
                 }
             }
         }

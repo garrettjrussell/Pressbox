@@ -42,6 +42,18 @@ enum class ThemeColor(val label: String, val seed: Color?) {
     GOLD("Gold", Color(0xFFB3893C)),
 }
 
+/** How the Live and Scores feeds lay out games. */
+enum class FeedView(val label: String) {
+    STANDARD("Standard"),
+    DETAILED("Detailed"),
+    SCORES_ONLY("Scores only"),
+    GRID("Grid");
+
+    companion object {
+        val DEFAULT = STANDARD
+    }
+}
+
 /** A starred team. Name and logo are kept so Settings can list favorites without a network call. */
 data class FavoriteTeam(val id: String, val name: String, val logoUrl: String?)
 
@@ -51,6 +63,7 @@ data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val themeColor: ThemeColor = ThemeColor.WALLPAPER,
     val favorites: List<FavoriteTeam> = emptyList(),
+    val feedView: FeedView = FeedView.DEFAULT,
 ) {
     val favoriteIds: Set<String> get() = favorites.mapTo(HashSet()) { it.id }
 }
@@ -66,6 +79,7 @@ class SettingsStore internal constructor(context: Context) {
             themeMode = prefs.enum(KEY_MODE, ThemeMode.SYSTEM),
             themeColor = prefs.enum(KEY_COLOR, ThemeColor.WALLPAPER),
             favorites = decodeFavorites(prefs.getString(KEY_FAVORITES, null)),
+            feedView = prefs.enum(KEY_FEED_VIEW, FeedView.DEFAULT),
         )
     )
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -74,6 +88,8 @@ class SettingsStore internal constructor(context: Context) {
     fun setDetailRefresh(v: RefreshInterval) = save(KEY_DETAIL, v) { it.copy(detailRefresh = v) }
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
     fun setThemeColor(v: ThemeColor) = save(KEY_COLOR, v) { it.copy(themeColor = v) }
+
+    fun setFeedView(v: FeedView) = save(KEY_FEED_VIEW, v) { it.copy(feedView = v) }
 
     fun toggleFavorite(team: FavoriteTeam) {
         val current = _settings.value.favorites
@@ -97,6 +113,7 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_MODE = "theme_mode"
         private const val KEY_COLOR = "theme_color"
         private const val KEY_FAVORITES = "favorites"
+        private const val KEY_FEED_VIEW = "feed_view"
 
         internal fun encodeFavorites(list: List<FavoriteTeam>): String = JsonArray(
             list.map { f ->

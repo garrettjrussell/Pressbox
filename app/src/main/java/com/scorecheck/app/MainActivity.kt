@@ -14,7 +14,13 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -35,7 +41,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.scorecheck.app.data.FeedView
 import com.scorecheck.app.data.Game
+import com.scorecheck.app.ui.components.icon
 import com.scorecheck.app.data.League
 import com.scorecheck.app.data.Settings
 import com.scorecheck.app.data.SettingsStore
@@ -104,7 +112,12 @@ private fun HomeScreen(settings: Settings, store: SettingsStore, viewModel: Scor
             renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
         },
         topBar = {
-            TopAppBar(title = { Text(if (tab == Tab.SETTINGS) "Settings" else League.COLLEGE_FOOTBALL.displayName) })
+            TopAppBar(
+                title = { Text(if (tab == Tab.SETTINGS) "Settings" else League.COLLEGE_FOOTBALL.displayName) },
+                actions = {
+                    if (tab != Tab.SETTINGS) ViewPicker(settings.feedView, store::setFeedView)
+                },
+            )
         },
         bottomBar = {
             CompactNavigationBar {
@@ -120,8 +133,8 @@ private fun HomeScreen(settings: Settings, store: SettingsStore, viewModel: Scor
         },
     ) { padding ->
         when (tab) {
-            Tab.LIVE -> LiveScreen(viewModel, padding, settings.liveRefresh, favoriteIds, onGameClick)
-            Tab.SCORES -> ResultsScreen(viewModel, padding, favoriteIds, onGameClick)
+            Tab.LIVE -> LiveScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedView, onGameClick)
+            Tab.SCORES -> ResultsScreen(viewModel, padding, favoriteIds, settings.feedView, onGameClick)
             Tab.SETTINGS -> SettingsScreen(settings, store, padding)
         }
     }
@@ -136,5 +149,31 @@ private fun HomeScreen(settings: Settings, store: SettingsStore, viewModel: Scor
             onToggleFavorite = { team -> store.toggleFavorite(team.toFavorite()) },
             onVisibility = { v -> blur.floatValue = v },
         )
+    }
+}
+
+/** Top-bar button showing the current feed layout; tap to pick another. */
+@Composable
+private fun ViewPicker(current: FeedView, onPick: (FeedView) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(current.icon, contentDescription = "Change view (now ${current.label})")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            FeedView.entries.forEach { v ->
+                DropdownMenuItem(
+                    leadingIcon = { Icon(v.icon, contentDescription = null) },
+                    text = { Text(v.label + if (v == FeedView.DEFAULT) " (default)" else "") },
+                    trailingIcon = if (v == current) {
+                        { Icon(Icons.Filled.Check, contentDescription = "Selected") }
+                    } else null,
+                    onClick = {
+                        open = false
+                        onPick(v)
+                    },
+                )
+            }
+        }
     }
 }

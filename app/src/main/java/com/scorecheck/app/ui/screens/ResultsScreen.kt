@@ -7,7 +7,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.scorecheck.app.ui.components.FeedGameCard
+import com.scorecheck.app.ui.components.columns
+import com.scorecheck.app.ui.components.fullWidthItem
+import com.scorecheck.app.data.FeedView
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -44,6 +49,7 @@ fun ResultsScreen(
     viewModel: ScoresViewModel,
     contentPadding: PaddingValues,
     favoriteIds: Set<String>,
+    view: FeedView,
     onGameClick: (Game) -> Unit,
 ) {
     val state by viewModel.results.collectAsStateWithLifecycle()
@@ -89,16 +95,18 @@ fun ResultsScreen(
             val grouped = remember(visibleGames) {
                 visibleGames.groupBy { it.startTime?.atZone(ZoneId.systemDefault())?.toLocalDate() }
             }
-            LazyColumn(
+            LazyVerticalGrid(
+                columns = view.columns,
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp, top = 4.dp,
                     bottom = contentPadding.calculateBottomPadding() + 16.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 when {
-                    state.error != null -> item {
+                    state.error != null -> fullWidthItem {
                         EmptyState(
                             icon = Icons.Outlined.CloudOff,
                             title = "Couldn't load scores",
@@ -107,8 +115,8 @@ fun ResultsScreen(
                             onAction = viewModel::retryResults,
                         )
                     }
-                    filters.favoritesOnly && favoriteIds.isEmpty() -> item { NoFavoritesYet() }
-                    !state.loading && visibleGames.isEmpty() -> item {
+                    filters.favoritesOnly && favoriteIds.isEmpty() -> fullWidthItem { NoFavoritesYet() }
+                    !state.loading && visibleGames.isEmpty() -> fullWidthItem {
                         EmptyState(
                             icon = Icons.Outlined.EventBusy,
                             title = when {
@@ -120,8 +128,8 @@ fun ResultsScreen(
                         )
                     }
                     else -> grouped.forEach { (date, games) ->
-                        item(key = "day-$date", contentType = "header") { SectionHeader(date?.format(dayFormat) ?: "Date TBD") }
-                        items(games, key = { it.id }, contentType = { "game" }) { GameCard(it, favoriteIds, onClick = { onGameClick(it) }) }
+                        fullWidthItem(key = "day-$date", contentType = "header") { SectionHeader(date?.format(dayFormat) ?: "Date TBD") }
+                        items(games, key = { it.id }, contentType = { "game-$view" }) { FeedGameCard(it, view, favoriteIds, onClick = { onGameClick(it) }) }
                     }
                 }
             }

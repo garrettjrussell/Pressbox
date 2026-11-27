@@ -19,6 +19,7 @@ class SettingsStoreTest {
         assertEquals(RefreshInterval.SEC_30, s.detailRefresh)
         assertEquals(ThemeMode.SYSTEM, s.themeMode)
         assertEquals(ThemeColor.WALLPAPER, s.themeColor)
+        assertEquals(FeedView.STANDARD, s.feedView)
     }
 
     @Test fun freshInstallUsesDefaults() {

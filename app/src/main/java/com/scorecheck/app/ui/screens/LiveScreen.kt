@@ -3,14 +3,19 @@ package com.scorecheck.app.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.remember
 import com.scorecheck.app.ui.components.FilterBar
 import com.scorecheck.app.ui.components.NoFavoritesYet
 import com.scorecheck.app.ui.liveSections
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.scorecheck.app.ui.components.FeedGameCard
+import com.scorecheck.app.ui.components.columns
+import com.scorecheck.app.ui.components.fullWidthItem
+import com.scorecheck.app.data.FeedView
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
@@ -48,6 +53,7 @@ fun LiveScreen(
     contentPadding: PaddingValues,
     refresh: RefreshInterval,
     favoriteIds: Set<String>,
+    view: FeedView,
     onGameClick: (Game) -> Unit,
 ) {
     val state by viewModel.live.collectAsStateWithLifecycle()
@@ -81,17 +87,19 @@ fun LiveScreen(
         onRefresh = viewModel::refreshLive,
         modifier = Modifier.fillMaxSize(),
     ) {
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = view.columns,
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
                 top = 4.dp,
                 bottom = contentPadding.calculateBottomPadding() + 16.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             state.lastUpdated?.let { updated ->
-                item {
+                fullWidthItem {
                     Text(
                         listOfNotNull(
                             state.weekLabel,
@@ -106,7 +114,7 @@ fun LiveScreen(
             }
 
             if (state.error != null && state.lastUpdated == null) {
-                item {
+                fullWidthItem {
                     EmptyState(
                         icon = Icons.Outlined.CloudOff,
                         title = "Couldn't load scores",
@@ -115,16 +123,16 @@ fun LiveScreen(
                         onAction = viewModel::refreshLive,
                     )
                 }
-                return@LazyColumn
+                return@LazyVerticalGrid
             }
-            if (state.lastUpdated == null) return@LazyColumn
+            if (state.lastUpdated == null) return@LazyVerticalGrid
 
             if (filters.favoritesOnly && favoriteIds.isEmpty()) {
-                item { NoFavoritesYet() }
-                return@LazyColumn
+                fullWidthItem { NoFavoritesYet() }
+                return@LazyVerticalGrid
             }
             if (live.isEmpty()) {
-                item {
+                fullWidthItem {
                     EmptyState(
                         icon = Icons.Outlined.SportsFootball,
                         title = if (filters.favoritesOnly) "No favorites playing right now" else "No games in progress",
@@ -132,17 +140,25 @@ fun LiveScreen(
                     )
                 }
             } else {
-                section("Live now · ${live.size}", live, favoriteIds, onGameClick)
+                section("Live now · ${live.size}", live, view, favoriteIds, onGameClick)
             }
-            section("Up next", upcoming.take(MAX_UPCOMING), favoriteIds, onGameClick)
-            section("Final this week", finals, favoriteIds, onGameClick)
+            section("Up next", upcoming.take(MAX_UPCOMING), view, favoriteIds, onGameClick)
+            section("Final this week", finals, view, favoriteIds, onGameClick)
         }
     }
     }
 }
 
-private fun LazyListScope.section(title: String, games: List<Game>, favoriteIds: Set<String>, onGameClick: (Game) -> Unit) {
+private fun LazyGridScope.section(
+    title: String,
+    games: List<Game>,
+    view: FeedView,
+    favoriteIds: Set<String>,
+    onGameClick: (Game) -> Unit,
+) {
     if (games.isEmpty()) return
-    item(key = "header-$title", contentType = "header") { SectionHeader(title) }
-    items(games, key = { "$title-${it.id}" }, contentType = { "game" }) { GameCard(it, favoriteIds, onClick = { onGameClick(it) }) }
+    fullWidthItem(key = "header-$title", contentType = "header") { SectionHeader(title) }
+    items(games, key = { "$title-${it.id}" }, contentType = { "game-$view" }) {
+        FeedGameCard(it, view, favoriteIds, onClick = { onGameClick(it) })
+    }
 }

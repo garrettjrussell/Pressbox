@@ -104,7 +104,7 @@ object ScoreboardParser {
         val possession = possessionId?.let { it == id } ?: (c["possession"].bool == true)
         return TeamScore(
             id = id,
-            name = team["displayName"].str ?: team["name"].str ?: "TBD",
+            name = team["displayName"].str ?: team["shortDisplayName"].str ?: team["location"].str ?: team["name"].str ?: "TBD",
             shortName = team["shortDisplayName"].str ?: team["location"].str ?: team["name"].str ?: "TBD",
             abbreviation = team["abbreviation"].str ?: "",
             logoUrl = logo,

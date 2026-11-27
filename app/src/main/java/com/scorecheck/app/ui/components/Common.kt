@@ -61,3 +61,14 @@ fun NoFavoritesYet(modifier: Modifier = Modifier) {
         modifier = modifier,
     )
 }
+
+/** A grid item that spans every column (section headers, empty states, status lines). */
+fun androidx.compose.foundation.lazy.grid.LazyGridScope.fullWidthItem(
+    key: Any? = null,
+    contentType: Any? = null,
+    content: @Composable () -> Unit,
+) = item(
+    key = key,
+    span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },
+    contentType = contentType,
+) { content() }
