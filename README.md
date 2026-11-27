@@ -17,7 +17,7 @@ Other sports can be added via the `League` enum in `data/Models.kt`.
 Requires JDK 17+ and the Android SDK (API 35).
 
 ```
-./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug        # app/build/outputs/apk/debug/Scorecheck-0.1.0.apk
 ./gradlew testDebugUnitTest    # parser tests + screenshot renders in app/build/screenshots
 ```
 
