@@ -78,10 +78,11 @@ class ScreenshotTest {
         compose.setContent {
             ScorecheckTheme(dynamicColor = false) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    // Note: Robolectric doesn't render RenderEffect, so the real app's background blur isn't visible here.
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         board.games.forEach { GameCard(it, onClick = {}) }
                     }
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)), contentAlignment = Alignment.Center) {
                         GameDetailCard(
                             state = DetailUiState(game = detail.game, detail = detail, loading = false),
                             onDismiss = {}, onRefresh = {},

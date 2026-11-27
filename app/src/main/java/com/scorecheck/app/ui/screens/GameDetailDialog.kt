@@ -1,11 +1,42 @@
 package com.scorecheck.app.ui.screens
 
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sign
 import androidx.compose.foundation.background
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Close
@@ -76,12 +107,19 @@ private val kickoffFormat = DateTimeFormatter.ofPattern("EEEE, MMM d · h:mm a")
 /**
  * Game details in a pop-up card over the score list. Shows the list's copy of the game right away,
  * fills in the rest when the summary loads, and keeps refreshing while the game is live.
+ *
+ * Close it with the X, the back gesture, a tap outside, or by swiping the card up or down
+ * (from the header, or by pulling past the top/bottom of the scrolled content).
+ *
+ * [onVisibility] reports 0..1 as the card appears, is dragged away, or closes, so the screen
+ * behind can blur in step with it.
  */
 @Composable
 fun GameDetailDialog(
     state: DetailUiState,
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
+    onVisibility: (Float) -> Unit = {},
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -95,35 +133,139 @@ fun GameDetailDialog(
         }
     }
 
+    val scope = rememberCoroutineScope()
+    val swipe = remember { SwipeToDismissState() }
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, tween(220)) }
+
+    // Animate out, then actually remove the dialog.
+    val dismiss: () -> Unit = {
+        if (!swipe.dismissing) {
+            swipe.dismissing = true
+            scope.launch {
+                appear.animateTo(0f, tween(160))
+                onDismiss()
+            }
+        }
+    }
+
+    val visibility = { appear.value * (1f - swipe.progress) }
+    LaunchedEffect(Unit) { snapshotFlow { visibility() }.collect(onVisibility) }
+
     Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        onDismissRequest = dismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        // Dialogs get their own window, so ask it for the high refresh rate too.
+        // Full-screen dialog window: we draw our own scrim so it can fade as the card is swiped away.
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
         val activityWindow = LocalActivityWindow.current
         LaunchedEffect(dialogWindow, activityWindow) {
-            if (dialogWindow != null && activityWindow != null) {
+            dialogWindow ?: return@LaunchedEffect
+            dialogWindow.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            dialogWindow.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            // Dialogs get their own window, so ask it for the high refresh rate too.
+            activityWindow?.let { aw ->
                 dialogWindow.attributes = dialogWindow.attributes.apply {
-                    preferredDisplayModeId = activityWindow.attributes.preferredDisplayModeId
+                    preferredDisplayModeId = aw.attributes.preferredDisplayModeId
                 }
             }
         }
 
-        // Pop in: scale up slightly while fading in.
-        val appear = remember { MutableTransitionState(false).apply { targetState = true } }
-        AnimatedVisibility(
-            visibleState = appear,
-            enter = fadeIn(tween(180)) + scaleIn(tween(220), initialScale = 0.92f),
+        val density = LocalDensity.current
+        Box(
+            Modifier
+                .fillMaxSize()
+                .onSizeChanged { swipe.dismissDistance = it.height * 0.35f }
+                .drawBehind { drawRect(Color.Black, alpha = SCRIM_ALPHA * visibility()) }
+                .pointerInput(Unit) { detectTapGestures { dismiss() } }
+                .systemBarsPadding(),
+            contentAlignment = Alignment.Center,
         ) {
             GameDetailCard(
-                state, onDismiss, onRefresh,
-                Modifier
-                    .padding(horizontal = 16.dp)
+                state = state,
+                onDismiss = dismiss,
+                onRefresh = onRefresh,
+                modifier = Modifier
+                    .padding(16.dp)
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
-                    .fillMaxHeight(0.86f),
+                    .fillMaxHeight(0.9f)
+                    .graphicsLayer {
+                        translationY = swipe.offset
+                        val scale = 0.92f + 0.08f * appear.value
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = appear.value * (1f - 0.5f * swipe.progress)
+                    }
+                    // Swallow taps on the card so they don't count as "tap outside".
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .nestedScroll(remember(swipe) { swipe.nestedScrollConnection(scope, density, onDismiss) })
+                    .draggable(
+                        state = rememberDraggableState { delta -> swipe.dragBy(delta) },
+                        orientation = Orientation.Vertical,
+                        onDragStopped = { velocity -> swipe.settle(velocity, density, onDismiss) },
+                    ),
             )
+        }
+    }
+}
+
+private const val SCRIM_ALPHA = 0.32f
+
+/**
+ * Vertical swipe-to-dismiss for the card. The offset is plain state read only in draw/layout
+ * (graphicsLayer), so dragging doesn't recompose the card's content.
+ */
+private class SwipeToDismissState {
+    var offset by mutableFloatStateOf(0f)
+    var dismissDistance by mutableFloatStateOf(600f)
+    var dismissing by mutableStateOf(false)
+
+    val progress: Float get() = (abs(offset) / (dismissDistance * 1.6f)).coerceIn(0f, 1f)
+
+    fun dragBy(delta: Float) {
+        if (!dismissing) offset += delta
+    }
+
+    /** Release: fly off if dragged far or flung fast in the same direction, otherwise spring back. */
+    suspend fun settle(velocity: Float, density: Density, onDismiss: () -> Unit) {
+        if (dismissing) return
+        val flingThreshold = with(density) { 1000.dp.toPx() }
+        val flungAway = abs(velocity) > flingThreshold && offset != 0f && sign(velocity) == sign(offset)
+        if (abs(offset) > dismissDistance || flungAway) {
+            dismissing = true
+            val target = sign(if (offset != 0f) offset else velocity) * dismissDistance * 3f
+            animate(offset, target, initialVelocity = velocity, animationSpec = tween(200)) { v, _ -> offset = v }
+            onDismiss()
+        } else {
+            animate(offset, 0f, initialVelocity = velocity, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> offset = v }
+        }
+    }
+
+    /**
+     * Lets the scrolling content hand off to the swipe: pulling down past the top (or up past the
+     * bottom) moves the card; scrolling back toward center first undoes that offset.
+     */
+    fun nestedScrollConnection(scope: CoroutineScope, density: Density, onDismiss: () -> Unit) = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (source != NestedScrollSource.UserInput || offset == 0f) return Offset.Zero
+            val towardCenter = (offset > 0f && available.y < 0f) || (offset < 0f && available.y > 0f)
+            if (!towardCenter) return Offset.Zero
+            val consumed = if (offset > 0f) max(available.y, -offset) else min(available.y, -offset)
+            dragBy(consumed)
+            return Offset(0f, consumed)
+        }
+
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (source != NestedScrollSource.UserInput || available.y == 0f) return Offset.Zero
+            dragBy(available.y)
+            return Offset(0f, available.y)
+        }
+
+        override suspend fun onPreFling(available: Velocity): Velocity {
+            if (offset == 0f) return Velocity.Zero
+            scope.launch { settle(available.y, density, onDismiss) }
+            return available
         }
     }
 }

@@ -19,6 +19,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,6 +55,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private val MAX_BLUR = 20.dp
+
 private enum class Tab(val label: String, val selectedIcon: ImageVector, val icon: ImageVector) {
     LIVE("Live", Icons.Filled.LiveTv, Icons.Outlined.LiveTv),
     SCORES("Scores", Icons.Filled.History, Icons.Outlined.History),
@@ -59,8 +68,15 @@ private fun HomeScreen(viewModel: ScoresViewModel = viewModel()) {
     var tab by rememberSaveable { mutableStateOf(Tab.LIVE) }
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val onGameClick: (Game) -> Unit = viewModel::openGame
+    // 0..1, driven by the details pop-up; read only in the draw phase so blurring doesn't recompose.
+    val blur = remember { mutableFloatStateOf(0f) }
 
     Scaffold(
+        modifier = Modifier.graphicsLayer {
+            // Blur the scores behind the details card (Android 12+; older versions just get the dim scrim).
+            val radius = MAX_BLUR.toPx() * blur.floatValue
+            renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
+        },
         topBar = { TopAppBar(title = { Text(League.COLLEGE_FOOTBALL.displayName) }) },
         bottomBar = {
             NavigationBar {
@@ -82,6 +98,11 @@ private fun HomeScreen(viewModel: ScoresViewModel = viewModel()) {
     }
 
     detail?.let {
-        GameDetailDialog(state = it, onDismiss = viewModel::closeGame, onRefresh = viewModel::refreshDetail)
+        GameDetailDialog(
+            state = it,
+            onDismiss = viewModel::closeGame,
+            onRefresh = viewModel::refreshDetail,
+            onVisibility = { v -> blur.floatValue = v },
+        )
     }
 }

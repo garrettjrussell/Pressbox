@@ -1,0 +1,105 @@
+package com.scorecheck.app.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import com.scorecheck.app.data.GameSummaryParser
+import com.scorecheck.app.ui.screens.GameDetailDialog
+import com.scorecheck.app.ui.theme.ScorecheckTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w400dp-h900dp-xhdpi")
+class GameDetailDialogTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val detail = GameSummaryParser.parse(
+        "401", javaClass.classLoader!!.getResource("summary.json")!!.readText(),
+    )!!
+
+    private var dismissed = false
+    private var visibility = -1f
+
+    private fun showDialog() {
+        compose.setContent {
+            var open by mutableStateOf(true)
+            ScorecheckTheme(dynamicColor = false) {
+                if (open) {
+                    GameDetailDialog(
+                        state = DetailUiState(game = detail.game, detail = detail, loading = false),
+                        onDismiss = { dismissed = true; open = false },
+                        onRefresh = {},
+                        onVisibility = { visibility = it },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test fun opensFullScreenAndFullyVisible() {
+        showDialog()
+        assertEquals("blur/scrim fully on once open", 1f, visibility, 0.01f)
+        // The dialog window should cover the screen so the scrim and swipe have room.
+        val dialogSize = compose.onNode(isDialog()).fetchSemanticsNode().size
+        val screen = compose.activity.window.decorView
+        assertEquals(screen.width, dialogSize.width)
+        assertEquals(screen.height, dialogSize.height)
+        assertFalse(dismissed)
+    }
+
+    @Test fun swipeDownOnHeaderDismisses() {
+        showDialog()
+        compose.onNodeWithText("MICH @ OSU").performTouchInput { swipeDown(startY = centerY, endY = centerY + 900f, durationMillis = 150) }
+        compose.waitForIdle()
+        assertTrue(dismissed)
+        assertEquals(0f, visibility, 0.01f)
+    }
+
+    @Test fun swipeUpOnHeaderDismisses() {
+        showDialog()
+        compose.onNodeWithText("MICH @ OSU").performTouchInput { swipeUp(startY = centerY, endY = centerY - 900f, durationMillis = 150) }
+        compose.waitForIdle()
+        assertTrue(dismissed)
+    }
+
+    @Test fun smallDragSpringsBack() {
+        showDialog()
+        compose.onNodeWithText("MICH @ OSU").performTouchInput { swipeDown(startY = centerY, endY = centerY + 60f, durationMillis = 600) }
+        compose.waitForIdle()
+        assertFalse(dismissed)
+        assertEquals(1f, visibility, 0.01f)
+    }
+
+    @Test fun pullingDownPastTopOfContentDismisses() {
+        showDialog()
+        compose.onNodeWithText("Line score").performTouchInput { swipeDown(startY = centerY, endY = centerY + 1200f, durationMillis = 200) }
+        compose.waitForIdle()
+        assertTrue(dismissed)
+    }
+
+    @Test fun closeButtonDismisses() {
+        showDialog()
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.waitForIdle()
+        assertTrue(dismissed)
+    }
+}
