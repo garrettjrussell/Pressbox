@@ -5,8 +5,10 @@ A simple Android sports score app, starting with college football (FBS).
 - **Live** tab: games in progress (auto-refreshes every 30s while visible), plus "Up next" and this week's finals.
 - **Scores** tab: pick any week of the season (including bowls/playoffs) to see results.
 - **Filters** on both tabs: pick a conference (or all of FBS) and/or Top 25 only. Remembered between launches.
-- **Game details**: tap any game for a pop-up card (background blurs on Android 12+; swipe up/down or tap X to close) with the score header, line score, scoring summary, game leaders,
+- **Game details**: tap any game for a pop-up card (background blurs on Android 12+; fling it away in any direction or tap X to close) with the score header, line score, scoring summary, game leaders,
   team stats and game info (stadium, attendance, TV, betting line). Live games refresh every 30s.
+- **Settings** tab: refresh intervals (default 30s for the Live tab and open live games; 15s to 5 min or manual),
+  theme mode (System / Light / Dark / Black OLED) and color (Wallpaper, Turf, Ocean, Crimson, Orange, Grape, Gold).
 - Jetpack Compose + Material 3, with **dynamic color** (Material You) on Android 12+ and a themed-icon-ready launcher icon.
 
 Data comes from ESPN's public scoreboard endpoint (unofficial, no API key).

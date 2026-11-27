@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.scorecheck.app.data.Game
+import com.scorecheck.app.data.RefreshInterval
 import com.scorecheck.app.ui.ScoresViewModel
 import com.scorecheck.app.ui.components.EmptyState
 import com.scorecheck.app.ui.components.GameCard
@@ -36,24 +37,31 @@ import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private const val LIVE_REFRESH_MS = 30_000L
 private const val MAX_UPCOMING = 8
 private val updatedFormat = DateTimeFormatter.ofPattern("h:mm:ss a")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onGameClick: (Game) -> Unit) {
+fun LiveScreen(
+    viewModel: ScoresViewModel,
+    contentPadding: PaddingValues,
+    refresh: RefreshInterval,
+    onGameClick: (Game) -> Unit,
+) {
     val state by viewModel.live.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val (live, upcoming, finals) = remember(state.games, filters) { filters.apply(state.games).liveSections() }
 
     // Poll for fresh scores only while the screen is visible and the app is in the foreground.
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner) {
+    val intervalMs = refresh.millis
+    LaunchedEffect(lifecycleOwner, intervalMs) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.refreshLive()
+            if (intervalMs == null) return@repeatOnLifecycle // Manual: load on open, then only on pull.
             while (true) {
+                delay(intervalMs)
                 viewModel.refreshLive()
-                delay(LIVE_REFRESH_MS)
             }
         }
     }
@@ -82,7 +90,11 @@ fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onGame
             state.lastUpdated?.let { updated ->
                 item {
                     Text(
-                        listOfNotNull(state.weekLabel, "Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}")
+                        listOfNotNull(
+                            state.weekLabel,
+                            "Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}",
+                            if (refresh.millis == null) "Auto-refresh off" else "Every ${refresh.label}",
+                        )
                             .joinToString("  ·  "),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

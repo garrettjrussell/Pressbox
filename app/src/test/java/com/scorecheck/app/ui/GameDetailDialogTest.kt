@@ -10,10 +10,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import com.scorecheck.app.data.GameSummaryParser
 import com.scorecheck.app.ui.screens.GameDetailDialog
+import com.scorecheck.app.data.ThemeColor
 import com.scorecheck.app.ui.theme.ScorecheckTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,7 +46,7 @@ class GameDetailDialogTest {
     private fun showDialog() {
         compose.setContent {
             var open by mutableStateOf(true)
-            ScorecheckTheme(dynamicColor = false) {
+            ScorecheckTheme(color = ThemeColor.TURF) {
                 if (open) {
                     GameDetailDialog(
                         state = DetailUiState(game = detail.game, detail = detail, loading = false),
@@ -94,6 +99,38 @@ class GameDetailDialogTest {
         compose.onNodeWithText("Line score").performTouchInput { swipeDown(startY = centerY, endY = centerY + 1200f, durationMillis = 200) }
         compose.waitForIdle()
         assertTrue(dismissed)
+    }
+
+    @Test fun swipeLeftOnHeaderDismisses() {
+        showDialog()
+        compose.onNodeWithText("MICH @ OSU").performTouchInput { swipeLeft(startX = centerX, endX = centerX - 700f, durationMillis = 150) }
+        compose.waitForIdle()
+        assertTrue(dismissed)
+    }
+
+    @Test fun swipeRightInsideScrollingContentDismisses() {
+        showDialog()
+        // Horizontal drags aren't claimed by the vertical list, so they move the card from anywhere.
+        compose.onNodeWithText("Line score").performTouchInput { swipeRight(startX = centerX, endX = centerX + 700f, durationMillis = 150) }
+        compose.waitForIdle()
+        assertTrue(dismissed)
+    }
+
+    @Test fun diagonalFlingDismisses() {
+        showDialog()
+        compose.onNodeWithText("MICH @ OSU").performTouchInput {
+            swipe(start = center, end = center + Offset(500f, 500f), durationMillis = 120)
+        }
+        compose.waitForIdle()
+        assertTrue(dismissed)
+    }
+
+    @Test fun smallSidewaysDragSpringsBack() {
+        showDialog()
+        compose.onNodeWithText("MICH @ OSU").performTouchInput { swipeRight(startX = centerX, endX = centerX + 60f, durationMillis = 600) }
+        compose.waitForIdle()
+        assertFalse(dismissed)
+        assertEquals(1f, visibility, 0.01f)
     }
 
     @Test fun closeButtonDismisses() {

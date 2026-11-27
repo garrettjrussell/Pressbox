@@ -1,15 +1,17 @@
 package com.scorecheck.app.ui.screens
 
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import com.scorecheck.app.data.RefreshInterval
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,10 +33,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sign
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -101,15 +101,15 @@ import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private const val LIVE_REFRESH_MS = 30_000L
 private val kickoffFormat = DateTimeFormatter.ofPattern("EEEE, MMM d · h:mm a")
 
 /**
  * Game details in a pop-up card over the score list. Shows the list's copy of the game right away,
- * fills in the rest when the summary loads, and keeps refreshing while the game is live.
+ * fills in the rest when the summary loads, and refreshes every [refreshMillis] while the game is live.
  *
- * Close it with the X, the back gesture, a tap outside, or by swiping the card up or down
- * (from the header, or by pulling past the top/bottom of the scrolled content).
+ * Close it with the X, the back gesture, a tap outside, or by flinging the card away in any
+ * direction. Drags start anywhere outside the scrolling content, sideways anywhere, or by pulling
+ * past the top/bottom of the scrolled content.
  *
  * [onVisibility] reports 0..1 as the card appears, is dragged away, or closes, so the screen
  * behind can blur in step with it.
@@ -119,15 +119,16 @@ fun GameDetailDialog(
     state: DetailUiState,
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
+    refreshMillis: Long? = RefreshInterval.DEFAULT.millis,
     onVisibility: (Float) -> Unit = {},
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner, isLive) {
-        if (!isLive) return@LaunchedEffect
+    LaunchedEffect(lifecycleOwner, isLive, refreshMillis) {
+        if (!isLive || refreshMillis == null) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                delay(LIVE_REFRESH_MS)
+                delay(refreshMillis)
                 onRefresh()
             }
         }
@@ -175,7 +176,10 @@ fun GameDetailDialog(
         Box(
             Modifier
                 .fillMaxSize()
-                .onSizeChanged { swipe.dismissDistance = it.height * 0.35f }
+                .onSizeChanged {
+                    swipe.dismissDistance = min(it.width, it.height) * 0.3f
+                    swipe.flyDistance = max(it.width, it.height) * 1.2f
+                }
                 .drawBehind { drawRect(Color.Black, alpha = SCRIM_ALPHA * visibility()) }
                 .pointerInput(Unit) { detectTapGestures { dismiss() } }
                 .systemBarsPadding(),
@@ -190,21 +194,22 @@ fun GameDetailDialog(
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
                     .fillMaxHeight(0.9f)
+                    // Drag handling sits outside graphicsLayer so it measures finger movement in screen
+                    // space; inside, positions would shift as the card moves with the finger.
+                    .pointerInput(swipe) { detectFreeDrag(swipe, scope, density, onDismiss) }
                     .graphicsLayer {
-                        translationY = swipe.offset
-                        val scale = 0.92f + 0.08f * appear.value
+                        translationX = swipe.offset.x
+                        translationY = swipe.offset.y
+                        // A slight tilt when thrown sideways makes the motion feel physical.
+                        rotationZ = if (size.width > 0f) swipe.offset.x / size.width * 8f else 0f
+                        val scale = (0.92f + 0.08f * appear.value) * (1f - 0.06f * swipe.progress)
                         scaleX = scale
                         scaleY = scale
                         alpha = appear.value * (1f - 0.5f * swipe.progress)
                     }
                     // Swallow taps on the card so they don't count as "tap outside".
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .nestedScroll(remember(swipe) { swipe.nestedScrollConnection(scope, density, onDismiss) })
-                    .draggable(
-                        state = rememberDraggableState { delta -> swipe.dragBy(delta) },
-                        orientation = Orientation.Vertical,
-                        onDragStopped = { velocity -> swipe.settle(velocity, density, onDismiss) },
-                    ),
+                    .nestedScroll(remember(swipe) { swipe.nestedScrollConnection(scope, density, onDismiss) }),
             )
         }
     }
@@ -212,33 +217,79 @@ fun GameDetailDialog(
 
 private const val SCRIM_ALPHA = 0.32f
 
+/** Free 2D drag with velocity tracking; scrolling content claims vertical drags first. */
+private suspend fun PointerInputScope.detectFreeDrag(
+    swipe: SwipeToDismissState,
+    scope: CoroutineScope,
+    density: Density,
+    onDismiss: () -> Unit,
+) {
+    val tracker = VelocityTracker()
+    var total = Offset.Zero
+    detectDragGestures(
+        onDragStart = {
+            tracker.resetTracking()
+            total = Offset.Zero
+        },
+        onDragEnd = {
+            val v = tracker.calculateVelocity()
+            scope.launch { swipe.settle(Offset(v.x, v.y), density, onDismiss) }
+        },
+        onDragCancel = { scope.launch { swipe.settle(Offset.Zero, density, onDismiss) } },
+    ) { change, dragAmount ->
+        change.consume()
+        total += dragAmount
+        tracker.addPosition(change.uptimeMillis, total)
+        swipe.dragBy(dragAmount)
+    }
+}
+
 /**
- * Vertical swipe-to-dismiss for the card. The offset is plain state read only in draw/layout
+ * Swipe-to-dismiss in any direction. The offset is plain state read only in the draw phase
  * (graphicsLayer), so dragging doesn't recompose the card's content.
  */
 private class SwipeToDismissState {
-    var offset by mutableFloatStateOf(0f)
-    var dismissDistance by mutableFloatStateOf(600f)
+    var offset by mutableStateOf(Offset.Zero)
+    var dismissDistance by mutableFloatStateOf(300f)
+    var flyDistance by mutableFloatStateOf(2000f)
     var dismissing by mutableStateOf(false)
 
-    val progress: Float get() = (abs(offset) / (dismissDistance * 1.6f)).coerceIn(0f, 1f)
+    val progress: Float get() = (offset.getDistance() / (dismissDistance * 1.6f)).coerceIn(0f, 1f)
 
-    fun dragBy(delta: Float) {
+    fun dragBy(delta: Offset) {
         if (!dismissing) offset += delta
     }
 
-    /** Release: fly off if dragged far or flung fast in the same direction, otherwise spring back. */
-    suspend fun settle(velocity: Float, density: Density, onDismiss: () -> Unit) {
+    /**
+     * Release: fly off along the fling direction if flung away from center, or along the drag
+     * direction if dragged far enough; otherwise spring back to center.
+     */
+    suspend fun settle(velocity: Offset, density: Density, onDismiss: () -> Unit) {
         if (dismissing) return
         val flingThreshold = with(density) { 1000.dp.toPx() }
-        val flungAway = abs(velocity) > flingThreshold && offset != 0f && sign(velocity) == sign(offset)
-        if (abs(offset) > dismissDistance || flungAway) {
+        val speed = velocity.getDistance()
+        val distance = offset.getDistance()
+        val outward = velocity.x * offset.x + velocity.y * offset.y > 0f
+        val flungAway = speed > flingThreshold && distance > 0f && outward
+        if (distance > dismissDistance || flungAway) {
             dismissing = true
-            val target = sign(if (offset != 0f) offset else velocity) * dismissDistance * 3f
-            animate(offset, target, initialVelocity = velocity, animationSpec = tween(200)) { v, _ -> offset = v }
+            val direction = if (flungAway) velocity / speed else offset / distance
+            animate(
+                typeConverter = Offset.VectorConverter,
+                initialValue = offset,
+                targetValue = offset + direction * flyDistance,
+                initialVelocity = velocity,
+                animationSpec = tween(220),
+            ) { v, _ -> offset = v }
             onDismiss()
         } else {
-            animate(offset, 0f, initialVelocity = velocity, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> offset = v }
+            animate(
+                typeConverter = Offset.VectorConverter,
+                initialValue = offset,
+                targetValue = Offset.Zero,
+                initialVelocity = velocity,
+                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+            ) { v, _ -> offset = v }
         }
     }
 
@@ -248,23 +299,24 @@ private class SwipeToDismissState {
      */
     fun nestedScrollConnection(scope: CoroutineScope, density: Density, onDismiss: () -> Unit) = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (source != NestedScrollSource.UserInput || offset == 0f) return Offset.Zero
-            val towardCenter = (offset > 0f && available.y < 0f) || (offset < 0f && available.y > 0f)
+            val y = offset.y
+            if (source != NestedScrollSource.UserInput || y == 0f) return Offset.Zero
+            val towardCenter = (y > 0f && available.y < 0f) || (y < 0f && available.y > 0f)
             if (!towardCenter) return Offset.Zero
-            val consumed = if (offset > 0f) max(available.y, -offset) else min(available.y, -offset)
-            dragBy(consumed)
+            val consumed = if (y > 0f) max(available.y, -y) else min(available.y, -y)
+            dragBy(Offset(0f, consumed))
             return Offset(0f, consumed)
         }
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             if (source != NestedScrollSource.UserInput || available.y == 0f) return Offset.Zero
-            dragBy(available.y)
+            dragBy(Offset(0f, available.y))
             return Offset(0f, available.y)
         }
 
         override suspend fun onPreFling(available: Velocity): Velocity {
-            if (offset == 0f) return Velocity.Zero
-            scope.launch { settle(available.y, density, onDismiss) }
+            if (offset == Offset.Zero) return Velocity.Zero
+            scope.launch { settle(Offset(available.x, available.y), density, onDismiss) }
             return available
         }
     }

@@ -25,7 +25,21 @@ import com.scorecheck.app.data.ScoreboardParser
 import com.scorecheck.app.ui.components.GameCard
 import com.scorecheck.app.ui.components.SectionHeader
 import com.scorecheck.app.ui.screens.gameDetailItems
+import com.scorecheck.app.data.ThemeColor
 import com.scorecheck.app.ui.theme.ScorecheckTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.scorecheck.app.data.SettingsStore
+import com.scorecheck.app.data.ThemeMode
+import com.scorecheck.app.ui.components.CompactNavItem
+import com.scorecheck.app.ui.components.CompactNavigationBar
+import com.scorecheck.app.ui.screens.SettingsScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,7 +72,7 @@ class ScreenshotTest {
     @Test fun gameCards() {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         compose.setContent {
-            ScorecheckTheme(dynamicColor = false) {
+            ScorecheckTheme(color = ThemeColor.TURF) {
                 Column(
                     Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -71,12 +85,53 @@ class ScreenshotTest {
         save("game_cards")
     }
 
+    @Config(qualifiers = "w400dp-h1100dp-xhdpi")
+    @Test fun settings() {
+        val store = SettingsStore(compose.activity)
+        compose.setContent {
+            val settings by store.settings.collectAsState()
+            ScorecheckTheme(mode = settings.themeMode, color = ThemeColor.TURF) {
+                Scaffold(bottomBar = { SampleNavBar(selected = 2) }) { padding ->
+                    SettingsScreen(settings.copy(themeColor = ThemeColor.TURF), store, padding)
+                }
+            }
+        }
+        save("settings")
+    }
+
+    /** OLED black theme with the compact bottom bar. */
+    @Test fun blackTheme() {
+        val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
+        compose.setContent {
+            ScorecheckTheme(mode = ThemeMode.BLACK, color = ThemeColor.OCEAN) {
+                Scaffold(bottomBar = { SampleNavBar(selected = 0) }) { padding ->
+                    Column(
+                        Modifier.padding(padding).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SectionHeader("Live now · 1")
+                        games.forEach { GameCard(it, onClick = {}) }
+                    }
+                }
+            }
+        }
+        save("black_theme")
+    }
+
+    @Composable
+    private fun SampleNavBar(selected: Int) {
+        CompactNavigationBar {
+            listOf("Live" to Icons.Filled.LiveTv, "Scores" to Icons.Filled.History, "Settings" to Icons.Filled.Settings)
+                .forEachIndexed { i, (label, icon) -> CompactNavItem(i == selected, {}, icon, label) }
+        }
+    }
+
     /** The pop-up as it appears over the list: dimmed scores behind, details card on top. */
     @Test fun gameDetailPopup() {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            ScorecheckTheme(dynamicColor = false) {
+            ScorecheckTheme(color = ThemeColor.TURF) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     // Note: Robolectric doesn't render RenderEffect, so the real app's background blur isn't visible here.
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,7 +154,7 @@ class ScreenshotTest {
     @Test fun gameDetail() {
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            ScorecheckTheme(dynamicColor = false) {
+            ScorecheckTheme(color = ThemeColor.TURF) {
                 LazyColumn(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                     contentPadding = PaddingValues(16.dp),

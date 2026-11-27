@@ -1,45 +1,54 @@
 package com.scorecheck.app
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.scorecheck.app.ui.LocalActivityWindow
-import com.scorecheck.app.ui.requestHighestRefreshRate
-import com.scorecheck.app.ui.screens.GameDetailDialog
 import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.League
+import com.scorecheck.app.data.Settings
+import com.scorecheck.app.data.SettingsStore
+import com.scorecheck.app.data.ThemeMode
+import com.scorecheck.app.ui.LocalActivityWindow
 import com.scorecheck.app.ui.ScoresViewModel
+import com.scorecheck.app.ui.components.CompactNavItem
+import com.scorecheck.app.ui.components.CompactNavigationBar
+import com.scorecheck.app.ui.requestHighestRefreshRate
+import com.scorecheck.app.ui.screens.GameDetailDialog
 import com.scorecheck.app.ui.screens.LiveScreen
 import com.scorecheck.app.ui.screens.ResultsScreen
+import com.scorecheck.app.ui.screens.SettingsScreen
 import com.scorecheck.app.ui.theme.ScorecheckTheme
 
 class MainActivity : ComponentActivity() {
@@ -47,9 +56,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestHighestRefreshRate()
+        val store = SettingsStore.get(this)
         setContent {
+            val settings by store.settings.collectAsStateWithLifecycle()
+            val dark = when (settings.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK, ThemeMode.BLACK -> true
+            }
+            // Status/nav bar icons follow the app's theme, not just the system's.
+            DisposableEffect(dark) {
+                val style = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
             CompositionLocalProvider(LocalActivityWindow provides window) {
-                ScorecheckTheme { HomeScreen() }
+                ScorecheckTheme(mode = settings.themeMode, color = settings.themeColor) {
+                    HomeScreen(settings, store)
+                }
             }
         }
     }
@@ -60,11 +84,12 @@ private val MAX_BLUR = 20.dp
 private enum class Tab(val label: String, val selectedIcon: ImageVector, val icon: ImageVector) {
     LIVE("Live", Icons.Filled.LiveTv, Icons.Outlined.LiveTv),
     SCORES("Scores", Icons.Filled.History, Icons.Outlined.History),
+    SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(viewModel: ScoresViewModel = viewModel()) {
+private fun HomeScreen(settings: Settings, store: SettingsStore, viewModel: ScoresViewModel = viewModel()) {
     var tab by rememberSaveable { mutableStateOf(Tab.LIVE) }
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val onGameClick: (Game) -> Unit = viewModel::openGame
@@ -77,23 +102,26 @@ private fun HomeScreen(viewModel: ScoresViewModel = viewModel()) {
             val radius = MAX_BLUR.toPx() * blur.floatValue
             renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
         },
-        topBar = { TopAppBar(title = { Text(League.COLLEGE_FOOTBALL.displayName) }) },
+        topBar = {
+            TopAppBar(title = { Text(if (tab == Tab.SETTINGS) "Settings" else League.COLLEGE_FOOTBALL.displayName) })
+        },
         bottomBar = {
-            NavigationBar {
+            CompactNavigationBar {
                 Tab.entries.forEach { t ->
-                    NavigationBarItem(
+                    CompactNavItem(
                         selected = tab == t,
                         onClick = { tab = t },
-                        icon = { Icon(if (tab == t) t.selectedIcon else t.icon, contentDescription = null) },
-                        label = { Text(t.label) },
+                        icon = if (tab == t) t.selectedIcon else t.icon,
+                        label = t.label,
                     )
                 }
             }
         },
     ) { padding ->
         when (tab) {
-            Tab.LIVE -> LiveScreen(viewModel, padding, onGameClick)
+            Tab.LIVE -> LiveScreen(viewModel, padding, settings.liveRefresh, onGameClick)
             Tab.SCORES -> ResultsScreen(viewModel, padding, onGameClick)
+            Tab.SETTINGS -> SettingsScreen(settings, store, padding)
         }
     }
 
@@ -102,6 +130,7 @@ private fun HomeScreen(viewModel: ScoresViewModel = viewModel()) {
             state = it,
             onDismiss = viewModel::closeGame,
             onRefresh = viewModel::refreshDetail,
+            refreshMillis = settings.detailRefresh.millis,
             onVisibility = { v -> blur.floatValue = v },
         )
     }
