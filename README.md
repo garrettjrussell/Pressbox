@@ -8,7 +8,7 @@ A simple Android sports score app, starting with college football (FBS).
 - **Game details**: tap any game for a pop-up card (background blurs on Android 12+; fling it away in any direction or tap X to close) with the score header, line score, scoring summary, game leaders,
   team stats and game info (stadium, attendance, TV, betting line). Live games refresh every 30s.
 - **Feed views** (top-bar toggle on Live and Scores): Standard (default) or Grid (small tiles in as
-  many columns as fit the screen: 3 on most phones).
+  many columns as fit the screen: 4 on most phones).
 - **Favorites**: star teams from a game's details card; the star chip on the Live and Scores tabs
   shows only their games (across all of FBS). Manage favorites in Settings.
 - **Settings** tab: refresh intervals (default 30s for the Live tab and open live games; 15s to 5 min or manual),

@@ -41,9 +41,9 @@ val FeedView.icon: ImageVector
         FeedView.GRID -> Icons.Outlined.GridView
     }
 
-/** Grid view packs as many ~112dp columns as fit (3 on most phones, more in landscape/tablets). */
+/** Grid view packs as many ~80dp columns as fit (4 on most phones, more in landscape/tablets). */
 val FeedView.columns: GridCells
-    get() = if (this == FeedView.GRID) GridCells.Adaptive(112.dp) else GridCells.Fixed(1)
+    get() = if (this == FeedView.GRID) GridCells.Adaptive(80.dp) else GridCells.Fixed(1)
 
 /** Draws a game in the chosen feed layout. */
 @Composable
@@ -89,58 +89,67 @@ private fun FeedCard(game: Game, onClick: () -> Unit, content: @Composable () ->
 @Composable
 fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit) {
     FeedCard(game, onClick) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+        Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (game.state == GameState.LIVE) {
-                    LiveDot()
-                    Spacer(Modifier.width(3.dp))
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    if (game.state == GameState.LIVE) {
+                        LiveDot()
+                        Spacer(Modifier.width(3.dp))
+                    }
+                    Text(
+                        game.shortStatus(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = statusColor(game),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text(
-                    game.shortStatus(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = statusColor(game),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // Favorite marker lives up here so team abbreviations keep their room.
+                if (game.involvesAny(favoriteIds)) {
+                    Icon(Icons.Filled.Star, "Favorite team playing", Modifier.padding(start = 2.dp).size(10.dp), tint = MaterialTheme.colorScheme.primary)
+                }
             }
             Spacer(Modifier.height(2.dp))
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                GridTeamLine(game.away, game, game.away.id in favoriteIds)
-                GridTeamLine(game.home, game, game.home.id in favoriteIds)
+                GridTeamLine(game.away, game)
+                GridTeamLine(game.home, game)
             }
         }
     }
 }
 
 @Composable
-private fun GridTeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
+private fun GridTeamLine(team: TeamScore, game: Game) {
     val dimmed = team.isDimmed(game)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(4.dp))
+    // Fixed height so tiles for upcoming games (no scores yet) line up with the rest.
+    Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+        AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(3.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             team.rank?.let {
-                Text("$it ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "$it",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 2.dp),
+                )
             }
             Text(
                 team.abbreviation.ifBlank { team.shortName },
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (dimmed) FontWeight.Normal else FontWeight.SemiBold,
                 color = teamColor(team, game),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (isFavorite) {
-                Icon(Icons.Filled.Star, "Favorite", Modifier.padding(start = 1.dp).size(9.dp), tint = MaterialTheme.colorScheme.primary)
-            }
         }
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(2.dp))
         team.score?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (dimmed) FontWeight.Normal else FontWeight.Bold,
                 color = teamColor(team, game),
             )

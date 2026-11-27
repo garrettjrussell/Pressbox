@@ -1,4 +1,4 @@
 <resources>
     <color name="splash_background">#F6FBF4</color>
-    <color name="ic_launcher_background">#B53A2C</color>
+    <color name="ic_launcher_background">#0021A5</color> <!-- UF Blue -->
 </resources>
