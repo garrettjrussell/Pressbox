@@ -17,8 +17,7 @@ class SettingsStoreTest {
         val s = Settings()
         assertEquals(RefreshInterval.SEC_30, s.liveRefresh)
         assertEquals(RefreshInterval.SEC_30, s.detailRefresh)
-        assertEquals(ThemeMode.SYSTEM, s.themeMode)
-        assertEquals(ThemeColor.WALLPAPER, s.themeColor)
+        assertEquals(ThemeMode.DARK, s.themeMode)
         assertEquals(FeedView.STANDARD, s.feedView)
     }
 
@@ -48,6 +47,12 @@ class SettingsStoreTest {
         assertEquals(store.settings.value.favorites, SettingsStore(context).settings.value.favorites)
         store.toggleFavorite(osu)
         assertEquals(setOf("8"), store.settings.value.favoriteIds)
+    }
+
+    @Test fun removedThemeModesFallBackToDark() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString("theme_mode", "LIGHT").commit()
+        assertEquals(ThemeMode.DARK, SettingsStore(context).settings.value.themeMode)
     }
 
     @Test fun corruptFavoritesDataIsIgnored() {

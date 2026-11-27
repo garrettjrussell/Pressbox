@@ -1,83 +1,58 @@
 package com.scorecheck.app.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import com.materialkolor.dynamicColorScheme
-import com.scorecheck.app.data.ThemeColor
 import com.scorecheck.app.data.ThemeMode
 
-/** True when the device can pull colors from the wallpaper (Material You). */
-val supportsWallpaperColors: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+/** Accent seed: UF Blue, matching the app icon. Accents are generated as a Material 3 tonal palette. */
+private val AccentSeed = Color(0xFF0021A5)
 
 /**
- * Material 3 theme. Colors come from the wallpaper (Android 12+) or from a seed color, expanded into
- * a full tonal scheme. [ThemeMode.BLACK] is dark mode with true-black surfaces for OLED screens.
+ * The app's Material 3 theme. Two modes, both dark:
+ *  - [ThemeMode.DARK]: deep neutral charcoal.
+ *  - [ThemeMode.BLACK]: true black for OLED screens.
+ * Main text is pure white and secondary text neutral gray; only accents carry color.
  */
 @Composable
 fun ScorecheckTheme(
-    mode: ThemeMode = ThemeMode.SYSTEM,
-    color: ThemeColor = ThemeColor.WALLPAPER,
+    mode: ThemeMode = ThemeMode.DEFAULT,
     content: @Composable () -> Unit,
 ) {
-    val dark = when (mode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK, ThemeMode.BLACK -> true
-    }
-    val black = mode == ThemeMode.BLACK
-    val context = LocalContext.current
-    val colorScheme = remember(dark, black, color, context) {
-        val seed = color.seed
-        val base = when {
-            seed == null && supportsWallpaperColors ->
-                if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            else -> dynamicColorScheme(seedColor = seed ?: ThemeColor.TURF.seed!!, isDark = dark, isAmoled = false)
+    val colorScheme = remember(mode) {
+        val base = dynamicColorScheme(seedColor = AccentSeed, isDark = true, isAmoled = false)
+            .copy(onBackground = Color.White, onSurface = Color.White, onSurfaceVariant = Color(0xFFC2C2C2))
+        when (mode) {
+            ThemeMode.DARK -> base.toDark()
+            ThemeMode.BLACK -> base.toBlack()
         }
-        val neutral = base.withNeutralText(dark)
-        if (black) neutral.toBlack() else neutral
     }
-    val gameColors = remember(dark, black) { gameColorsFor(dark, black) }
+    val gameColors = remember(mode) { gameColorsFor(mode) }
     MaterialTheme(colorScheme = colorScheme) {
         CompositionLocalProvider(LocalGameColors provides gameColors, content = content)
     }
 }
 
-/**
- * Card backgrounds by game state. These are fixed (not theme-tinted) so live and finished games
- * read the same way whatever accent color is chosen: live = blue, final = muted red.
- */
-@Immutable
-data class GameColors(val liveContainer: Color, val finalContainer: Color)
-
-val LocalGameColors = staticCompositionLocalOf { gameColorsFor(dark = false, black = false) }
-
-private fun gameColorsFor(dark: Boolean, black: Boolean) = when {
-    black -> GameColors(liveContainer = Color(0xFF0B2A52), finalContainer = Color(0xFF3D1518))
-    dark -> GameColors(liveContainer = Color(0xFF133A6B), finalContainer = Color(0xFF4A1D21))
-    else -> GameColors(liveContainer = Color(0xFFD3E3FD), finalContainer = Color(0xFFF5D3D3))
-}
-
-/**
- * Main text is neutral (pure white in dark/black, near-black in light) and secondary text is a
- * neutral gray, so only accents (primary, containers, indicators) carry the theme color.
- */
-private fun ColorScheme.withNeutralText(dark: Boolean): ColorScheme =
-    if (dark) {
-        copy(onBackground = Color.White, onSurface = Color.White, onSurfaceVariant = Color(0xFFC2C2C2))
-    } else {
-        copy(onBackground = Color(0xFF1A1A1A), onSurface = Color(0xFF1A1A1A), onSurfaceVariant = Color(0xFF5E5E5E))
-    }
+/** Dark: neutral (untinted) charcoal surfaces, darker than Material's default dark gray. */
+private fun ColorScheme.toDark(): ColorScheme = copy(
+    background = Color(0xFF101010),
+    surface = Color(0xFF101010),
+    surfaceDim = Color(0xFF101010),
+    surfaceContainerLowest = Color(0xFF0B0B0B),
+    surfaceContainerLow = Color(0xFF1A1A1A),
+    surfaceContainer = Color(0xFF1E1E1E),
+    surfaceContainerHigh = Color(0xFF252525),
+    surfaceContainerHighest = Color(0xFF2C2C2C),
+    surfaceBright = Color(0xFF333333),
+    surfaceVariant = Color(0xFF2C2C2C),
+    inverseOnSurface = Color(0xFF101010),
+)
 
 /** OLED black: pure black background, with containers only slightly lifted so cards stay visible. */
 private fun ColorScheme.toBlack(): ColorScheme = copy(
@@ -90,5 +65,23 @@ private fun ColorScheme.toBlack(): ColorScheme = copy(
     surfaceContainerHigh = Color(0xFF202020),
     surfaceContainerHighest = Color(0xFF282828),
     surfaceBright = Color(0xFF2E2E2E),
+    surfaceVariant = Color(0xFF282828),
     inverseOnSurface = Color.Black,
 )
+
+/**
+ * Fixed game-state colors, independent of the accent: live cards are blue with a bright green
+ * clock, finished games are red.
+ */
+@Immutable
+data class GameColors(val liveContainer: Color, val liveText: Color, val finalContainer: Color)
+
+/** Bright green for the live clock/quarter and live dot. */
+val LiveGreen = Color(0xFF4ADE80)
+
+val LocalGameColors = staticCompositionLocalOf { gameColorsFor(ThemeMode.DEFAULT) }
+
+private fun gameColorsFor(mode: ThemeMode) = when (mode) {
+    ThemeMode.BLACK -> GameColors(liveContainer = Color(0xFF0B2A52), liveText = LiveGreen, finalContainer = Color(0xFFB71C1C))
+    ThemeMode.DARK -> GameColors(liveContainer = Color(0xFF133A6B), liveText = LiveGreen, finalContainer = Color(0xFFC62828))
+}

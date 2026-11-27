@@ -65,7 +65,8 @@ private fun Game.shortStatus(): String = when (state) {
 
 @Composable
 private fun statusColor(game: Game): Color = when (game.state) {
-    GameState.LIVE, GameState.POSTPONED -> MaterialTheme.colorScheme.error
+    GameState.LIVE -> com.scorecheck.app.ui.theme.LocalGameColors.current.liveText
+    GameState.POSTPONED -> MaterialTheme.colorScheme.error
     else -> MaterialTheme.colorScheme.onSurface
 }
 

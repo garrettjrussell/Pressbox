@@ -174,7 +174,8 @@ private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (game.state == GameState.LIVE) FontWeight.Bold else FontWeight.Medium,
                 color = when (game.state) {
-                    GameState.LIVE, GameState.POSTPONED -> MaterialTheme.colorScheme.error
+                    GameState.LIVE -> LocalGameColors.current.liveText
+                    GameState.POSTPONED -> MaterialTheme.colorScheme.error
                     else -> MaterialTheme.colorScheme.onSurface
                 },
                 textAlign = TextAlign.Center,
@@ -221,6 +222,6 @@ fun LiveDot(modifier: Modifier = Modifier) {
             // so the pulse doesn't recompose the card on every frame.
             .graphicsLayer { alpha = pulse() }
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.error),
+            .background(LocalGameColors.current.liveText),
     )
 }

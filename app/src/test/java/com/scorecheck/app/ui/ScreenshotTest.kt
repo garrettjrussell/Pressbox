@@ -25,7 +25,6 @@ import com.scorecheck.app.data.ScoreboardParser
 import com.scorecheck.app.ui.components.GameCard
 import com.scorecheck.app.ui.components.SectionHeader
 import com.scorecheck.app.ui.screens.gameDetailItems
-import com.scorecheck.app.data.ThemeColor
 import com.scorecheck.app.ui.theme.ScorecheckTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
@@ -76,14 +75,14 @@ class ScreenshotTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun gameCardsLight() = gameCards(ThemeMode.LIGHT, "game_cards")
+    @Test fun gameCardsBlack() = gameCards(ThemeMode.BLACK, "game_cards")
 
     @Test fun gameCardsDark() = gameCards(ThemeMode.DARK, "game_cards_dark")
 
     private fun gameCards(mode: ThemeMode, name: String) {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         compose.setContent {
-            ScorecheckTheme(mode = mode, color = ThemeColor.TURF) {
+            ScorecheckTheme(mode = mode) {
                 Column(
                     Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -107,7 +106,7 @@ class ScreenshotTest {
         // Repeat the fixture games so the grid shows several rows.
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.DARK, color = ThemeColor.TURF) {
+            ScorecheckTheme(mode = ThemeMode.DARK) {
                 LazyVerticalGrid(
                     columns = view.columns,
                     contentPadding = PaddingValues(16.dp),
@@ -128,9 +127,9 @@ class ScreenshotTest {
         val store = SettingsStore(compose.activity)
         compose.setContent {
             val settings by store.settings.collectAsState()
-            ScorecheckTheme(mode = settings.themeMode, color = ThemeColor.TURF) {
+            ScorecheckTheme(mode = settings.themeMode) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 2) }) { padding ->
-                    SettingsScreen(settings.copy(themeColor = ThemeColor.TURF, favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
+                    SettingsScreen(settings.copy(favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
                 }
             }
         }
@@ -141,7 +140,7 @@ class ScreenshotTest {
     @Test fun blackTheme() {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.BLACK, color = ThemeColor.OCEAN) {
+            ScorecheckTheme(mode = ThemeMode.BLACK) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 0) }) { padding ->
                     Column(
                         Modifier.padding(padding).padding(16.dp),
@@ -169,7 +168,7 @@ class ScreenshotTest {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            ScorecheckTheme(color = ThemeColor.TURF) {
+            ScorecheckTheme() {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     // Note: Robolectric doesn't render RenderEffect, so the real app's background blur isn't visible here.
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,7 +191,7 @@ class ScreenshotTest {
     @Test fun gameDetailPopupPregame() {
         val pre = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.id == "403" }
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.DARK, color = ThemeColor.TURF) {
+            ScorecheckTheme(mode = ThemeMode.DARK) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF333333)), contentAlignment = Alignment.Center) {
                     GameDetailCard(
                         state = DetailUiState(
@@ -213,7 +212,7 @@ class ScreenshotTest {
     @Test fun gameDetail() {
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            ScorecheckTheme(color = ThemeColor.TURF) {
+            ScorecheckTheme() {
                 LazyColumn(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                     contentPadding = PaddingValues(16.dp),

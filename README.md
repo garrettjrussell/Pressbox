@@ -12,8 +12,7 @@ A simple Android sports score app, starting with college football (FBS).
 - **Favorites**: star teams from a game's details card; the star chip on the Live and Scores tabs
   shows only their games (across all of FBS). Manage favorites in Settings.
 - **Settings** tab: refresh intervals (default 30s for the Live tab and open live games; 15s to 5 min or manual),
-  theme mode (System / Light / Dark / Black OLED; main text stays white in dark modes) and accent color (Wallpaper, Turf, Ocean, Crimson, Orange, Grape, Gold).
-- Jetpack Compose + Material 3, with **dynamic color** (Material You) on Android 12+ and a themed-icon-ready launcher icon.
+  and theme: Dark (deep charcoal) or Black (OLED). Accents use UF Blue.
 
 Data comes from ESPN's public scoreboard endpoint (unofficial, no API key).
 Other sports can be added via the `League` enum in `data/Models.kt`.

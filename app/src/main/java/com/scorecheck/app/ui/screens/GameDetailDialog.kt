@@ -462,7 +462,7 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
                     else -> game.statusDetail
                 },
                 style = MaterialTheme.typography.titleSmall,
-                color = if (game.state == GameState.LIVE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (game.state == GameState.LIVE) com.scorecheck.app.ui.theme.LocalGameColors.current.liveText else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold,
             )
         }

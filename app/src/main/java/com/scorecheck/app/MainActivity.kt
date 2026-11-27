@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
@@ -63,19 +62,14 @@ class MainActivity : ComponentActivity() {
         val store = SettingsStore.get(this)
         setContent {
             val settings by store.settings.collectAsStateWithLifecycle()
-            val dark = when (settings.themeMode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK, ThemeMode.BLACK -> true
-            }
-            // Status/nav bar icons follow the app's theme, not just the system's.
-            DisposableEffect(dark) {
-                val style = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) { dark }
+            // Both themes are dark, so status/nav bar icons are always light.
+            DisposableEffect(Unit) {
+                val style = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
-                ScorecheckTheme(mode = settings.themeMode, color = settings.themeColor) {
+                ScorecheckTheme(mode = settings.themeMode) {
                     HomeScreen(settings, store)
                 }
             }

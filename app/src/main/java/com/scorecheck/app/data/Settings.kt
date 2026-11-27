@@ -1,7 +1,6 @@
 package com.scorecheck.app.data
 
 import android.content.Context
-import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,21 +24,12 @@ enum class RefreshInterval(val label: String, val millis: Long?) {
 }
 
 enum class ThemeMode(val label: String) {
-    SYSTEM("System"),
-    LIGHT("Light"),
     DARK("Dark"),
-    BLACK("Black (OLED)"),
-}
+    BLACK("Black (OLED)");
 
-/** Color theme. [seed] null = follow the wallpaper (Material You, Android 12+). */
-enum class ThemeColor(val label: String, val seed: Color?) {
-    WALLPAPER("Wallpaper", null),
-    TURF("Turf", Color(0xFF2B6A46)),
-    OCEAN("Ocean", Color(0xFF1F5FAF)),
-    CRIMSON("Crimson", Color(0xFFA6192E)),
-    ORANGE("Orange", Color(0xFFBF5700)),
-    GRAPE("Grape", Color(0xFF5E3A99)),
-    GOLD("Gold", Color(0xFFB3893C)),
+    companion object {
+        val DEFAULT = DARK
+    }
 }
 
 /** How the Live and Scores feeds lay out games. */
@@ -58,8 +48,7 @@ data class FavoriteTeam(val id: String, val name: String, val logoUrl: String?)
 data class Settings(
     val liveRefresh: RefreshInterval = RefreshInterval.DEFAULT,
     val detailRefresh: RefreshInterval = RefreshInterval.DEFAULT,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val themeColor: ThemeColor = ThemeColor.WALLPAPER,
+    val themeMode: ThemeMode = ThemeMode.DEFAULT,
     val favorites: List<FavoriteTeam> = emptyList(),
     val feedView: FeedView = FeedView.DEFAULT,
 ) {
@@ -74,8 +63,8 @@ class SettingsStore internal constructor(context: Context) {
         Settings(
             liveRefresh = prefs.enum(KEY_LIVE, RefreshInterval.DEFAULT),
             detailRefresh = prefs.enum(KEY_DETAIL, RefreshInterval.DEFAULT),
-            themeMode = prefs.enum(KEY_MODE, ThemeMode.SYSTEM),
-            themeColor = prefs.enum(KEY_COLOR, ThemeColor.WALLPAPER),
+            // Older saved modes (System/Light) fall back to the default.
+            themeMode = prefs.enum(KEY_MODE, ThemeMode.DEFAULT),
             favorites = decodeFavorites(prefs.getString(KEY_FAVORITES, null)),
             feedView = prefs.enum(KEY_FEED_VIEW, FeedView.DEFAULT),
         )
@@ -85,7 +74,6 @@ class SettingsStore internal constructor(context: Context) {
     fun setLiveRefresh(v: RefreshInterval) = save(KEY_LIVE, v) { it.copy(liveRefresh = v) }
     fun setDetailRefresh(v: RefreshInterval) = save(KEY_DETAIL, v) { it.copy(detailRefresh = v) }
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
-    fun setThemeColor(v: ThemeColor) = save(KEY_COLOR, v) { it.copy(themeColor = v) }
 
     fun setFeedView(v: FeedView) = save(KEY_FEED_VIEW, v) { it.copy(feedView = v) }
 
@@ -109,7 +97,6 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_LIVE = "live_refresh"
         private const val KEY_DETAIL = "detail_refresh"
         private const val KEY_MODE = "theme_mode"
-        private const val KEY_COLOR = "theme_color"
         private const val KEY_FAVORITES = "favorites"
         private const val KEY_FEED_VIEW = "feed_view"
 

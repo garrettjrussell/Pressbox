@@ -1,14 +1,9 @@
 package com.scorecheck.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,11 +19,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.IconButton
 import coil3.compose.AsyncImage
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -57,12 +50,10 @@ import com.scorecheck.app.BuildConfig
 import com.scorecheck.app.data.RefreshInterval
 import com.scorecheck.app.data.Settings
 import com.scorecheck.app.data.SettingsStore
-import com.scorecheck.app.data.ThemeColor
 import com.scorecheck.app.data.ThemeMode
 import com.scorecheck.app.ui.components.SectionHeader
-import com.scorecheck.app.ui.theme.supportsWallpaperColors
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: PaddingValues) {
     var picking by remember { mutableStateOf<RefreshTarget?>(null) }
@@ -128,36 +119,24 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
 
         item { SectionHeader("Appearance", Modifier.padding(top = 12.dp)) }
         item {
-            Text("Mode", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
+            Text("Theme", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ThemeMode.entries.forEachIndexed { i, mode ->
                     SegmentedButton(
                         selected = settings.themeMode == mode,
                         onClick = { store.setThemeMode(mode) },
                         shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
-                        icon = {},
-                        label = { Text(if (mode == ThemeMode.BLACK) "Black" else mode.label, maxLines = 1) },
+                        label = { Text(mode.label, maxLines = 1) },
                     )
                 }
             }
-            if (settings.themeMode == ThemeMode.BLACK) {
-                Text(
-                    "Pure black backgrounds save power on OLED screens.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-        }
-        item {
-            Text("Color", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ThemeColor.entries
-                    .filter { it != ThemeColor.WALLPAPER || supportsWallpaperColors }
-                    .forEach { c ->
-                        ColorSwatch(c, selected = settings.themeColor == c) { store.setThemeColor(c) }
-                    }
-            }
+            Text(
+                if (settings.themeMode == ThemeMode.BLACK) "Pure black backgrounds save power on OLED screens."
+                else "Deep charcoal backgrounds.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
 
         item { SectionHeader("About", Modifier.padding(top = 12.dp)) }
@@ -228,33 +207,4 @@ private fun RefreshPicker(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
     )
-}
-
-@Composable
-private fun ColorSwatch(color: ThemeColor, selected: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(color.seed ?: MaterialTheme.colorScheme.primaryContainer)
-                .then(
-                    if (selected) Modifier.border(BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface), CircleShape)
-                    else Modifier
-                )
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            when {
-                selected -> Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = if (color.seed == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
-                )
-                color.seed == null -> Icon(Icons.Outlined.Wallpaper, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(color.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-    }
 }

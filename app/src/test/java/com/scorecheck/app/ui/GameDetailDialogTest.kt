@@ -18,7 +18,6 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import com.scorecheck.app.data.GameSummaryParser
 import com.scorecheck.app.ui.screens.GameDetailDialog
-import com.scorecheck.app.data.ThemeColor
 import com.scorecheck.app.ui.theme.ScorecheckTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,7 +47,7 @@ class GameDetailDialogTest {
     private fun showDialog() {
         compose.setContent {
             var open by mutableStateOf(true)
-            ScorecheckTheme(color = ThemeColor.TURF) {
+            ScorecheckTheme() {
                 if (open) {
                     GameDetailDialog(
                         favoriteIds = favorites,
