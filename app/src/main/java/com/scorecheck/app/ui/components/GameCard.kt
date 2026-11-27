@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SportsFootball
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import coil3.compose.AsyncImage
 import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.GameState
 import com.scorecheck.app.data.TeamScore
+import com.scorecheck.app.ui.theme.LocalGameColors
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -49,7 +51,17 @@ private val kickoffDay = DateTimeFormatter.ofPattern("EEE M/d")
 /** Compact two-line scoreboard row: teams and scores on the left, status on the right. */
 @Composable
 fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    val gameColors = LocalGameColors.current
+    val container = when (game.state) {
+        GameState.LIVE -> gameColors.liveContainer
+        GameState.FINAL -> gameColors.finalContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    ElevatedCard(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(containerColor = container),
+    ) {
         Row(
             Modifier
                 .height(IntrinsicSize.Min)

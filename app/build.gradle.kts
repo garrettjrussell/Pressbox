@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -16,6 +18,21 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing comes from keystore.properties (not in git). Without it, release builds fall
+    // back to the debug key so the project still builds anywhere.
+    val keystoreProps = rootProject.file("keystore.properties")
+    val releaseSigning = if (keystoreProps.exists()) {
+        val props = Properties().apply { keystoreProps.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    } else {
+        signingConfigs.getByName("debug")
+    }
+
     // Name the installable file after the app, e.g. Scorecheck-0.1.0.apk, instead of app-debug.apk.
     applicationVariants.all {
         val variant = this
@@ -29,9 +46,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Signed with the local debug key so the optimized build can be sideloaded directly.
-            // Replace with a real signing config before publishing to the Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = releaseSigning
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

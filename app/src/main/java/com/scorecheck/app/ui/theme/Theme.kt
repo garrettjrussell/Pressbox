@@ -7,7 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.materialkolor.dynamicColorScheme
@@ -44,7 +47,25 @@ fun ScorecheckTheme(
         val neutral = base.withNeutralText(dark)
         if (black) neutral.toBlack() else neutral
     }
-    MaterialTheme(colorScheme = colorScheme, content = content)
+    val gameColors = remember(dark, black) { gameColorsFor(dark, black) }
+    MaterialTheme(colorScheme = colorScheme) {
+        CompositionLocalProvider(LocalGameColors provides gameColors, content = content)
+    }
+}
+
+/**
+ * Card backgrounds by game state. These are fixed (not theme-tinted) so live and finished games
+ * read the same way whatever accent color is chosen: live = blue, final = muted neutral gray.
+ */
+@Immutable
+data class GameColors(val liveContainer: Color, val finalContainer: Color)
+
+val LocalGameColors = staticCompositionLocalOf { gameColorsFor(dark = false, black = false) }
+
+private fun gameColorsFor(dark: Boolean, black: Boolean) = when {
+    black -> GameColors(liveContainer = Color(0xFF0B2A52), finalContainer = Color(0xFF2A2A2A))
+    dark -> GameColors(liveContainer = Color(0xFF133A6B), finalContainer = Color(0xFF2B2B2B))
+    else -> GameColors(liveContainer = Color(0xFFD3E3FD), finalContainer = Color(0xFFE6E6E6))
 }
 
 /**

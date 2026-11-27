@@ -28,8 +28,9 @@ Requires JDK 17+ and the Android SDK (API 35).
 
 Or open this folder in Android Studio.
 
-The release build is signed with the local debug key so it can be sideloaded; set up a real
-signing key before publishing anywhere.
+Release builds are signed with the key named in `keystore.properties` (gitignored, along with the
+`.jks` file). Without that file, release builds fall back to the debug key. Keep the key backed up:
+updates to an installed app must be signed with the same key.
 
 ## Smooth scrolling
 

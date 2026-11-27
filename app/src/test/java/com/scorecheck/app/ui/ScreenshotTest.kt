@@ -70,10 +70,14 @@ class ScreenshotTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun gameCards() {
+    @Test fun gameCardsLight() = gameCards(ThemeMode.LIGHT, "game_cards")
+
+    @Test fun gameCardsDark() = gameCards(ThemeMode.DARK, "game_cards_dark")
+
+    private fun gameCards(mode: ThemeMode, name: String) {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         compose.setContent {
-            ScorecheckTheme(color = ThemeColor.TURF) {
+            ScorecheckTheme(mode = mode, color = ThemeColor.TURF) {
                 Column(
                     Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -83,7 +87,7 @@ class ScreenshotTest {
                 }
             }
         }
-        save("game_cards")
+        save(name)
     }
 
     @Config(qualifiers = "w400dp-h1100dp-xhdpi")
