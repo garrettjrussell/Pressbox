@@ -148,6 +148,14 @@ class GameDetailDialogTest {
         assertFalse(dismissed)
     }
 
+    @Test fun quickShortFlickSpringsBack() {
+        showDialog()
+        // A short, fast flick (~1500 dp/s over a small distance) is below the firmer thresholds.
+        compose.onNodeWithText("MICH @ OSU").performTouchInput { swipeDown(startY = centerY, endY = centerY + 120f, durationMillis = 40) }
+        compose.waitForIdle()
+        assertFalse(dismissed)
+    }
+
     @Test fun closeButtonDismisses() {
         showDialog()
         compose.onNodeWithContentDescription("Close").performClick()

@@ -7,7 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -146,13 +146,34 @@ class ScreenshotTest {
                         GameDetailCard(
                             state = DetailUiState(game = detail.game, detail = detail, loading = false),
                             onDismiss = {}, onRefresh = {}, favoriteIds = setOf("194"),
-                            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().fillMaxHeight(0.86f),
+                            modifier = Modifier.padding(16.dp).fillMaxWidth().heightIn(max = 800.dp),
                         )
                     }
                 }
             }
         }
         save("game_detail_popup")
+    }
+
+    /** Upcoming game: little data, so the card shrinks to fit instead of filling the screen. */
+    @Test fun gameDetailPopupPregame() {
+        val pre = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.id == "403" }
+        compose.setContent {
+            ScorecheckTheme(mode = ThemeMode.DARK, color = ThemeColor.TURF) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF333333)), contentAlignment = Alignment.Center) {
+                    GameDetailCard(
+                        state = DetailUiState(
+                            game = pre,
+                            detail = com.scorecheck.app.data.GameDetail(pre, emptyList(), emptyList(), emptyList(), "Columbus, OH", null, "OSU -7.5"),
+                            loading = false,
+                        ),
+                        onDismiss = {}, onRefresh = {},
+                        modifier = Modifier.padding(16.dp).fillMaxWidth().heightIn(max = 800.dp),
+                    )
+                }
+            }
+        }
+        save("game_detail_popup_pregame")
     }
 
     @Config(qualifiers = "w400dp-h1900dp-xhdpi")

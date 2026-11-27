@@ -37,7 +37,6 @@ import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
@@ -51,6 +50,9 @@ import com.scorecheck.app.ui.DetailUiState
 import com.scorecheck.app.ui.LocalActivityWindow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -178,11 +180,11 @@ fun GameDetailDialog(
         }
 
         val density = LocalDensity.current
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .onSizeChanged {
-                    swipe.dismissDistance = min(it.width, it.height) * 0.3f
+                    swipe.dismissDistance = min(it.width, it.height) * 0.45f
                     swipe.flyDistance = max(it.width, it.height) * 1.2f
                 }
                 .drawBehind { drawRect(Color.Black, alpha = SCRIM_ALPHA * visibility()) }
@@ -200,7 +202,8 @@ fun GameDetailDialog(
                     .padding(16.dp)
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
-                    .fillMaxHeight(0.9f)
+                    // Shrink to fit short content (e.g. upcoming games), up to 90% of the screen.
+                    .heightIn(max = maxHeight * 0.9f)
                     // Drag handling sits outside graphicsLayer so it measures finger movement in screen
                     // space; inside, positions would shift as the card moves with the finger.
                     .pointerInput(swipe) { detectFreeDrag(swipe, scope, density, onDismiss) }
@@ -273,11 +276,13 @@ private class SwipeToDismissState {
      */
     suspend fun settle(velocity: Offset, density: Density, onDismiss: () -> Unit) {
         if (dismissing) return
-        val flingThreshold = with(density) { 1000.dp.toPx() }
+        // Deliberately firm: a fling must be fast AND travel a bit, so casual scrolls or taps
+        // that drift don't throw the card away.
+        val flingThreshold = with(density) { 2200.dp.toPx() }
         val speed = velocity.getDistance()
         val distance = offset.getDistance()
         val outward = velocity.x * offset.x + velocity.y * offset.y > 0f
-        val flungAway = speed > flingThreshold && distance > 0f && outward
+        val flungAway = speed > flingThreshold && distance > dismissDistance * 0.3f && outward
         if (distance > dismissDistance || flungAway) {
             dismissing = true
             val direction = if (flungAway) velocity / speed else offset / distance
@@ -343,7 +348,7 @@ internal fun GameDetailCard(
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-        modifier = modifier,
+        modifier = modifier.animateContentSize(),
     ) {
         CardContent(state, onDismiss, onRefresh, favoriteIds, onToggleFavorite)
     }
@@ -359,7 +364,7 @@ private fun CardContent(
 ) {
     val game = state.currentGame
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 4.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -375,9 +380,8 @@ private fun CardContent(
         if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.detail != null) {
             gameDetailItems(state.detail, favoriteIds, onToggleFavorite)
@@ -421,9 +425,9 @@ internal fun LazyListScope.gameDetailItems(
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             content()
         }
     }
@@ -431,7 +435,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: (TeamScore) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HeaderTeam(game.away, game.away.id in favoriteIds, { onToggleFavorite(game.away) }, Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -447,7 +451,6 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
             }
             HeaderTeam(game.home, game.home.id in favoriteIds, { onToggleFavorite(game.home) }, Modifier.weight(1f))
         }
-        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (game.state == GameState.LIVE) {
                 LiveDot()
@@ -473,7 +476,7 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
 private fun HeaderTeam(team: TeamScore, isFavorite: Boolean, onToggleFavorite: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
-            AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(56.dp))
+            AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(44.dp))
             if (team.hasPossession) {
                 Icon(
                     Icons.Filled.SportsFootball,
@@ -483,7 +486,7 @@ private fun HeaderTeam(team: TeamScore, isFavorite: Boolean, onToggleFavorite: (
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             listOfNotNull(team.rank?.toString(), team.shortName).joinToString(" "),
             style = MaterialTheme.typography.titleSmall,
@@ -492,7 +495,7 @@ private fun HeaderTeam(team: TeamScore, isFavorite: Boolean, onToggleFavorite: (
             overflow = TextOverflow.Ellipsis,
         )
         team.record?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        IconToggleButton(checked = isFavorite, onCheckedChange = { onToggleFavorite() }) {
+        IconToggleButton(checked = isFavorite, onCheckedChange = { onToggleFavorite() }, modifier = Modifier.size(36.dp)) {
             Icon(
                 if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
                 contentDescription = if (isFavorite) "Remove ${team.shortName} from favorites" else "Add ${team.shortName} to favorites",
@@ -542,7 +545,7 @@ private fun LineScore(game: Game) {
 
 @Composable
 private fun ScoringSummary(plays: List<ScoringPlay>, game: Game) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         plays.groupBy { it.period }.forEach { (period, inPeriod) ->
             Text(
                 when (period) {
@@ -581,7 +584,7 @@ private fun ScoringSummary(plays: List<ScoringPlay>, game: Game) {
 
 @Composable
 private fun Leaders(categories: List<LeaderCategory>, game: Game) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         categories.forEachIndexed { i, cat ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(cat.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -619,7 +622,7 @@ private fun LeaderCell(leader: Leader?, team: TeamScore, modifier: Modifier) {
 
 @Composable
 private fun TeamStats(stats: List<StatLine>, game: Game) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(model = game.away.logoUrl, contentDescription = game.away.shortName, modifier = Modifier.size(24.dp))
             Spacer(Modifier.weight(1f))
@@ -680,7 +683,7 @@ private fun GameInfo(detail: GameDetail) {
         game.broadcast?.let { "TV" to it },
         detail.odds?.let { "Line" to it },
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         rows.forEach { (label, value) ->
             Row {
                 Text(label, Modifier.width(96.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

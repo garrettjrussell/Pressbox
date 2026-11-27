@@ -55,7 +55,7 @@ fun ScorecheckTheme(
 
 /**
  * Card backgrounds by game state. These are fixed (not theme-tinted) so live and finished games
- * read the same way whatever accent color is chosen: live = blue, final = muted neutral gray.
+ * read the same way whatever accent color is chosen: live = blue, final = muted red.
  */
 @Immutable
 data class GameColors(val liveContainer: Color, val finalContainer: Color)
@@ -63,9 +63,9 @@ data class GameColors(val liveContainer: Color, val finalContainer: Color)
 val LocalGameColors = staticCompositionLocalOf { gameColorsFor(dark = false, black = false) }
 
 private fun gameColorsFor(dark: Boolean, black: Boolean) = when {
-    black -> GameColors(liveContainer = Color(0xFF0B2A52), finalContainer = Color(0xFF2A2A2A))
-    dark -> GameColors(liveContainer = Color(0xFF133A6B), finalContainer = Color(0xFF2B2B2B))
-    else -> GameColors(liveContainer = Color(0xFFD3E3FD), finalContainer = Color(0xFFE6E6E6))
+    black -> GameColors(liveContainer = Color(0xFF0B2A52), finalContainer = Color(0xFF3D1518))
+    dark -> GameColors(liveContainer = Color(0xFF133A6B), finalContainer = Color(0xFF4A1D21))
+    else -> GameColors(liveContainer = Color(0xFFD3E3FD), finalContainer = Color(0xFFF5D3D3))
 }
 
 /**
