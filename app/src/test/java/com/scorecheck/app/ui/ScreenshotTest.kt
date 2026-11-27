@@ -5,7 +5,13 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import com.scorecheck.app.ui.screens.GameDetailCard
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -63,6 +69,29 @@ class ScreenshotTest {
             }
         }
         save("game_cards")
+    }
+
+    /** The pop-up as it appears over the list: dimmed scores behind, details card on top. */
+    @Test fun gameDetailPopup() {
+        val board = ScoreboardParser.parse(fixture("scoreboard.json"))
+        val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
+        compose.setContent {
+            ScorecheckTheme(dynamicColor = false) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        board.games.forEach { GameCard(it, onClick = {}) }
+                    }
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) {
+                        GameDetailCard(
+                            state = DetailUiState(game = detail.game, detail = detail, loading = false),
+                            onDismiss = {}, onRefresh = {},
+                            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().fillMaxHeight(0.86f),
+                        )
+                    }
+                }
+            }
+        }
+        save("game_detail_popup")
     }
 
     @Config(qualifiers = "w400dp-h1900dp-xhdpi")

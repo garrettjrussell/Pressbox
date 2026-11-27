@@ -1,0 +1,4 @@
+# Ahead-of-time compile the app's own code on install (installed by androidx.profileinstaller).
+# Compose, Coil, etc. ship their own baseline profiles, which are merged in automatically.
+HSPLcom/scorecheck/app/**->**(**)**
+Lcom/scorecheck/app/**;

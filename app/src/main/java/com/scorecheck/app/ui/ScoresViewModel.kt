@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scorecheck.app.data.Conference
 import com.scorecheck.app.data.Game
+import com.scorecheck.app.data.GameDetail
 import com.scorecheck.app.data.GameState
 import com.scorecheck.app.data.League
 import com.scorecheck.app.data.ScoresRepository
@@ -32,6 +33,16 @@ data class LiveUiState(
     val lastUpdated: Instant? = null,
     val error: String? = null,
 )
+
+/** The game shown in the details pop-up. [game] comes from the list so the header shows instantly. */
+data class DetailUiState(
+    val game: Game,
+    val detail: GameDetail? = null,
+    val loading: Boolean = true,
+    val error: String? = null,
+) {
+    val currentGame: Game get() = detail?.game ?: game
+}
 
 data class ResultsUiState(
     val loading: Boolean = true,
@@ -63,6 +74,10 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
     private val _results = MutableStateFlow(ResultsUiState())
     val results: StateFlow<ResultsUiState> = _results.asStateFlow()
 
+    private val _detail = MutableStateFlow<DetailUiState?>(null)
+    val detail: StateFlow<DetailUiState?> = _detail.asStateFlow()
+
+    private var detailJob: Job? = null
     private var liveJob: Job? = null
     private var resultsJob: Job? = null
 
@@ -133,6 +148,28 @@ class ScoresViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
                 .onFailure { e -> _results.update { it.copy(loading = false, error = e.friendlyMessage()) } }
+        }
+    }
+
+    fun openGame(game: Game) {
+        detailJob?.cancel()
+        _detail.value = DetailUiState(game)
+        refreshDetail()
+    }
+
+    fun closeGame() {
+        detailJob?.cancel()
+        _detail.value = null
+    }
+
+    fun refreshDetail() {
+        val gameId = _detail.value?.game?.id ?: return
+        if (detailJob?.isActive == true) return
+        detailJob = viewModelScope.launch {
+            _detail.update { it?.copy(loading = true) }
+            runCatching { repo.gameDetail(gameId) }
+                .onSuccess { d -> _detail.update { it?.copy(detail = d, loading = false, error = null) } }
+                .onFailure { e -> _detail.update { it?.copy(loading = false, error = e.friendlyMessage()) } }
         }
     }
 

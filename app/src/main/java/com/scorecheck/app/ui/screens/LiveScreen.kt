@@ -124,6 +124,6 @@ fun LiveScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onGame
 
 private fun LazyListScope.section(title: String, games: List<Game>, onGameClick: (Game) -> Unit) {
     if (games.isEmpty()) return
-    item(key = "header-$title") { SectionHeader(title) }
-    items(games, key = { "$title-${it.id}" }) { GameCard(it, onClick = { onGameClick(it) }) }
+    item(key = "header-$title", contentType = "header") { SectionHeader(title) }
+    items(games, key = { "$title-${it.id}" }, contentType = { "game" }) { GameCard(it, onClick = { onGameClick(it) }) }
 }

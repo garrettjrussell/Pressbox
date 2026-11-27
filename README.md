@@ -5,7 +5,7 @@ A simple Android sports score app, starting with college football (FBS).
 - **Live** tab: games in progress (auto-refreshes every 30s while visible), plus "Up next" and this week's finals.
 - **Scores** tab: pick any week of the season (including bowls/playoffs) to see results.
 - **Filters** on both tabs: pick a conference (or all of FBS) and/or Top 25 only. Remembered between launches.
-- **Game details**: tap any game for the score header, line score, scoring summary, game leaders,
+- **Game details**: tap any game for a pop-up card with the score header, line score, scoring summary, game leaders,
   team stats and game info (stadium, attendance, TV, betting line). Live games refresh every 30s.
 - Jetpack Compose + Material 3, with **dynamic color** (Material You) on Android 12+ and a themed-icon-ready launcher icon.
 
@@ -17,8 +17,20 @@ Other sports can be added via the `League` enum in `data/Models.kt`.
 Requires JDK 17+ and the Android SDK (API 35).
 
 ```
-./gradlew assembleDebug        # app/build/outputs/apk/debug/Scorecheck-0.1.0.apk
+./gradlew assembleRelease      # app/build/outputs/apk/release/Scorecheck-0.1.0.apk (optimized; use this one on a phone)
+./gradlew assembleDebug        # app/build/outputs/apk/debug/Scorecheck-0.1.0.apk (debuggable; noticeably slower scrolling)
 ./gradlew testDebugUnitTest    # parser tests + screenshot renders in app/build/screenshots
 ```
 
 Or open this folder in Android Studio.
+
+The release build is signed with the local debug key so it can be sideloaded; set up a real
+signing key before publishing anywhere.
+
+## Smooth scrolling
+
+- The app asks the display for its highest refresh rate (90/120 Hz where supported).
+- Game models are marked stable (`compose-stability.conf`) so unchanged cards skip recomposition on refresh;
+  check with `./gradlew assembleRelease -PcomposeReports` (reports in `app/build/compose-reports`).
+- A baseline profile (`app/src/main/baseline-prof.txt` + Compose's own) is installed by `profileinstaller`,
+  so scrolling code is precompiled instead of running interpreted on first launch.

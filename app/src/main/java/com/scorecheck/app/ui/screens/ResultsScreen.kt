@@ -79,7 +79,9 @@ fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onG
             onRefresh = viewModel::retryResults,
             modifier = Modifier.fillMaxSize(),
         ) {
-            val grouped = visibleGames.groupBy { it.startTime?.atZone(ZoneId.systemDefault())?.toLocalDate() }
+            val grouped = remember(visibleGames) {
+                visibleGames.groupBy { it.startTime?.atZone(ZoneId.systemDefault())?.toLocalDate() }
+            }
             LazyColumn(
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp, top = 4.dp,
@@ -106,8 +108,8 @@ fun ResultsScreen(viewModel: ScoresViewModel, contentPadding: PaddingValues, onG
                         )
                     }
                     else -> grouped.forEach { (date, games) ->
-                        item(key = "day-$date") { SectionHeader(date?.format(dayFormat) ?: "Date TBD") }
-                        items(games, key = { it.id }) { GameCard(it, onClick = { onGameClick(it) }) }
+                        item(key = "day-$date", contentType = "header") { SectionHeader(date?.format(dayFormat) ?: "Date TBD") }
+                        items(games, key = { it.id }, contentType = { "game" }) { GameCard(it, onClick = { onGameClick(it) }) }
                     }
                 }
             }

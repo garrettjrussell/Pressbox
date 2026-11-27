@@ -27,11 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -168,16 +167,19 @@ private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
 
 @Composable
 fun LiveDot(modifier: Modifier = Modifier) {
-    val pulse by rememberInfiniteTransition(label = "live").animateFloat(
+    val pulseState = rememberInfiniteTransition(label = "live").animateFloat(
         initialValue = 1f,
         targetValue = 0.25f,
         animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
         label = "pulse",
     )
+    val pulse = { pulseState.value }
     Box(
         modifier
             .size(6.dp)
-            .alpha(pulse)
+            // Read the animated value in the draw phase (graphicsLayer lambda), not in composition,
+            // so the pulse doesn't recompose the card on every frame.
+            .graphicsLayer { alpha = pulse() }
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.error),
     )

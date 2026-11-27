@@ -1,6 +1,23 @@
 package com.scorecheck.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import com.scorecheck.app.ui.DetailUiState
+import com.scorecheck.app.ui.LocalActivityWindow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,37 +34,27 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.SportsFootball
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.GameDetail
@@ -57,7 +64,6 @@ import com.scorecheck.app.data.LeaderCategory
 import com.scorecheck.app.data.ScoringPlay
 import com.scorecheck.app.data.StatLine
 import com.scorecheck.app.data.TeamScore
-import com.scorecheck.app.ui.GameDetailViewModel
 import com.scorecheck.app.ui.components.EmptyState
 import com.scorecheck.app.ui.components.LiveDot
 import kotlinx.coroutines.delay
@@ -67,70 +73,115 @@ import java.time.format.DateTimeFormatter
 private const val LIVE_REFRESH_MS = 30_000L
 private val kickoffFormat = DateTimeFormatter.ofPattern("EEEE, MMM d · h:mm a")
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Game details in a pop-up card over the score list. Shows the list's copy of the game right away,
+ * fills in the rest when the summary loads, and keeps refreshing while the game is live.
+ */
 @Composable
-fun GameDetailScreen(onBack: () -> Unit, viewModel: GameDetailViewModel = viewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val detail = state.detail
-
-    // Load once, then keep refreshing while the game is live and the screen is visible.
+fun GameDetailDialog(
+    state: DetailUiState,
+    onDismiss: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val isLive = state.currentGame.state == GameState.LIVE
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner) {
+    LaunchedEffect(lifecycleOwner, isLive) {
+        if (!isLive) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                val current = viewModel.state.value.detail
-                if (current == null || current.game.state == GameState.LIVE) viewModel.refresh()
                 delay(LIVE_REFRESH_MS)
+                onRefresh()
             }
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        detail?.game?.let { "${it.away.abbreviation.ifBlank { it.away.shortName }} @ ${it.home.abbreviation.ifBlank { it.home.shortName }}" }
-                            ?: "Game details",
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        PullToRefreshBox(
-            isRefreshing = false,
-            onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-        ) {
-            if (state.loading && detail == null) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-            LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding() + 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                if (detail == null) {
-                    if (state.error != null) item {
-                        EmptyState(
-                            icon = Icons.Outlined.CloudOff,
-                            title = "Couldn't load this game",
-                            message = state.error,
-                            actionLabel = "Try again",
-                            onAction = viewModel::refresh,
-                        )
-                    }
-                    return@LazyColumn
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        // Dialogs get their own window, so ask it for the high refresh rate too.
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        val activityWindow = LocalActivityWindow.current
+        LaunchedEffect(dialogWindow, activityWindow) {
+            if (dialogWindow != null && activityWindow != null) {
+                dialogWindow.attributes = dialogWindow.attributes.apply {
+                    preferredDisplayModeId = activityWindow.attributes.preferredDisplayModeId
                 }
-                gameDetailItems(detail)
+            }
+        }
+
+        // Pop in: scale up slightly while fading in.
+        val appear = remember { MutableTransitionState(false).apply { targetState = true } }
+        AnimatedVisibility(
+            visibleState = appear,
+            enter = fadeIn(tween(180)) + scaleIn(tween(220), initialScale = 0.92f),
+        ) {
+            GameDetailCard(
+                state, onDismiss, onRefresh,
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.86f),
+            )
+        }
+    }
+}
+
+/** The pop-up card itself, separate from the dialog window so it can be previewed and screenshotted. */
+@Composable
+internal fun GameDetailCard(
+    state: DetailUiState,
+    onDismiss: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        modifier = modifier,
+    ) {
+        CardContent(state, onDismiss, onRefresh)
+    }
+}
+
+@Composable
+private fun CardContent(state: DetailUiState, onDismiss: () -> Unit, onRefresh: () -> Unit) {
+    val game = state.currentGame
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "${game.away.abbreviation.ifBlank { game.away.shortName }} @ ${game.home.abbreviation.ifBlank { game.home.shortName }}",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onDismiss) {
+            Icon(Icons.Filled.Close, contentDescription = "Close")
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(4.dp)) {
+        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        if (state.detail != null) {
+            gameDetailItems(state.detail)
+        } else {
+            item(contentType = "header") { ScoreHeader(game) }
+            if (state.error != null) item {
+                EmptyState(
+                    icon = Icons.Outlined.CloudOff,
+                    title = "Couldn't load game details",
+                    message = state.error,
+                    actionLabel = "Try again",
+                    onAction = onRefresh,
+                )
             }
         }
     }
@@ -138,20 +189,20 @@ fun GameDetailScreen(onBack: () -> Unit, viewModel: GameDetailViewModel = viewMo
 
 /** The detail sections, shown for whatever data the game has (pregame games have few). */
 internal fun LazyListScope.gameDetailItems(detail: GameDetail) {
-    item { ScoreHeader(detail.game) }
+    item(contentType = "header") { ScoreHeader(detail.game) }
     if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
-        item { Section("Line score") { LineScore(detail.game) } }
+        item(contentType = "section") { Section("Line score") { LineScore(detail.game) } }
     }
     if (detail.scoringPlays.isNotEmpty()) {
-        item { Section("Scoring summary") { ScoringSummary(detail.scoringPlays, detail.game) } }
+        item(contentType = "section") { Section("Scoring summary") { ScoringSummary(detail.scoringPlays, detail.game) } }
     }
     if (detail.leaders.isNotEmpty()) {
-        item { Section("Game leaders") { Leaders(detail.leaders, detail.game) } }
+        item(contentType = "section") { Section("Game leaders") { Leaders(detail.leaders, detail.game) } }
     }
     if (detail.teamStats.isNotEmpty()) {
-        item { Section("Team stats") { TeamStats(detail.teamStats, detail.game) } }
+        item(contentType = "section") { Section("Team stats") { TeamStats(detail.teamStats, detail.game) } }
     }
-    item { Section("Game info") { GameInfo(detail) } }
+    item(contentType = "section") { Section("Game info") { GameInfo(detail) } }
 }
 
 @Composable
