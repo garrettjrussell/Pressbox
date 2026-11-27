@@ -58,26 +58,31 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
-        Row(
-            Modifier
-                .height(IntrinsicSize.Min)
-                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TeamLine(game.away, game, game.away.id in favoriteIds)
-                TeamLine(game.home, game, game.home.id in favoriteIds)
-            }
-            VerticalDivider(
-                Modifier.fillMaxHeight().padding(horizontal = 10.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            StatusColumn(game, Modifier.width(84.dp))
-        }
+        WithTextShadows { CardRow(game, favoriteIds) }
     }
 }
 
-/** Card background by game state: blue when live, muted red when final. */
+@Composable
+private fun CardRow(game: Game, favoriteIds: Set<String>) {
+    Row(
+        Modifier
+            .height(IntrinsicSize.Min)
+            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TeamLine(game.away, game, game.away.id in favoriteIds)
+            TeamLine(game.home, game, game.home.id in favoriteIds)
+        }
+        VerticalDivider(
+            Modifier.fillMaxHeight().padding(horizontal = 10.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        StatusColumn(game, Modifier.width(84.dp))
+    }
+}
+
+/** Card background by game state: blue when live, red when final. */
 @Composable
 internal fun gameContainerColor(game: Game): Color {
     val gameColors = LocalGameColors.current
@@ -94,7 +99,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
     val dimmed = game.state == GameState.FINAL && !team.isWinner
     val color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     Row(verticalAlignment = Alignment.CenterVertically) {
-        AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(22.dp))
+        TeamLogo(team.logoUrl, 22.dp)
         Spacer(Modifier.width(8.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             team.rank?.let {

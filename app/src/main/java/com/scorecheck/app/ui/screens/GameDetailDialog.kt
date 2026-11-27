@@ -1,5 +1,7 @@
 package com.scorecheck.app.ui.screens
 
+import com.scorecheck.app.ui.components.WithTextShadows
+import com.scorecheck.app.ui.components.TeamLogo
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -350,7 +352,7 @@ internal fun GameDetailCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = modifier.animateContentSize(),
     ) {
-        CardContent(state, onDismiss, onRefresh, favoriteIds, onToggleFavorite)
+        WithTextShadows { CardContent(state, onDismiss, onRefresh, favoriteIds, onToggleFavorite) }
     }
 }
 
@@ -476,7 +478,7 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
 private fun HeaderTeam(team: TeamScore, isFavorite: Boolean, onToggleFavorite: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
-            AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(44.dp))
+            TeamLogo(team.logoUrl, 44.dp)
             if (team.hasPossession) {
                 Icon(
                     Icons.Filled.SportsFootball,
@@ -531,7 +533,7 @@ private fun LineScore(game: Game) {
         }
         listOf(game.away, game.home).forEach { team ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(20.dp))
+                TeamLogo(team.logoUrl, 20.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(team.abbreviation.ifBlank { team.shortName }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 repeat(periods) { i ->
@@ -559,7 +561,7 @@ private fun ScoringSummary(plays: List<ScoringPlay>, game: Game) {
             inPeriod.forEach { play ->
                 val logo = play.teamLogo ?: listOf(game.away, game.home).firstOrNull { it.id == play.teamId }?.logoUrl
                 Row(verticalAlignment = Alignment.Top) {
-                    AsyncImage(model = logo, contentDescription = null, modifier = Modifier.size(24.dp))
+                    TeamLogo(logo, 24.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -624,9 +626,9 @@ private fun LeaderCell(leader: Leader?, team: TeamScore, modifier: Modifier) {
 private fun TeamStats(stats: List<StatLine>, game: Game) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(model = game.away.logoUrl, contentDescription = game.away.shortName, modifier = Modifier.size(24.dp))
+            TeamLogo(game.away.logoUrl, 24.dp, contentDescription = game.away.shortName)
             Spacer(Modifier.weight(1f))
-            AsyncImage(model = game.home.logoUrl, contentDescription = game.home.shortName, modifier = Modifier.size(24.dp))
+            TeamLogo(game.home.logoUrl, 24.dp, contentDescription = game.home.shortName)
         }
         stats.forEach { stat ->
             val a = stat.away.statNumber()

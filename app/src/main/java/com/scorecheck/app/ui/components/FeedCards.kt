@@ -82,7 +82,7 @@ private fun FeedCard(game: Game, onClick: () -> Unit, content: @Composable () ->
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(containerColor = gameContainerColor(game)),
-    ) { content() }
+    ) { WithTextShadows(content) }
 }
 
 // ---------------------------------------------------------------- Grid
@@ -126,7 +126,7 @@ private fun GridTeamLine(team: TeamScore, game: Game) {
     val dimmed = team.isDimmed(game)
     // Minimum height so tiles for upcoming games (no scores yet) line up; grows with larger font sizes.
     Row(Modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(14.dp))
+        TeamLogo(team.logoUrl, 14.dp)
         Spacer(Modifier.width(3.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             team.rank?.let {

@@ -46,6 +46,7 @@ import com.scorecheck.app.data.FeedView
 import com.scorecheck.app.ui.components.FeedGameCard
 import com.scorecheck.app.ui.components.columns
 import com.scorecheck.app.ui.components.fullWidthItem
+import coil3.asImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,7 +82,15 @@ class ScreenshotTest {
 
     private fun gameCards(mode: ThemeMode, name: String) {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
+        // Team logos come from the network, which tests can't reach; stand in a local image so the
+        // logo drop shadows are visible in the render.
+        fun stand() = androidx.core.content.ContextCompat.getDrawable(compose.activity, com.scorecheck.app.R.drawable.ic_launcher_monochrome)!!
+            .mutate().apply { setTint(android.graphics.Color.rgb(250, 140, 60)) }
         compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalInspectionMode provides true,
+                coil3.compose.LocalAsyncImagePreviewHandler provides coil3.compose.AsyncImagePreviewHandler { stand().asImage() },
+            ) {
             ScorecheckTheme(mode = mode) {
                 Column(
                     Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
@@ -91,6 +100,7 @@ class ScreenshotTest {
                     games.forEach { GameCard(it, setOf("194"), onClick = {}) }
                 }
             }
+        }
         }
         save(name)
     }

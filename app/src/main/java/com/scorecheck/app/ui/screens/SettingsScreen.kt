@@ -1,5 +1,6 @@
 package com.scorecheck.app.ui.screens
 
+import com.scorecheck.app.ui.components.TeamLogo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +82,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         } else {
             items(settings.favorites, key = { "fav-${it.id}" }) { team ->
                 ListItem(
-                    leadingContent = { AsyncImage(model = team.logoUrl, contentDescription = null, modifier = Modifier.size(32.dp)) },
+                    leadingContent = { TeamLogo(team.logoUrl, 32.dp) },
                     headlineContent = { Text(team.name) },
                     trailingContent = {
                         IconButton(onClick = { store.toggleFavorite(team) }) {
