@@ -1,6 +1,6 @@
 # Scorecheck
 
-A simple Android sports score app, starting with college football (FBS).
+A simple Android sports score app for college football (FBS) and the NFL, each in its own tab at the top.
 
 - **Live** tab: games in progress (auto-refreshes every 30s while visible), plus "Up next" and this week's finals.
 - **Scores** tab: pick any week of the season (including bowls/playoffs) to see results.
@@ -15,7 +15,7 @@ A simple Android sports score app, starting with college football (FBS).
   and theme: Dark (deep charcoal) or Black (OLED). Accents use UF Blue.
 
 Data comes from ESPN's public scoreboard endpoint (unofficial, no API key).
-Other sports can be added via the `League` enum in `data/Models.kt`.
+Sports are entries in the `League` enum in `data/Models.kt` (college football, NFL); add more there.
 
 ## Build
 

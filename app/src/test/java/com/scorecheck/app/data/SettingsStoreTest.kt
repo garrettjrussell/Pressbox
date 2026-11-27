@@ -46,13 +46,29 @@ class SettingsStoreTest {
         // A fresh store (like after an app restart) reads them back.
         assertEquals(store.settings.value.favorites, SettingsStore(context).settings.value.favorites)
         store.toggleFavorite(osu)
-        assertEquals(setOf("8"), store.settings.value.favoriteIds)
+        assertEquals(setOf("8"), store.settings.value.favoriteIds(League.COLLEGE_FOOTBALL))
     }
 
     @Test fun removedThemeModesFallBackToDark() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString("theme_mode", "LIGHT").commit()
         assertEquals(ThemeMode.DARK, SettingsStore(context).settings.value.themeMode)
+    }
+
+    @Test fun favoritesAreSeparatePerSportEvenWithTheSameEspnId() {
+        val store = SettingsStore(ApplicationProvider.getApplicationContext<Context>())
+        store.toggleFavorite(FavoriteTeam("2", "Auburn", null, League.COLLEGE_FOOTBALL))
+        store.toggleFavorite(FavoriteTeam("2", "Bills", null, League.NFL))
+        assertEquals(setOf("2"), store.settings.value.favoriteIds(League.COLLEGE_FOOTBALL))
+        assertEquals(setOf("2"), store.settings.value.favoriteIds(League.NFL))
+        store.toggleFavorite(FavoriteTeam("2", "Bills", null, League.NFL))
+        assertEquals(emptySet<String>(), store.settings.value.favoriteIds(League.NFL))
+        assertEquals(setOf("2"), store.settings.value.favoriteIds(League.COLLEGE_FOOTBALL))
+    }
+
+    @Test fun favoritesSavedBeforeNflSupportAreCollegeTeams() {
+        val old = """[{"id":"57","name":"Florida"}]"""
+        assertEquals(League.COLLEGE_FOOTBALL, SettingsStore.decodeFavorites(old).single().league)
     }
 
     @Test fun corruptFavoritesDataIsIgnored() {

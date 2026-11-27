@@ -81,6 +81,7 @@ fun LiveScreen(
         onConference = viewModel::setConference,
         onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
         onFavorites = viewModel::setFavoritesOnly,
+        showTopTwentyFive = viewModel.league.hasRankings,
     )
     PullToRefreshBox(
         // Spinner for the first load and for user pulls; it must go true then false so it hides again.

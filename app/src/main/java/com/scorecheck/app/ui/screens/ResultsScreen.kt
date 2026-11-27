@@ -82,6 +82,7 @@ fun ResultsScreen(
             onConference = viewModel::setConference,
             onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
             onFavorites = viewModel::setFavoritesOnly,
+        showTopTwentyFive = viewModel.league.hasRankings,
         )
         Box(Modifier.fillMaxWidth()) {
             if (state.loading && !state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())

@@ -1,6 +1,5 @@
 package com.scorecheck.app.ui.screens
 
-import com.scorecheck.app.ui.components.WithTextShadows
 import com.scorecheck.app.ui.components.TeamLogo
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -352,7 +351,7 @@ internal fun GameDetailCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = modifier.animateContentSize(),
     ) {
-        WithTextShadows { CardContent(state, onDismiss, onRefresh, favoriteIds, onToggleFavorite) }
+        CardContent(state, onDismiss, onRefresh, favoriteIds, onToggleFavorite)
     }
 }
 

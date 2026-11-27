@@ -14,15 +14,19 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
         week: Week? = null,
         conference: Conference = league.defaultConference,
     ): Scoreboard = withContext(Dispatchers.IO) {
+        ScoreboardParser.parse(get(scoreboardUrl(week, conference)))
+    }
+
+    internal fun scoreboardUrl(week: Week?, conference: Conference): String {
         val params = buildList {
-            add("groups=${conference.id}")
+            conference.id?.let { add("groups=$it") }
             add("limit=500")
             if (week != null) {
                 add("week=${week.number}")
                 add("seasontype=${week.seasonType}")
             }
         }.joinToString("&")
-        ScoreboardParser.parse(get("$BASE/${league.sportPath}/scoreboard?$params"))
+        return "$BASE/${league.sportPath}/scoreboard?$params"
     }
 
     open suspend fun gameDetail(eventId: String): GameDetail = withContext(Dispatchers.IO) {

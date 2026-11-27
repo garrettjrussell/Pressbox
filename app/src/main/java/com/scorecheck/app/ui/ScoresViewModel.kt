@@ -60,16 +60,18 @@ data class ResultsUiState(
     val refreshing: Boolean = false,
 )
 
+/** Scores for one league; one instance per sport tab. */
 class ScoresViewModel(
     application: Application,
     private val repo: ScoresRepository,
+    val league: League = League.COLLEGE_FOOTBALL,
 ) : AndroidViewModel(application) {
 
-    /** Used by the default ViewModel factory. */
-    constructor(application: Application) : this(application, ScoresRepository(League.COLLEGE_FOOTBALL))
-
-    private val league = League.COLLEGE_FOOTBALL
-    private val prefs = application.getSharedPreferences("filters", Context.MODE_PRIVATE)
+    // College football keeps the original file name so existing filter choices survive.
+    private val prefs = application.getSharedPreferences(
+        if (league == League.COLLEGE_FOOTBALL) "filters" else "filters_${league.name.lowercase()}",
+        Context.MODE_PRIVATE,
+    )
 
     val conferences: List<Conference> = league.conferences
 

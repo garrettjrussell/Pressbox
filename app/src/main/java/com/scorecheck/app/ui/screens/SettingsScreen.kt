@@ -84,6 +84,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 ListItem(
                     leadingContent = { TeamLogo(team.logoUrl, 32.dp) },
                     headlineContent = { Text(team.name) },
+                    supportingContent = { Text(team.league.displayName) },
                     trailingContent = {
                         IconButton(onClick = { store.toggleFavorite(team) }) {
                             Icon(Icons.Filled.Star, contentDescription = "Remove ${team.name} from favorites", tint = MaterialTheme.colorScheme.primary)

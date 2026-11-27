@@ -42,8 +42,16 @@ enum class FeedView(val label: String) {
     }
 }
 
-/** A starred team. Name and logo are kept so Settings can list favorites without a network call. */
-data class FavoriteTeam(val id: String, val name: String, val logoUrl: String?)
+/**
+ * A starred team. Name and logo are kept so Settings can list favorites without a network call.
+ * ESPN team ids overlap between leagues, so favorites are scoped by [league].
+ */
+data class FavoriteTeam(
+    val id: String,
+    val name: String,
+    val logoUrl: String?,
+    val league: League = League.COLLEGE_FOOTBALL,
+)
 
 data class Settings(
     val liveRefresh: RefreshInterval = RefreshInterval.DEFAULT,
@@ -52,7 +60,8 @@ data class Settings(
     val favorites: List<FavoriteTeam> = emptyList(),
     val feedView: FeedView = FeedView.DEFAULT,
 ) {
-    val favoriteIds: Set<String> get() = favorites.mapTo(HashSet()) { it.id }
+    fun favoriteIds(league: League): Set<String> =
+        favorites.filter { it.league == league }.mapTo(HashSet()) { it.id }
 }
 
 /** App-wide settings, persisted in SharedPreferences and exposed as a flow. */
@@ -79,8 +88,9 @@ class SettingsStore internal constructor(context: Context) {
 
     fun toggleFavorite(team: FavoriteTeam) {
         val current = _settings.value.favorites
-        val updated = if (current.any { it.id == team.id }) current.filterNot { it.id == team.id }
-        else (current + team).sortedBy { it.name }
+        fun same(f: FavoriteTeam) = f.id == team.id && f.league == team.league
+        val updated = if (current.any(::same)) current.filterNot(::same)
+        else (current + team).sortedWith(compareBy({ it.league.ordinal }, { it.name }))
         prefs.edit().putString(KEY_FAVORITES, encodeFavorites(updated)).apply()
         _settings.update { it.copy(favorites = updated) }
     }
@@ -106,6 +116,7 @@ class SettingsStore internal constructor(context: Context) {
                     put("id", f.id)
                     put("name", f.name)
                     f.logoUrl?.let { put("logo", it) }
+                    put("league", f.league.name)
                 }
             }
         ).toString()
@@ -113,7 +124,13 @@ class SettingsStore internal constructor(context: Context) {
         internal fun decodeFavorites(raw: String?): List<FavoriteTeam> = runCatching {
             espnJson.parseToJsonElement(raw ?: return emptyList()).arr.orEmpty().mapNotNull { e ->
                 val o = e.obj ?: return@mapNotNull null
-                FavoriteTeam(o["id"].str ?: return@mapNotNull null, o["name"].str ?: "Team", o["logo"].str)
+                FavoriteTeam(
+                    id = o["id"].str ?: return@mapNotNull null,
+                    name = o["name"].str ?: "Team",
+                    logoUrl = o["logo"].str,
+                    // Favorites saved before NFL support were all college teams.
+                    league = League.entries.firstOrNull { it.name == o["league"].str } ?: League.COLLEGE_FOOTBALL,
+                )
             }
         }.getOrDefault(emptyList())
 

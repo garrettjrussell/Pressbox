@@ -132,6 +132,19 @@ class ScreenshotTest {
         save(name)
     }
 
+    @Config(qualifiers = "w400dp-h120dp-xhdpi")
+    @Test fun sportTabs() {
+        compose.setContent {
+            ScorecheckTheme(mode = ThemeMode.BLACK) {
+                com.scorecheck.app.SportTabs(
+                    selected = com.scorecheck.app.data.League.NFL,
+                    onSelect = {}, feedView = FeedView.STANDARD, onFeedView = {},
+                )
+            }
+        }
+        save("sport_tabs")
+    }
+
     @Config(qualifiers = "w400dp-h1100dp-xhdpi")
     @Test fun settings() {
         val store = SettingsStore(compose.activity)

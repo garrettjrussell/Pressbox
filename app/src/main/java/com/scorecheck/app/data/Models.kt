@@ -6,8 +6,10 @@ import java.time.Instant
 enum class League(
     val displayName: String,
     val sportPath: String,
-    /** Conference choices; the first is the default "everything" group. */
+    /** Conference choices; the first is the default "everything" group. One entry = no picker. */
     val conferences: List<Conference>,
+    /** Whether games carry AP/CFP rankings (enables the Top 25 filter). */
+    val hasRankings: Boolean,
 ) {
     COLLEGE_FOOTBALL(
         "College Football",
@@ -27,12 +29,21 @@ enum class League(
             Conference("8", "SEC"),
             Conference("37", "Sun Belt"),
         ),
+        hasRankings = true,
+    ),
+    NFL(
+        "NFL",
+        "football/nfl",
+        listOf(Conference(null, "All NFL")),
+        hasRankings = false,
     );
 
     val defaultConference: Conference get() = conferences.first()
+    val hasConferencePicker: Boolean get() = conferences.size > 1
 }
 
-data class Conference(val id: String, val name: String)
+/** An ESPN "groups" filter; a null [id] means no filter (the whole league). */
+data class Conference(val id: String?, val name: String)
 
 enum class GameState { PRE, LIVE, FINAL, POSTPONED }
 
@@ -52,7 +63,7 @@ data class TeamScore(
     /** Points per period, e.g. ["7", "3", "0", "14"]. */
     val lineScores: List<String> = emptyList(),
 ) {
-    fun toFavorite() = FavoriteTeam(id, shortName, logoUrl)
+    fun toFavorite(league: League) = FavoriteTeam(id, shortName, logoUrl, league)
 }
 
 data class Game(

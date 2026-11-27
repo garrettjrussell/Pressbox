@@ -58,7 +58,7 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
-        WithTextShadows { CardRow(game, favoriteIds) }
+        CardRow(game, favoriteIds)
     }
 }
 

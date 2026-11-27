@@ -35,6 +35,7 @@ fun FilterBar(
     onTopTwentyFive: (Boolean) -> Unit,
     onFavorites: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    showTopTwentyFive: Boolean = true,
 ) {
     Row(modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
@@ -49,7 +50,7 @@ fun FilterBar(
             },
         )
         var expanded by remember { mutableStateOf(false) }
-        Box {
+        if (conferences.size > 1) Box {
             FilterChip(
                 selected = filters.conference != conferences.first() && !filters.favoritesOnly,
                 // Favorites mode searches all of FBS, so the conference doesn't apply.
@@ -73,7 +74,7 @@ fun FilterBar(
                 }
             }
         }
-        FilterChip(
+        if (showTopTwentyFive) FilterChip(
             selected = filters.topTwentyFiveOnly,
             onClick = { onTopTwentyFive(!filters.topTwentyFiveOnly) },
             label = { Text("Top 25") },

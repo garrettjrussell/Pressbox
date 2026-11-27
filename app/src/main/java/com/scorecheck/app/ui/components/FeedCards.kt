@@ -82,7 +82,7 @@ private fun FeedCard(game: Game, onClick: () -> Unit, content: @Composable () ->
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(containerColor = gameContainerColor(game)),
-    ) { WithTextShadows(content) }
+    ) { content() }
 }
 
 // ---------------------------------------------------------------- Grid

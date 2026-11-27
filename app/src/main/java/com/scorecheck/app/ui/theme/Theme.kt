@@ -8,6 +8,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import com.materialkolor.dynamicColorScheme
 import com.scorecheck.app.data.ThemeMode
 
@@ -81,7 +82,20 @@ val LiveGreen = Color(0xFF4ADE80)
 
 val LocalGameColors = staticCompositionLocalOf { gameColorsFor(ThemeMode.DEFAULT) }
 
+/** The finished-game red, softened by blending ~55% of it into the background (kept solid, not
+ *  translucent, so card elevation shadows don't show through). */
+private val FinalRed = Color(0xFFC62828)
+private const val FINAL_RED_STRENGTH = 0.55f
+
 private fun gameColorsFor(mode: ThemeMode) = when (mode) {
-    ThemeMode.BLACK -> GameColors(liveContainer = Color(0xFF0B2A52), liveText = LiveGreen, finalContainer = Color(0xFFB71C1C))
-    ThemeMode.DARK -> GameColors(liveContainer = Color(0xFF133A6B), liveText = LiveGreen, finalContainer = Color(0xFFC62828))
+    ThemeMode.BLACK -> GameColors(
+        liveContainer = Color(0xFF0B2A52),
+        liveText = LiveGreen,
+        finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color.Black),
+    )
+    ThemeMode.DARK -> GameColors(
+        liveContainer = Color(0xFF133A6B),
+        liveText = LiveGreen,
+        finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color(0xFF101010)),
+    )
 }
