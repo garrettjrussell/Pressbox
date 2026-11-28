@@ -36,6 +36,8 @@ enum class ThemeMode(val label: String) {
 /** How the Live and Scores feeds lay out games. */
 enum class FeedView(val label: String) {
     STANDARD("Standard"),
+    /** Standard cards without the live football field bar. */
+    PLAIN("Standard, no field"),
     GRID("Grid");
 
     companion object {

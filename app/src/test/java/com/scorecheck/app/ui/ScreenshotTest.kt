@@ -110,6 +110,7 @@ class ScreenshotTest {
     }
 
     @Test fun viewStandard() = feedView(FeedView.STANDARD)
+    @Test fun viewPlain() = feedView(FeedView.PLAIN)
     @Test fun viewGrid() = feedView(FeedView.GRID)
 
     @Config(qualifiers = "w800dp-h400dp-xhdpi")

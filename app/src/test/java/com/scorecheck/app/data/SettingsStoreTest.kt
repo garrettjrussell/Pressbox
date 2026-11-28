@@ -122,4 +122,10 @@ class SettingsStoreTest {
         assertEquals(FeedView.GRID, reopened.feedViewFor(League.NBA))
         assertEquals(FeedView.STANDARD, reopened.feedViewFor(League.COLLEGE_FOOTBALL))
     }
+
+    @Test fun plainStandardViewPersists() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        SettingsStore(context).setFeedView(League.COLLEGE_FOOTBALL, FeedView.PLAIN)
+        assertEquals(FeedView.PLAIN, SettingsStore(context).settings.value.feedViewFor(League.COLLEGE_FOOTBALL))
+    }
 }

@@ -17,7 +17,8 @@ event logos from DGPT.com. None of these need an account or an API key.
   button back to the current week, live games first, then upcoming and final games by
   day. Upcoming games are light grey, finished games dark grey with the winner in yellow,
   live games blue with a green clock. Filters: favorites, conference and Top 25. Standard
-  list or grid view (the toggle left of the favorites star), chosen separately for each sport. CBB, NBA, MLB and MLS look the same, with a game-day dropdown in
+  standard (with the live football field bar), standard without it, or grid: pick from
+  the view menu left of the favorites star, separately for each sport. CBB, NBA, MLB and MLS look the same, with a game-day dropdown in
   place of weeks; basketball seasons read "2026–27". Line scores show quarters, halves or
   innings, and MLB and MLS pop-ups list scoring plays and goals.
 - **Live football gamecast**: a mini field on each live game's card (ball spot, drive,

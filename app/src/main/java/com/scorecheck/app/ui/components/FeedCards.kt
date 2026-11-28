@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import java.time.format.DateTimeFormatter
 val FeedView.icon: ImageVector
     get() = when (this) {
         FeedView.STANDARD -> Icons.Outlined.ViewAgenda
+        FeedView.PLAIN -> Icons.Outlined.ViewStream
         FeedView.GRID -> Icons.Outlined.GridView
     }
 
@@ -51,6 +53,7 @@ val FeedView.columns: GridCells
 fun FeedGameCard(game: Game, view: FeedView, favoriteIds: Set<String>, onClick: () -> Unit) {
     when (view) {
         FeedView.STANDARD -> GameCard(game, favoriteIds, onClick)
+        FeedView.PLAIN -> GameCard(game, favoriteIds, onClick, showField = false)
         FeedView.GRID -> GridGameCard(game, favoriteIds, onClick)
     }
 }

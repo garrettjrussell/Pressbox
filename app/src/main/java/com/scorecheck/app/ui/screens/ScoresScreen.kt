@@ -107,19 +107,31 @@ fun ScoresScreen(
             onFavorites = viewModel::setFavoritesOnly,
             showTopTwentyFive = viewModel.league.hasRankings,
             leading = {
-                // Grid / standard toggle; shows the layout you'll switch to.
-                val next = if (view == FeedView.GRID) FeedView.STANDARD else FeedView.GRID
-                androidx.compose.material3.FilterChip(
-                    selected = false,
-                    onClick = { onViewChange(next) },
-                    label = {
-                        Icon(
-                            next.icon,
-                            contentDescription = "Switch to ${next.label.lowercase()} view",
-                            modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
-                        )
-                    },
-                )
+                // View picker: the chip shows the current layout; tap for the three choices.
+                var open by remember { mutableStateOf(false) }
+                Box {
+                    androidx.compose.material3.FilterChip(
+                        selected = false,
+                        onClick = { open = true },
+                        label = {
+                            Icon(
+                                view.icon,
+                                contentDescription = "View: ${view.label}. Change view",
+                                modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
+                            )
+                        },
+                    )
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        FeedView.entries.forEach { v ->
+                            DropdownMenuItem(
+                                text = { Text(v.label) },
+                                leadingIcon = { Icon(v.icon, contentDescription = null) },
+                                trailingIcon = { if (v == view) Icon(Icons.Filled.Check, contentDescription = "Selected") },
+                                onClick = { open = false; onViewChange(v) },
+                            )
+                        }
+                    }
+                }
             },
         )
         Row(

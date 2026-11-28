@@ -55,19 +55,19 @@ private val kickoffDay = DateTimeFormatter.ofPattern("EEE M/d")
 
 /** Compact two-line scoreboard row: teams and scores on the left, status on the right. */
 @Composable
-fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier: Modifier = Modifier, showField: Boolean = true) {
     val container = gameContainerColor(game)
     ElevatedCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().cardEdge(),
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
-        CardRow(game, favoriteIds)
+        CardRow(game, favoriteIds, showField)
     }
 }
 
 @Composable
-private fun CardRow(game: Game, favoriteIds: Set<String>) {
+private fun CardRow(game: Game, favoriteIds: Set<String>, showField: Boolean) {
     Row(
         Modifier
             .height(IntrinsicSize.Min)
@@ -79,13 +79,13 @@ private fun CardRow(game: Game, favoriteIds: Set<String>) {
             TeamLine(game.home, game, game.home.id in favoriteIds)
             // Live football: a mini field under the teams only, lined up with their names
             // (past the logos) and ending before the status column.
-            game.field?.let { MiniFieldCast(game, it, Modifier.padding(start = 28.dp, end = 2.dp)) }
+            game.field?.takeIf { showField }?.let { MiniFieldCast(game, it, Modifier.padding(start = 28.dp, end = 2.dp)) }
         }
         VerticalDivider(
             Modifier.fillMaxHeight().padding(horizontal = 8.dp),
             color = MaterialTheme.colorScheme.outlineVariant,
         )
-        StatusColumn(game, Modifier.width(84.dp))
+        StatusColumn(game, showField, Modifier.width(84.dp))
     }
 }
 
@@ -178,11 +178,11 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
 }
 
 @Composable
-private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
+private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Modifier) {
     val zoned = game.startTime?.atZone(ZoneId.systemDefault())
     val (primary, secondary) = when (game.state) {
         // With a mini field showing the ball's spot, just the down and distance ("2nd & 7").
-        GameState.LIVE -> game.statusDetail to (game.field?.downText ?: game.situation ?: game.broadcast)
+        GameState.LIVE -> game.statusDetail to ((if (showField) game.field?.downText else null) ?: game.situation ?: game.broadcast)
         GameState.FINAL -> game.statusDetail to null
         // Upcoming: time on top, then the date, then TV (third line below).
         GameState.PRE -> (zoned?.format(kickoffTime) ?: game.statusDetail) to zoned?.format(kickoffDay)
