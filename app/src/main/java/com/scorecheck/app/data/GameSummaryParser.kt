@@ -30,6 +30,8 @@ object GameSummaryParser {
             location = location,
             attendance = gameInfo?.get("attendance").int?.takeIf { it > 0 },
             odds = parseOdds(root),
+            betting = parseBetting(root, live = game.state == GameState.LIVE),
+            predictions = parsePredictions(root, game).takeIf { !it.isEmpty },
         )
     }
 
@@ -123,6 +125,69 @@ object GameSummaryParser {
                 home = home[key]?.second,
             )
         }.filter { it.away != null || it.home != null }
+    }
+
+    /** Sportsbook lines: live prices during the game, else the closing (latest pregame) ones. */
+    internal fun parseBetting(root: JsonObject, live: Boolean): BettingOdds? {
+        val pick = root["pickcenter"].arr?.firstOrNull()?.obj ?: return null
+        // Live prices read "OFF" while betting is paused; fall back to the latest pregame line then.
+        fun usable(o: JsonObject?) = o?.takeIf { it["odds"].str.let { v -> v != null && v != "OFF" } }
+        fun pick(o: JsonObject?): JsonObject? = o?.let { s -> (if (live) usable(s["live"].obj) else null) ?: s["close"].obj ?: s["current"].obj }
+        fun line(o: JsonObject?) = pick(o)?.let { OddsLine(it["line"].str, it["odds"].str) }
+        fun price(o: JsonObject?) = pick(o)?.get("odds").str
+        fun open(o: JsonObject?, key: String) = o?.get("open").obj?.get(key).str
+        val spread = pick["pointSpread"].obj
+        val total = pick["total"].obj
+        val ml = pick["moneyline"].obj
+        val awayOdds = pick["awayTeamOdds"].obj
+        val homeOdds = pick["homeTeamOdds"].obj
+        // Older feeds only have the flat numbers.
+        val flatSpread = pick["spread"].str?.toDoubleOrNull()
+        fun signed(d: Double) = (if (d > 0) "+" else "") + d.toString().removeSuffix(".0")
+        val odds = BettingOdds(
+            provider = pick["provider"].obj?.get("name").str,
+            live = live && usable(spread?.get("home").obj?.get("live").obj) != null,
+            awaySpread = line(spread?.get("away").obj)
+                ?: flatSpread?.let { OddsLine(signed(-it), awayOdds?.get("spreadOdds").str?.let(::moneyText)) },
+            homeSpread = line(spread?.get("home").obj)
+                ?: flatSpread?.let { OddsLine(signed(it), homeOdds?.get("spreadOdds").str?.let(::moneyText)) },
+            over = line(total?.get("over").obj)
+                ?: pick["overUnder"].str?.let { OddsLine("o" + it.removeSuffix(".0"), pick["overOdds"].str?.let(::moneyText)) },
+            under = line(total?.get("under").obj)
+                ?: pick["overUnder"].str?.let { OddsLine("u" + it.removeSuffix(".0"), pick["underOdds"].str?.let(::moneyText)) },
+            awayMoneyline = price(ml?.get("away").obj) ?: awayOdds?.get("moneyLine").str?.let(::moneyText),
+            homeMoneyline = price(ml?.get("home").obj) ?: homeOdds?.get("moneyLine").str?.let(::moneyText),
+            openHomeSpread = open(spread?.get("home").obj, "line"),
+            openAwaySpread = open(spread?.get("away").obj, "line"),
+            openTotal = open(total?.get("over").obj, "line")?.removePrefix("o"),
+            openAwayMoneyline = open(ml?.get("away").obj, "odds"),
+            openHomeMoneyline = open(ml?.get("home").obj, "odds"),
+        )
+        val any = listOf(odds.awaySpread, odds.over, odds.awayMoneyline, odds.homeMoneyline).any { it != null }
+        return odds.takeIf { any }
+    }
+
+    /** "-198.0" → "-198", "164" → "+164". */
+    private fun moneyText(raw: String): String {
+        val n = raw.toDoubleOrNull() ?: return raw
+        val s = n.toLong().toString()
+        return if (n > 0) "+$s" else s
+    }
+
+    internal fun parsePredictions(root: JsonObject, game: Game): Predictions {
+        val predictor = root["predictor"].obj
+        fun pct(team: String) = predictor?.get(team).obj?.get("gameProjection").str?.toFloatOrNull()
+        val history = root["winprobability"].arr.orEmpty().mapNotNull { it.obj?.get("homeWinPercentage").str?.toFloatOrNull()?.times(100f) }
+        val ats = root["againstTheSpread"].arr.orEmpty().mapNotNull { it.obj }
+        fun atsFor(teamId: String) = ats.firstOrNull { it["team"].obj?.get("id").str == teamId }
+            ?.get("records").arr?.firstOrNull()?.obj?.get("summary").str
+        return Predictions(
+            matchupAway = pct("awayTeam"),
+            matchupHome = pct("homeTeam"),
+            winProbability = history,
+            atsAway = atsFor(game.away.id),
+            atsHome = atsFor(game.home.id),
+        )
     }
 
     private fun parseOdds(root: JsonObject): String? {

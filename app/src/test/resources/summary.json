@@ -258,10 +258,310 @@
  "pickcenter": [
   {
    "provider": {
-    "name": "ESPN BET"
+    "id": "100",
+    "name": "DraftKings",
+    "priority": 1
    },
-   "details": "OSU -7.5",
-   "overUnder": 47.5
+   "details": "OSU -10",
+   "overUnder": 37.5,
+   "spread": -10.0,
+   "overOdds": -110.0,
+   "underOdds": -110.0,
+   "awayTeamOdds": {
+    "favorite": false,
+    "underdog": true,
+    "moneyLine": 340,
+    "spreadOdds": -102.0,
+    "team": {
+     "$ref": "http://sports.core.api.espn.pvt/v2/sports/football/leagues/college-football/seasons/2026/teams/130?lang=en&region=us"
+    },
+    "teamId": "130",
+    "favoriteAtOpen": false
+   },
+   "homeTeamOdds": {
+    "favorite": true,
+    "underdog": false,
+    "moneyLine": -440,
+    "spreadOdds": -118.0,
+    "team": {
+     "$ref": "http://sports.core.api.espn.pvt/v2/sports/football/leagues/college-football/seasons/2026/teams/194?lang=en&region=us"
+    },
+    "teamId": "194",
+    "favoriteAtOpen": true
+   },
+   "moneyline": {
+    "displayName": "Moneyline",
+    "shortDisplayName": "ML",
+    "home": {
+     "close": {
+      "odds": "-440"
+     },
+     "open": {
+      "odds": "-535"
+     },
+     "live": {
+      "odds": "OFF"
+     }
+    },
+    "away": {
+     "close": {
+      "odds": "+340"
+     },
+     "open": {
+      "odds": "+400"
+     },
+     "live": {
+      "odds": "OFF"
+     }
+    }
+   },
+   "pointSpread": {
+    "displayName": "Spread",
+    "shortDisplayName": "Spread",
+    "home": {
+     "close": {
+      "line": "-10",
+      "odds": "-118"
+     },
+     "open": {
+      "line": "-14",
+      "odds": "-110"
+     },
+     "live": {
+      "odds": "OFF"
+     }
+    },
+    "away": {
+     "close": {
+      "line": "+10",
+      "odds": "-102"
+     },
+     "open": {
+      "line": "+14",
+      "odds": "-110"
+     },
+     "live": {
+      "odds": "OFF"
+     }
+    }
+   },
+   "total": {
+    "displayName": "Total",
+    "shortDisplayName": "Total",
+    "over": {
+     "close": {
+      "line": "o37.5",
+      "odds": "-110"
+     },
+     "open": {
+      "line": "o46.5",
+      "odds": "-112"
+     },
+     "live": {
+      "odds": "OFF"
+     }
+    },
+    "under": {
+     "close": {
+      "line": "u37.5",
+      "odds": "-110"
+     },
+     "open": {
+      "line": "u46.5",
+      "odds": "-108"
+     },
+     "live": {
+      "odds": "OFF"
+     }
+    }
+   }
+  }
+ ],
+ "winprobability": [
+  {
+   "homeWinPercentage": 0.6728,
+   "tiePercentage": 0.0,
+   "playId": "4018730791"
+  },
+  {
+   "homeWinPercentage": 0.6689,
+   "tiePercentage": 0.0,
+   "playId": "401873079154"
+  },
+  {
+   "homeWinPercentage": 0.7001,
+   "tiePercentage": 0.0,
+   "playId": "401873079314"
+  },
+  {
+   "homeWinPercentage": 0.7252,
+   "tiePercentage": 0.0,
+   "playId": "401873079441"
+  },
+  {
+   "homeWinPercentage": 0.7858,
+   "tiePercentage": 0.0,
+   "playId": "401873079604"
+  },
+  {
+   "homeWinPercentage": 0.7763,
+   "tiePercentage": 0.0,
+   "playId": "401873079764"
+  },
+  {
+   "homeWinPercentage": 0.7509,
+   "tiePercentage": 0.0,
+   "playId": "401873079893"
+  },
+  {
+   "homeWinPercentage": 0.7512,
+   "tiePercentage": 0.0,
+   "playId": "4018730791022"
+  },
+  {
+   "homeWinPercentage": 0.8169,
+   "tiePercentage": 0.0,
+   "playId": "4018730791162"
+  },
+  {
+   "homeWinPercentage": 0.7877,
+   "tiePercentage": 0.0,
+   "playId": "4018730791310"
+  },
+  {
+   "homeWinPercentage": 0.731,
+   "tiePercentage": 0.0,
+   "playId": "4018730791458"
+  },
+  {
+   "homeWinPercentage": 0.7025,
+   "tiePercentage": 0.0,
+   "playId": "4018730791598"
+  },
+  {
+   "homeWinPercentage": 0.6634,
+   "tiePercentage": 0.0,
+   "playId": "4018730791713"
+  },
+  {
+   "homeWinPercentage": 0.681,
+   "tiePercentage": 0.0,
+   "playId": "4018730791833"
+  },
+  {
+   "homeWinPercentage": 0.6023,
+   "tiePercentage": 0.0,
+   "playId": "4018730791973"
+  },
+  {
+   "homeWinPercentage": 0.6781,
+   "tiePercentage": 0.0,
+   "playId": "4018730792091"
+  },
+  {
+   "homeWinPercentage": 0.6929,
+   "tiePercentage": 0.0,
+   "playId": "4018730792234"
+  },
+  {
+   "homeWinPercentage": 0.7494,
+   "tiePercentage": 0.0,
+   "playId": "4018730792377"
+  },
+  {
+   "homeWinPercentage": 0.81,
+   "tiePercentage": 0.0,
+   "playId": "4018730792585"
+  },
+  {
+   "homeWinPercentage": 0.8741,
+   "tiePercentage": 0.0,
+   "playId": "4018730792713"
+  },
+  {
+   "homeWinPercentage": 0.8211,
+   "tiePercentage": 0.0,
+   "playId": "4018730792850"
+  },
+  {
+   "homeWinPercentage": 0.8736,
+   "tiePercentage": 0.0,
+   "playId": "4018730792984"
+  },
+  {
+   "homeWinPercentage": 0.8827,
+   "tiePercentage": 0.0,
+   "playId": "4018730793112"
+  },
+  {
+   "homeWinPercentage": 0.8927,
+   "tiePercentage": 0.0,
+   "playId": "4018730793267"
+  },
+  {
+   "homeWinPercentage": 0.9481,
+   "tiePercentage": 0.0,
+   "playId": "4018730793459"
+  },
+  {
+   "homeWinPercentage": 0.9591,
+   "tiePercentage": 0.0,
+   "playId": "4018730793580"
+  },
+  {
+   "homeWinPercentage": 0.9885,
+   "tiePercentage": 0.0,
+   "playId": "4018730793719"
+  },
+  {
+   "homeWinPercentage": 0.9963,
+   "tiePercentage": 0.0,
+   "playId": "4018730793844"
+  },
+  {
+   "homeWinPercentage": 0.999,
+   "tiePercentage": 0.0,
+   "playId": "4018730793974"
+  },
+  {
+   "homeWinPercentage": 0.999,
+   "tiePercentage": 0.0,
+   "playId": "4018730794115"
+  }
+ ],
+ "predictor": {
+  "header": "Matchup Predictor",
+  "homeTeam": {
+   "id": "194",
+   "gameProjection": "78.4",
+   "teamChanceLoss": "21.6"
+  },
+  "awayTeam": {
+   "id": "130",
+   "gameProjection": "21.6",
+   "teamChanceLoss": "78.4"
+  }
+ },
+ "againstTheSpread": [
+  {
+   "team": {
+    "id": "130"
+   },
+   "records": [
+    {
+     "summary": "6-5-0"
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": "194"
+   },
+   "records": [
+    {
+     "summary": "8-3-0"
+    }
+   ]
   }
  ]
 }

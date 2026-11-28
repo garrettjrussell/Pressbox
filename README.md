@@ -23,8 +23,11 @@ event logos from DGPT.com. None of these need an account or an API key.
 - **Live football gamecast**: a mini field on each live game's card (ball spot, drive,
   first-down marker) and a full field in the game pop-up with end zones in team colours,
   line of scrimmage, first-down line, the drive so far and the last play.
-- **Game details**: score header washed in both teams' colours, line score, scoring summary in two columns (each team's plays on its own side), leaders, team
-  stats with bars in each team's colour (never the same colour twice) and game info. Live games keep refreshing.
+- **Game details**: score header washed in both teams' colours, boxscore, scoring summary in two columns (each team's plays on its own side), leaders, team
+  stats with bars in each team's colour (never the same colour twice), game info, betting
+  odds (spread, total and moneyline, live during games, plus the opening lines) and
+  predictions (ESPN's matchup predictor, pregame and live win probability with a chart of
+  its swings, against-the-spread records). The gamecast has its own refresh button. Live games keep refreshing.
 - **Disc Golf**: the Disc Golf Pro Tour season plus the pro Majors, with a season picker,
   event logos, background gradients taken from each logo, DGPT / PDGA Major badges and
   winners on finished events. Search covers every PDGA event. Tournament pop-ups show

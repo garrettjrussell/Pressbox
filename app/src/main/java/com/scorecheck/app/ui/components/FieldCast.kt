@@ -167,8 +167,8 @@ fun MiniFieldCast(game: Game, field: FieldState, modifier: Modifier = Modifier) 
     val labelColor = if (field.isRedZone) RedZone else offenseColor ?: MaterialTheme.colorScheme.onSurfaceVariant
     val labelStyle = TextStyle(color = labelColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
 
-    Canvas(modifier.fillMaxWidth().height(26.dp)) {
-        val trackY = 18.dp.toPx()
+    Canvas(modifier.fillMaxWidth().height(22.dp)) {
+        val trackY = 14.dp.toPx()
         val trackH = 4.dp.toPx()
         val zone = size.width / 12f                                   // each end zone = 10 of 120 yards
         fun x(fromLeft: Int) = zone + fromLeft / 100f * (size.width - 2 * zone)

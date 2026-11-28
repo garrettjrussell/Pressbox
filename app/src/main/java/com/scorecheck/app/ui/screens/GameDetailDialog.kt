@@ -45,6 +45,7 @@ import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.remember
@@ -455,7 +456,7 @@ private fun CardContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.detail != null) {
-            gameDetailItems(state.detail.copy(game = game), favoriteIds, onToggleFavorite, periods)
+            gameDetailItems(state.detail.copy(game = game), favoriteIds, onToggleFavorite, periods, onRefresh)
         } else {
             item(contentType = "header") { ScoreHeader(game, favoriteIds, onToggleFavorite) }
             if (state.error != null) item {
@@ -503,13 +504,23 @@ internal fun LazyListScope.gameDetailItems(
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (TeamScore) -> Unit = {},
     periods: Periods = Periods.FOOTBALL,
+    onRefresh: () -> Unit = {},
 ) {
     item(contentType = "header") { ScoreHeader(detail.game, favoriteIds, onToggleFavorite) }
     detail.game.field?.let { field ->
-        item(contentType = "gamecast") { Section("Gamecast") { FootballFieldCast(detail.game, field) } }
+        item(contentType = "gamecast") {
+            Section(
+                "Gamecast",
+                action = {
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh gamecast", modifier = Modifier.size(18.dp))
+                    }
+                },
+            ) { FootballFieldCast(detail.game, field) }
+        }
     }
     if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
-        item(contentType = "section") { Section("Line score") { LineScore(detail.game, periods) } }
+        item(contentType = "section") { Section("Boxscore") { LineScore(detail.game, periods) } }
     }
     if (detail.scoringPlays.isNotEmpty()) {
         item(contentType = "section") { Section("Scoring summary") { ScoringSummary(detail.scoringPlays, detail.game, periods) } }
@@ -521,13 +532,23 @@ internal fun LazyListScope.gameDetailItems(
         item(contentType = "section") { Section("Team stats") { TeamStats(detail.teamStats, detail.game) } }
     }
     item(contentType = "section") { Section("Game info") { GameInfo(detail) } }
+    detail.betting?.let { odds ->
+        item(contentType = "section") { Section("Betting odds") { BettingOddsTable(odds, detail.game) } }
+    }
+    detail.predictions?.let { p ->
+        item(contentType = "section") { Section("Predictions") { PredictionsPanel(p, detail.game) } }
+    }
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Section(title: String, action: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                // Small trailing button, boxed to the title's height so the header row doesn't grow.
+                action?.let { Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) { it() } }
+            }
             Spacer(Modifier.height(8.dp))
             content()
         }
@@ -651,37 +672,65 @@ private fun LineScore(game: Game, rules: Periods) {
     }
 }
 
-/** One scoring play: logo, type and time, the description, then the score after it. */
+/**
+ * One scoring play, kept to two short lines: "Pass TD 9:12 · 0–7", then who did it
+ * ("J. Smith 24 Yd pass to T. Ross"), without the extra-point note.
+ */
 @Composable
 private fun ScoringPlayCell(play: ScoringPlay, logo: String?, alignEnd: Boolean, modifier: Modifier) {
-    val align = if (alignEnd) Alignment.End else Alignment.Start
     val textAlign = if (alignEnd) TextAlign.End else TextAlign.Start
-    Column(modifier, horizontalAlignment = align) {
+    val score = if (play.awayScore != null && play.homeScore != null) "${play.awayScore}–${play.homeScore}" else null
+    Column(modifier, horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (!alignEnd) { TeamLogo(logo, 20.dp); Spacer(Modifier.width(6.dp)) }
+            if (!alignEnd) { TeamLogo(logo, 16.dp); Spacer(Modifier.width(5.dp)) }
             Text(
-                listOfNotNull(play.type, play.clock).joinToString(" · "),
+                listOfNotNull(play.type?.let(::shortPlayType), play.clock).joinToString(" "),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                textAlign = textAlign,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (alignEnd) { Spacer(Modifier.width(6.dp)); TeamLogo(logo, 20.dp) }
+            score?.let {
+                Text(
+                    "  $it",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+            }
+            if (alignEnd) { Spacer(Modifier.width(5.dp)); TeamLogo(logo, 16.dp) }
         }
-        Text(play.text, style = MaterialTheme.typography.bodySmall, textAlign = textAlign)
-        if (play.awayScore != null && play.homeScore != null) {
-            Text(
-                "${play.awayScore}–${play.homeScore}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        Text(
+            shortPlayText(play.text),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = textAlign,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
+/** "Passing Touchdown" → "Pass TD", "Field Goal Good" → "FG", and so on. */
+internal fun shortPlayType(type: String): String = type
+    .replace("Field Goal Good", "FG")
+    .replace("Field Goal", "FG")
+    .replace("Passing", "Pass")
+    .replace("Rushing", "Rush")
+    .replace("Interception Return", "INT Return")
+    .replace("Return Touchdown", "Return TD")
+    .replace("Touchdown", "TD")
+    .replace("Two-Point", "2-Pt")
+
+/** Drop the trailing extra-point note: "Jadan Baugh 3 Yd Run (Patrick Durkin Kick)" → "Jadan Baugh 3 Yd Run". */
+internal fun shortPlayText(text: String): String =
+    text.replace(Regex("""\s*\([^()]*\)\s*$"""), "").ifBlank { text }
+
 @Composable
 private fun ScoringSummary(plays: List<ScoringPlay>, game: Game, rules: Periods) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // Column headings: whose plays are on which side.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TeamLogo(game.away.logoUrl, 18.dp)
@@ -821,7 +870,8 @@ private fun GameInfo(detail: GameDetail) {
         detail.location?.let { "Location" to it },
         detail.attendance?.let { "Attendance" to "%,d".format(it) },
         game.broadcast?.let { "TV" to it },
-        detail.odds?.let { "Line" to it },
+        // The full lines get their own section below; keep the short one only without it.
+        detail.odds?.takeIf { detail.betting == null }?.let { "Line" to it },
     )
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         rows.forEach { (label, value) ->

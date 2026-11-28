@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.GameState
@@ -62,7 +63,7 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
         CardRow(game, favoriteIds)
-        game.field?.let { MiniFieldCast(game, it, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) }
+        game.field?.let { MiniFieldCast(game, it, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 5.dp)) }
     }
 }
 
@@ -71,15 +72,15 @@ private fun CardRow(game: Game, favoriteIds: Set<String>) {
     Row(
         Modifier
             .height(IntrinsicSize.Min)
-            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             TeamLine(game.away, game, game.away.id in favoriteIds)
             TeamLine(game.home, game, game.home.id in favoriteIds)
         }
         VerticalDivider(
-            Modifier.fillMaxHeight().padding(horizontal = 10.dp),
+            Modifier.fillMaxHeight().padding(horizontal = 8.dp),
             color = MaterialTheme.colorScheme.outlineVariant,
         )
         StatusColumn(game, Modifier.width(84.dp))
@@ -116,7 +117,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
         else -> MaterialTheme.colorScheme.onSurface
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TeamLogo(team.logoUrl, 22.dp)
+        TeamLogo(team.logoUrl, 20.dp)
         Spacer(Modifier.width(8.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             team.rank?.let {
@@ -129,7 +130,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
             }
             Text(
                 team.shortName,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
                 fontWeight = if (won || dimmed) FontWeight.Normal else FontWeight.SemiBold,
                 color = color,
                 maxLines = 1,
@@ -166,7 +167,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
         team.score?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp),
                 fontWeight = if (won || dimmed) FontWeight.Normal else FontWeight.Bold,
                 color = color,
             )
@@ -178,7 +179,8 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
 private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
     val zoned = game.startTime?.atZone(ZoneId.systemDefault())
     val (primary, secondary) = when (game.state) {
-        GameState.LIVE -> game.statusDetail to (game.situation ?: game.broadcast)
+        // With a mini field showing the ball's spot, just the down and distance ("2nd & 7").
+        GameState.LIVE -> game.statusDetail to (game.field?.downText ?: game.situation ?: game.broadcast)
         GameState.FINAL -> game.statusDetail to null
         // Upcoming: time on top, then the date, then TV (third line below).
         GameState.PRE -> (zoned?.format(kickoffTime) ?: game.statusDetail) to zoned?.format(kickoffDay)
@@ -193,7 +195,7 @@ private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
             }
             Text(
                 primary,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(lineHeight = 17.sp),
                 fontWeight = if (game.state == GameState.LIVE) FontWeight.Bold else FontWeight.Medium,
                 color = when (game.state) {
                     GameState.LIVE -> LocalGameColors.current.liveText
@@ -208,7 +210,7 @@ private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
         secondary?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -218,7 +220,7 @@ private fun StatusColumn(game: Game, modifier: Modifier = Modifier) {
         tertiary?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

@@ -275,4 +275,43 @@ data class GameDetail(
     val location: String?,
     val attendance: Int?,
     val odds: String?,
+    val betting: BettingOdds? = null,
+    val predictions: Predictions? = null,
 )
+
+/** A price and, for spreads and totals, its line: "-5.5" at "-105", or "o47.5" at "-110". */
+data class OddsLine(val line: String?, val odds: String?)
+
+/** One sportsbook's lines (ESPN shows DraftKings). [live] = in-game prices; otherwise the latest pregame. */
+data class BettingOdds(
+    val provider: String?,
+    val live: Boolean,
+    val awaySpread: OddsLine?,
+    val homeSpread: OddsLine?,
+    val over: OddsLine?,
+    val under: OddsLine?,
+    val awayMoneyline: String?,
+    val homeMoneyline: String?,
+    /** Opening lines, for comparison. */
+    val openHomeSpread: String?,
+    val openAwaySpread: String?,
+    val openTotal: String?,
+    val openAwayMoneyline: String?,
+    val openHomeMoneyline: String?,
+)
+
+/** ESPN's forecasts: chances are 0–100 for the home team unless named otherwise. */
+data class Predictions(
+    /** ESPN Analytics matchup predictor (away %, home %), mostly NBA. */
+    val matchupAway: Float?,
+    val matchupHome: Float?,
+    /** Home win chance before kickoff, and after each play since (live and final games). */
+    val winProbability: List<Float>,
+    /** Against-the-spread records, e.g. "7-4-0". */
+    val atsAway: String?,
+    val atsHome: String?,
+) {
+    val pregameHome: Float? get() = winProbability.firstOrNull()
+    val latestHome: Float? get() = winProbability.lastOrNull()
+    val isEmpty: Boolean get() = matchupHome == null && winProbability.isEmpty() && atsAway == null && atsHome == null
+}

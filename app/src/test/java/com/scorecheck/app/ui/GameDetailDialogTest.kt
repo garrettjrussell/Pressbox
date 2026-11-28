@@ -99,7 +99,7 @@ class GameDetailDialogTest {
 
     @Test fun pullingDownPastTopOfContentDismisses() {
         showDialog()
-        compose.onNodeWithText("Line score").performTouchInput { swipeDown(startY = centerY, endY = centerY + 1200f, durationMillis = 200) }
+        compose.onNodeWithText("Boxscore").performTouchInput { swipeDown(startY = centerY, endY = centerY + 1200f, durationMillis = 200) }
         compose.waitForIdle()
         assertTrue(dismissed)
     }
@@ -114,7 +114,7 @@ class GameDetailDialogTest {
     @Test fun swipeRightInsideScrollingContentDismisses() {
         showDialog()
         // Horizontal drags aren't claimed by the vertical list, so they move the card from anywhere.
-        compose.onNodeWithText("Line score").performTouchInput { swipeRight(startX = centerX, endX = centerX + 700f, durationMillis = 150) }
+        compose.onNodeWithText("Boxscore").performTouchInput { swipeRight(startX = centerX, endX = centerX + 700f, durationMillis = 150) }
         compose.waitForIdle()
         assertTrue(dismissed)
     }

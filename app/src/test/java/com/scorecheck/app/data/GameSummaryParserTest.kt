@@ -27,7 +27,7 @@ class GameSummaryParserTest {
     @Test fun parsesInfoAndOdds() {
         assertEquals("Columbus, OH", detail.location)
         assertEquals(105000, detail.attendance)
-        assertEquals("OSU -7.5  ·  O/U 47.5", detail.odds)
+        assertEquals("OSU -10  ·  O/U 37.5", detail.odds)
     }
 
     @Test fun teamStatsMatchedByTeamAndBothSidesRequired() {
@@ -59,5 +59,42 @@ class GameSummaryParserTest {
 
     @Test fun missingHeaderReturnsNull() {
         assertNull(GameSummaryParser.parse("1", "{}"))
+    }
+
+    @Test fun parsesBettingOdds() {
+        val b = detail.betting!!
+        assertEquals("DraftKings", b.provider)
+        assertEquals(OddsLine("-10", "-118"), b.homeSpread)
+        assertEquals("+10", b.awaySpread?.line)
+        assertEquals("o37.5", b.over?.line)
+        assertEquals("-440", b.homeMoneyline)
+        assertEquals("+340", b.awayMoneyline)
+        assertNotNull(b.openTotal)
+    }
+
+    @Test fun parsesPredictions() {
+        val p = detail.predictions!!
+        assertEquals(78.4f, p.matchupHome!!, 0.01f)
+        assertEquals(21.6f, p.matchupAway!!, 0.01f)
+        assertEquals(30, p.winProbability.size)
+        assertEquals(67.28f, p.pregameHome!!, 0.01f)
+        assertEquals("6-5-0", p.atsAway)
+        assertEquals("8-3-0", p.atsHome)
+    }
+
+    @Test fun shortScoringText() {
+        assertEquals("Pass TD", com.scorecheck.app.ui.screens.shortPlayType("Passing Touchdown"))
+        assertEquals("FG", com.scorecheck.app.ui.screens.shortPlayType("Field Goal Good"))
+        assertEquals("Jadan Baugh 3 Yd Run", com.scorecheck.app.ui.screens.shortPlayText("Jadan Baugh 3 Yd Run (Patrick Durkin Kick)"))
+        assertEquals("Goal! Toronto 1, San Jose 0.", com.scorecheck.app.ui.screens.shortPlayText("Goal! Toronto 1, San Jose 0."))
+    }
+
+    @Test fun pausedLiveOddsFallBackToPregameLines() {
+        // During this game DraftKings showed "OFF" for every live price.
+        val root = espnJson.parseToJsonElement(javaClass.classLoader!!.getResource("summary.json")!!.readText()).obj!!
+        val b = GameSummaryParser.parseBetting(root, live = true)!!
+        assertEquals(false, b.live)
+        assertEquals("-440", b.homeMoneyline)
+        assertEquals(OddsLine("-10", "-118"), b.homeSpread)
     }
 }

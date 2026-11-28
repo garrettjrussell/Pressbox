@@ -176,7 +176,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
         GameDetailDialog(
             state = it,
             onDismiss = viewModel::closeGame,
-            onRefresh = viewModel::refreshDetail,
+            onRefresh = viewModel::refreshGame,
             refreshMillis = settings.detailRefresh.millis,
             favoriteIds = favoriteIds,
             onToggleFavorite = { team -> store.toggleFavorite(team.toFavorite(league)) },

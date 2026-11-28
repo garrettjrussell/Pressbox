@@ -252,6 +252,12 @@ class ScoresViewModel(
         _detail.value = null
     }
 
+    /** The pop-up's refresh: the game's details plus the scoreboard, where live field position comes from. */
+    fun refreshGame() {
+        if (_detail.value?.game?.state == GameState.LIVE) refresh()
+        refreshDetail()
+    }
+
     fun refreshDetail() {
         val gameId = _detail.value?.game?.id ?: return
         if (detailJob?.isActive == true) return
