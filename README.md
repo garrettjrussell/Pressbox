@@ -27,7 +27,8 @@ event logos from DGPT.com. None of these need an account or an API key.
   stats with bars in each team's colour (never the same colour twice), game info, betting
   odds (spread, total and moneyline, live during games, plus the opening lines) and
   predictions (ESPN's matchup predictor, pregame and live win probability with a chart of
-  its swings, against-the-spread records). The gamecast has its own refresh button. Live games keep refreshing.
+  its swings, against-the-spread records). A slim boxscore sits above the gamecast, which has
+  its own refresh button and, during live football, holds the predictions too. Live games keep refreshing.
 - **Disc Golf**: the Disc Golf Pro Tour season plus the pro Majors, with a season picker,
   event logos, background gradients taken from each logo, DGPT / PDGA Major badges and
   winners on finished events. Search covers every PDGA event. Tournament pop-ups show

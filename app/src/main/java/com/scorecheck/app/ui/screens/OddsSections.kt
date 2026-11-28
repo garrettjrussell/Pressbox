@@ -112,31 +112,33 @@ internal fun PredictionsPanel(p: Predictions, game: Game) {
     val awayColor = colors?.first ?: MaterialTheme.colorScheme.primary
     val homeColor = colors?.second ?: MaterialTheme.colorScheme.tertiary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (p.matchupAway != null && p.matchupHome != null) {
-            ChanceBar("ESPN matchup predictor", game, p.matchupAway, p.matchupHome, awayColor, homeColor)
+            ChanceBar("Matchup predictor", game, p.matchupAway, p.matchupHome, awayColor, homeColor)
         }
         val history = p.winProbability
         val inGame = game.state != GameState.PRE && history.size > 2
         p.pregameHome?.let { home ->
-            ChanceBar("Pregame win probability", game, 100f - home, home, awayColor, homeColor)
+            ChanceBar("Pregame win %", game, 100f - home, home, awayColor, homeColor)
         }
         if (inGame) {
             val now = history.last()
             Column {
-                Text(
-                    if (game.state == GameState.LIVE) "Live win probability" else "Win probability during the game",
-                    style = MaterialTheme.typography.labelMedium, color = muted,
-                )
-                Spacer(Modifier.height(4.dp))
-                if (game.state == GameState.LIVE) {
-                    val leader = if (now >= 50f) game.home else game.away
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "${leader.abbr()} ${pct(if (now >= 50f) now else 100f - now)}",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (now >= 50f) homeColor else awayColor,
+                        if (game.state == GameState.LIVE) "Live win probability" else "Win probability during the game",
+                        Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = muted,
                     )
+                    if (game.state == GameState.LIVE) {
+                        val leader = if (now >= 50f) game.home else game.away
+                        Text(
+                            "${leader.abbr()} ${pct(if (now >= 50f) now else 100f - now)}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (now >= 50f) homeColor else awayColor,
+                        )
+                    }
                 }
+                Spacer(Modifier.height(4.dp))
                 WinProbabilityChart(history, awayColor, homeColor, game)
             }
         }
@@ -156,10 +158,10 @@ internal fun PredictionsPanel(p: Predictions, game: Game) {
 @Composable
 private fun ChanceBar(title: String, game: Game, away: Float, home: Float, awayColor: Color, homeColor: Color) {
     Column {
-        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(4.dp))
+        // One line: away chance, what it is, home chance; then the bar.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${game.away.abbr()} ${pct(away)}", style = MaterialTheme.typography.labelLarge, color = awayColor, modifier = Modifier.weight(1f))
+            Text("${game.away.abbr()} ${pct(away)}", style = MaterialTheme.typography.labelLarge, color = awayColor)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1)
             Text("${pct(home)} ${game.home.abbr()}", style = MaterialTheme.typography.labelLarge, color = homeColor)
         }
         Spacer(Modifier.height(4.dp))
@@ -176,7 +178,7 @@ private fun ChanceBar(title: String, game: Game, away: Float, home: Float, awayC
 private fun WinProbabilityChart(history: List<Float>, awayColor: Color, homeColor: Color, game: Game) {
     val grid = MaterialTheme.colorScheme.outlineVariant
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.weight(1f).height(64.dp)) {
+        Canvas(Modifier.weight(1f).height(48.dp)) {
             val mid = size.height / 2
             drawLine(grid, Offset(0f, mid), Offset(size.width, mid), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
             if (history.size < 2) return@Canvas
@@ -193,7 +195,7 @@ private fun WinProbabilityChart(history: List<Float>, awayColor: Color, homeColo
             clipRect(top = mid) { drawPath(line, awayColor, style = Stroke(2.dp.toPx())) }
         }
         Spacer(Modifier.width(6.dp))
-        Column(Modifier.height(64.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.height(48.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Text(game.home.abbr(), style = MaterialTheme.typography.labelSmall, color = homeColor)
             Text(game.away.abbr(), style = MaterialTheme.typography.labelSmall, color = awayColor)
         }

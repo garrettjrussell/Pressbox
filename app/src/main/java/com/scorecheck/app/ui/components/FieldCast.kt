@@ -59,18 +59,18 @@ fun FootballFieldCast(game: Game, field: FieldState, modifier: Modifier = Modifi
         else -> null
     }
     val measurer = rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val endZoneStyle = TextStyle(color = Color.White.copy(alpha = 0.9f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    val labelStyle = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
+    val endZoneStyle = TextStyle(color = Color.White.copy(alpha = 0.9f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
 
     Column(modifier) {
         // Current drive: who has it, down and distance, where it started.
         if (offense != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TeamLogo(offense.logoUrl, 22.dp)
-                Spacer(Modifier.width(8.dp))
+                TeamLogo(offense.logoUrl, 18.dp)
+                Spacer(Modifier.width(6.dp))
                 Text(
                     listOfNotNull(field.downText, field.possessionText).joinToString("  ·  "),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.labelLarge,
                     color = if (field.isRedZone) RedZone else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
@@ -78,10 +78,10 @@ fun FootballFieldCast(game: Game, field: FieldState, modifier: Modifier = Modifi
                     Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
         }
-        Canvas(Modifier.fillMaxWidth().height(104.dp)) {
-            val fieldH = size.height - 18.dp.toPx()
+        Canvas(Modifier.fillMaxWidth().height(66.dp)) {
+            val fieldH = size.height - 14.dp.toPx()
             val inset = size.width * 0.05f
             // x for a point [f] (0..1 across, end line to end line) at height [y] of the field.
             fun xAt(f: Float, y: Float): Float {
@@ -107,7 +107,7 @@ fun FootballFieldCast(game: Game, field: FieldState, modifier: Modifier = Modifi
             line(yards(0f), Color.White.copy(alpha = 0.8f), 2.dp.toPx())
             line(yards(100f), Color.White.copy(alpha = 0.8f), 2.dp.toPx())
             // Sideline lip.
-            drawRect(FieldEdge, Offset(0f, fieldH), Size(size.width, 4.dp.toPx()))
+            drawRect(FieldEdge, Offset(0f, fieldH), Size(size.width, 3.dp.toPx()))
 
             // Team names in the end zones.
             endZoneText(measurer, game.away.abbreviation, (xAt(0f, fieldH / 2) + xAt(yards(0f), fieldH / 2)) / 2, fieldH / 2, endZoneStyle, -90f)
@@ -124,13 +124,13 @@ fun FootballFieldCast(game: Game, field: FieldState, modifier: Modifier = Modifi
                 val bx = xAt(ball, ballY)
                 val arc = Path().apply {
                     moveTo(sx, ballY)
-                    quadraticTo((sx + bx) / 2, ballY - fieldH * 0.7f, bx, ballY)
+                    quadraticTo((sx + bx) / 2, ballY - fieldH * 0.75f, bx, ballY)
                 }
                 drawPath(arc, Color.White.copy(alpha = 0.85f), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
                 drawCircle(Color.White, 5.dp.toPx(), Offset(sx, ballY))
                 drawCircle(ScrimmageBlue, 3.5f.dp.toPx(), Offset(sx, ballY))
             }
-            drawBall(Offset(xAt(ball, ballY), ballY))
+            drawBall(Offset(xAt(ball, ballY), ballY), scale = 0.8f)
 
             // Yard numbers under the field.
             val labels = listOf(10 to "10", 20 to "20", 30 to "30", 40 to "40", 50 to "50", 60 to "40", 70 to "30", 80 to "20", 90 to "10")
@@ -140,9 +140,18 @@ fun FootballFieldCast(game: Game, field: FieldState, modifier: Modifier = Modifi
             }
         }
         field.lastPlay?.let {
-            Spacer(Modifier.height(10.dp))
-            Text("Last play", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(it, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold))
+                    append("Last play  ")
+                    pop()
+                    append(it)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
         }
     }
 }

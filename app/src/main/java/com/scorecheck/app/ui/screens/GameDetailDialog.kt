@@ -96,6 +96,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -507,7 +508,11 @@ internal fun LazyListScope.gameDetailItems(
     onRefresh: () -> Unit = {},
 ) {
     item(contentType = "header") { ScoreHeader(detail.game, favoriteIds, onToggleFavorite) }
-    detail.game.field?.let { field ->
+    if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
+        item(contentType = "boxscore") { LineScore(detail.game, periods) }
+    }
+    val field = detail.game.field
+    if (field != null) {
         item(contentType = "gamecast") {
             Section(
                 "Gamecast",
@@ -516,11 +521,15 @@ internal fun LazyListScope.gameDetailItems(
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh gamecast", modifier = Modifier.size(18.dp))
                     }
                 },
-            ) { FootballFieldCast(detail.game, field) }
+            ) {
+                FootballFieldCast(detail.game, field)
+                // Predictions live at the bottom of the gamecast while there is one.
+                detail.predictions?.let { p ->
+                    HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    PredictionsPanel(p, detail.game)
+                }
+            }
         }
-    }
-    if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
-        item(contentType = "section") { Section("Boxscore") { LineScore(detail.game, periods) } }
     }
     if (detail.scoringPlays.isNotEmpty()) {
         item(contentType = "section") { Section("Scoring summary") { ScoringSummary(detail.scoringPlays, detail.game, periods) } }
@@ -535,7 +544,7 @@ internal fun LazyListScope.gameDetailItems(
     detail.betting?.let { odds ->
         item(contentType = "section") { Section("Betting odds") { BettingOddsTable(odds, detail.game) } }
     }
-    detail.predictions?.let { p ->
+    if (field == null) detail.predictions?.let { p ->
         item(contentType = "section") { Section("Predictions") { PredictionsPanel(p, detail.game) } }
     }
 }
@@ -644,29 +653,32 @@ private fun HeaderScore(team: TeamScore, game: Game) {
     )
 }
 
+/** Slim boxscore: the title sits in the period-header row, then one tight row per team. */
 @Composable
 private fun LineScore(game: Game, rules: Periods) {
     val periods = maxOf(game.away.lineScores.size, game.home.lineScores.size)
     fun label(i: Int) = rules.column(i, periods)
     // Nine-plus innings need narrower columns to fit beside the team names.
-    val cell = Modifier.width(if (periods > 6) 22.dp else 32.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row {
-            Spacer(Modifier.weight(1f))
-            repeat(periods) { i ->
-                Text(label(i), cell, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            }
-            Text("T", cell, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
-        listOf(game.away, game.home).forEach { team ->
+    val cell = Modifier.width(if (periods > 6) 20.dp else 28.dp)
+    val tight = MaterialTheme.typography.labelLarge.copy(lineHeight = 16.sp)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TeamLogo(team.logoUrl, 20.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(team.abbreviation.ifBlank { team.shortName }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                repeat(periods) { i ->
-                    Text(team.lineScores.getOrNull(i) ?: "", cell, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                Text("Boxscore", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                repeat(periods) { i -> Text(label(i), cell, style = MaterialTheme.typography.labelSmall, color = muted, textAlign = TextAlign.Center) }
+                Text("T", cell, style = MaterialTheme.typography.labelSmall, color = muted, textAlign = TextAlign.Center)
+            }
+            listOf(game.away, game.home).forEach { team ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TeamLogo(team.logoUrl, 16.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(team.abbreviation.ifBlank { team.shortName }, Modifier.weight(1f), style = tight, maxLines = 1)
+                    repeat(periods) { i ->
+                        Text(team.lineScores.getOrNull(i) ?: "", cell, style = tight, color = muted, textAlign = TextAlign.Center)
+                    }
+                    Text(team.score ?: "", cell, style = tight, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
-                Text(team.score ?: "", cell, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         }
     }
