@@ -24,7 +24,7 @@ private val AccentSeed = Color(0xFF0021A5)
  * Main text is pure white and secondary text neutral gray; only accents carry color.
  */
 @Composable
-fun SportscastTheme(
+fun ScorecastTheme(
     mode: ThemeMode = ThemeMode.DEFAULT,
     content: @Composable () -> Unit,
 ) {

@@ -26,7 +26,7 @@ import com.scorecheck.app.data.ScoreboardParser
 import com.scorecheck.app.ui.components.GameCard
 import com.scorecheck.app.ui.components.SectionHeader
 import com.scorecheck.app.ui.screens.gameDetailItems
-import com.scorecheck.app.ui.theme.SportscastTheme
+import com.scorecheck.app.ui.theme.ScorecastTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Scoreboard
 import androidx.compose.material.icons.filled.Settings
@@ -95,7 +95,7 @@ class ScreenshotTest {
                 androidx.compose.ui.platform.LocalInspectionMode provides true,
                 coil3.compose.LocalAsyncImagePreviewHandler provides coil3.compose.AsyncImagePreviewHandler { stand().asImage() },
             ) {
-            SportscastTheme(mode = mode) {
+            ScorecastTheme(mode = mode) {
                 Column(
                     Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -120,7 +120,7 @@ class ScreenshotTest {
         // Repeat the fixture games so the grid shows several rows.
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            SportscastTheme(mode = ThemeMode.DARK) {
+            ScorecastTheme(mode = ThemeMode.DARK) {
                 LazyVerticalGrid(
                     columns = view.columns,
                     contentPadding = PaddingValues(16.dp),
@@ -142,7 +142,7 @@ class ScreenshotTest {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
                     Scaffold(
                         containerColor = Color.Transparent,
@@ -185,7 +185,7 @@ class ScreenshotTest {
         )
         val winners = com.scorecheck.app.data.PdgaParser.winners(fixture("pdga_top_players.json"))
         compose.setContent {
-            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
                     androidx.compose.runtime.CompositionLocalProvider(
                         androidx.compose.ui.platform.LocalInspectionMode provides true,
@@ -221,7 +221,7 @@ class ScreenshotTest {
         val rd = com.scorecheck.app.data.PdgaParser.round(fixture("pdga_round_final.json"), "MPO", 3)!!
         val summary = com.scorecheck.app.data.DgEventSummary("96402", ev.name, ev.startDate, ev.endDate, "ES", ev.tierLabel, ev.location, 136)
         compose.setContent {
-            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF222222)), contentAlignment = Alignment.Center) {
                     com.scorecheck.app.ui.screens.DiscGolfEventCard(
                         state = com.scorecheck.app.ui.DgEventState(summary, ev, "MPO", 3, rd, loading = false, winners = mapOf("MPO" to rd.players.first())),
@@ -303,14 +303,14 @@ class ScreenshotTest {
 
     @Composable
     private fun ScorecheckThemeAlias(content: @Composable () -> Unit) =
-        SportscastTheme(mode = ThemeMode.BLACK) {
+        ScorecastTheme(mode = ThemeMode.BLACK) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
         }
 
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun sportTabs() {
         compose.setContent {
-            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.SportTabs(
                     selected = com.scorecheck.app.data.Sport.DISC_GOLF,
                     onSelect = {},
@@ -326,7 +326,7 @@ class ScreenshotTest {
         val store = SettingsStore(compose.activity)
         compose.setContent {
             val settings by store.settings.collectAsState()
-            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 2) }) { padding ->
                     SettingsScreen(settings.copy(themeMode = ThemeMode.MIDNIGHT, favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
                 }
@@ -339,7 +339,7 @@ class ScreenshotTest {
     @Test fun blackTheme() {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         compose.setContent {
-            SportscastTheme(mode = ThemeMode.BLACK) {
+            ScorecastTheme(mode = ThemeMode.BLACK) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 0) }) { padding ->
                     Column(
                         Modifier.padding(padding).padding(16.dp),
@@ -367,7 +367,7 @@ class ScreenshotTest {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            SportscastTheme() {
+            ScorecastTheme() {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     // Note: Robolectric doesn't render RenderEffect, so the real app's background blur isn't visible here.
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -390,7 +390,7 @@ class ScreenshotTest {
     @Test fun gameDetailPopupPregame() {
         val pre = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.id == "403" }
         compose.setContent {
-            SportscastTheme(mode = ThemeMode.DARK) {
+            ScorecastTheme(mode = ThemeMode.DARK) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF333333)), contentAlignment = Alignment.Center) {
                     GameDetailCard(
                         state = DetailUiState(
@@ -411,7 +411,7 @@ class ScreenshotTest {
     @Test fun gameDetail() {
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            SportscastTheme() {
+            ScorecastTheme() {
                 LazyColumn(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                     contentPadding = PaddingValues(16.dp),

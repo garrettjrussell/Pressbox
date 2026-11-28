@@ -9,7 +9,7 @@ import com.scorecheck.app.data.ThemeMode
 import com.scorecheck.app.ui.theme.GameColors
 import com.scorecheck.app.ui.theme.LiveGreen
 import com.scorecheck.app.ui.theme.LocalGameColors
-import com.scorecheck.app.ui.theme.SportscastTheme
+import com.scorecheck.app.ui.theme.ScorecastTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -31,8 +31,8 @@ class ThemeTest {
 
     private fun render() {
         compose.setContent {
-            SportscastTheme(ThemeMode.DARK) { dark = MaterialTheme.colorScheme; darkGame = LocalGameColors.current }
-            SportscastTheme(ThemeMode.BLACK) { black = MaterialTheme.colorScheme; blackGame = LocalGameColors.current }
+            ScorecastTheme(ThemeMode.DARK) { dark = MaterialTheme.colorScheme; darkGame = LocalGameColors.current }
+            ScorecastTheme(ThemeMode.BLACK) { black = MaterialTheme.colorScheme; blackGame = LocalGameColors.current }
         }
         compose.waitForIdle()
     }
@@ -52,7 +52,7 @@ class ThemeTest {
 
     @Test fun midnightUsesTheThreePaletteColorsWithWhiteText() {
         lateinit var m: ColorScheme
-        compose.setContent { SportscastTheme(ThemeMode.MIDNIGHT) { m = MaterialTheme.colorScheme } }
+        compose.setContent { ScorecastTheme(ThemeMode.MIDNIGHT) { m = MaterialTheme.colorScheme } }
         compose.waitForIdle()
         assertEquals(Color(0xFF090A10), m.background)   // 60% Midnight Black
         assertEquals(Color(0xFF2F6BFF), m.primary)      // 30% Electric Blue

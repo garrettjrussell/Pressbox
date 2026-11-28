@@ -1,4 +1,4 @@
-# Sportscast
+# Scorecast
 
 A simple Android sports score app for college football (FBS), the NFL and PDGA disc golf, each in its own tab at the top.
 
@@ -28,8 +28,8 @@ Sports are entries in the `League` enum in `data/Models.kt` (college football, N
 Requires JDK 17+ and the Android SDK (API 35).
 
 ```
-./gradlew assembleRelease      # app/build/outputs/apk/release/Sportscast-<version>.apk (optimized; use this one on a phone)
-./gradlew assembleDebug        # app/build/outputs/apk/debug/Sportscast-<version>.apk (debuggable; noticeably slower scrolling)
+./gradlew assembleRelease      # app/build/outputs/apk/release/Scorecast-<version>.apk (optimized; use this one on a phone)
+./gradlew assembleDebug        # app/build/outputs/apk/debug/Scorecast-<version>.apk (debuggable; noticeably slower scrolling)
 ```
 
 Each build is versioned by its build time (UTC), e.g. `2026.11.28.1430`, so every new APK installs over

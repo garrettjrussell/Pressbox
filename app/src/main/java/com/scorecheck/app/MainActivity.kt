@@ -69,7 +69,7 @@ import com.scorecheck.app.ui.screens.GameDetailDialog
 import com.scorecheck.app.ui.screens.ScoresScreen
 import com.scorecheck.app.ui.screens.SettingsScreen
 import com.scorecheck.app.ui.theme.AppBackdrop
-import com.scorecheck.app.ui.theme.SportscastTheme
+import com.scorecheck.app.ui.theme.ScorecastTheme
 import androidx.compose.material3.TopAppBarDefaults
 
 class MainActivity : ComponentActivity() {
@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
-                SportscastTheme(mode = settings.themeMode) {
+                ScorecastTheme(mode = settings.themeMode) {
                     AppBackdrop(settings.themeMode) { HomeScreen(settings, store) }
                 }
             }

@@ -166,7 +166,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         item { SectionHeader("About", Modifier.padding(top = 12.dp)) }
         item {
             ListItem(
-                headlineContent = { Text("Sportscast") },
+                headlineContent = { Text("Scorecast") },
                 supportingContent = {
                     val built = java.time.Instant.ofEpochMilli(BuildConfig.BUILD_TIME)
                         .atZone(java.time.ZoneId.systemDefault())

@@ -15,7 +15,7 @@ import com.scorecheck.app.data.Scoreboard
 import com.scorecheck.app.data.ScoresRepository
 import com.scorecheck.app.data.Week
 import com.scorecheck.app.ui.screens.ScoresScreen
-import com.scorecheck.app.ui.theme.SportscastTheme
+import com.scorecheck.app.ui.theme.ScorecastTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +47,7 @@ class SportSwitchRefreshTest {
 
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            SportscastTheme {
+            ScorecastTheme {
                 ScoresScreen(shown, PaddingValues(), RefreshInterval.SEC_15, emptySet(), FeedView.STANDARD) {}
             }
         }
