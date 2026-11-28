@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.ViewStream
 import androidx.compose.material3.CardDefaults
@@ -41,12 +42,17 @@ val FeedView.icon: ImageVector
     get() = when (this) {
         FeedView.STANDARD -> Icons.Outlined.ViewAgenda
         FeedView.PLAIN -> Icons.Outlined.ViewStream
-        FeedView.GRID -> Icons.Outlined.GridView
+        FeedView.GRID -> Icons.Outlined.Apps
+        FeedView.GRID_LARGE -> Icons.Outlined.GridView
     }
 
 /** Grid view packs as many ~104dp columns as fit (3 on most phones, more in landscape/tablets). */
 val FeedView.columns: GridCells
-    get() = if (this == FeedView.GRID) GridCells.Adaptive(104.dp) else GridCells.Fixed(1)
+    get() = when (this) {
+        FeedView.GRID -> GridCells.Adaptive(104.dp)
+        FeedView.GRID_LARGE -> GridCells.Adaptive(160.dp)         // two columns on a phone
+        else -> GridCells.Fixed(1)
+    }
 
 /** Draws a game in the chosen feed layout. */
 @Composable
@@ -55,6 +61,7 @@ fun FeedGameCard(game: Game, view: FeedView, favoriteIds: Set<String>, onClick: 
         FeedView.STANDARD -> GameCard(game, favoriteIds, onClick)
         FeedView.PLAIN -> GameCard(game, favoriteIds, onClick, showField = false)
         FeedView.GRID -> GridGameCard(game, favoriteIds, onClick)
+        FeedView.GRID_LARGE -> GridGameCard(game, favoriteIds, onClick, large = true)
     }
 }
 
@@ -88,25 +95,25 @@ private fun FeedCard(game: Game, onClick: () -> Unit, content: @Composable () ->
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().cardEdge(),
         colors = CardDefaults.elevatedCardColors(containerColor = gameContainerColor(game)),
-    ) { LiveLamp(game, content) }
+    ) { content() }
 }
 
 // ---------------------------------------------------------------- Grid
 
 /** Small tile for the multi-column grid: status on top, then abbreviation + score per team. */
 @Composable
-fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit) {
+fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, large: Boolean = false) {
     FeedCard(game, onClick) {
-        Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
+        Column(if (large) Modifier.padding(horizontal = 10.dp, vertical = 8.dp) else Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     if (game.state == GameState.LIVE) {
                         LiveDot()
-                        Spacer(Modifier.width(3.dp))
+                        Spacer(Modifier.width(if (large) 5.dp else 3.dp))
                     }
                     Text(
                         game.shortStatus(),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = if (large) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = statusColor(game),
                         maxLines = 1,
@@ -115,24 +122,24 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit) {
                 }
                 // Favorite marker lives up here so team abbreviations keep their room.
                 if (game.involvesAny(favoriteIds)) {
-                    Icon(Icons.Filled.Star, "Favorite team playing", Modifier.padding(start = 2.dp).size(10.dp), tint = MaterialTheme.colorScheme.tertiary)
+                    Icon(Icons.Filled.Star, "Favorite team playing", Modifier.padding(start = 2.dp).size(if (large) 12.dp else 10.dp), tint = MaterialTheme.colorScheme.tertiary)
                 }
             }
-            Spacer(Modifier.height(2.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                GridTeamLine(game.away, game)
-                GridTeamLine(game.home, game)
+            Spacer(Modifier.height(if (large) 6.dp else 2.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(if (large) 4.dp else 1.dp)) {
+                GridTeamLine(game.away, game, large)
+                GridTeamLine(game.home, game, large)
             }
         }
     }
 }
 
 @Composable
-private fun GridTeamLine(team: TeamScore, game: Game) {
+private fun GridTeamLine(team: TeamScore, game: Game, large: Boolean = false) {
     // Minimum height so tiles for upcoming games (no scores yet) line up; grows with larger font sizes.
-    Row(Modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        TeamLogo(team.logoUrl, 14.dp)
-        Spacer(Modifier.width(3.dp))
+    Row(Modifier.heightIn(min = if (large) 28.dp else 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        TeamLogo(team.logoUrl, if (large) 24.dp else 14.dp)
+        Spacer(Modifier.width(if (large) 8.dp else 3.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             team.rank?.let {
                 Text(
@@ -143,8 +150,9 @@ private fun GridTeamLine(team: TeamScore, game: Game) {
                 )
             }
             Text(
-                team.abbreviation.ifBlank { team.shortName },
-                style = MaterialTheme.typography.labelMedium,
+                // The large grid has room for the short name ("Ohio State"), the small one only for "OSU".
+                if (large) team.shortName else team.abbreviation.ifBlank { team.shortName },
+                style = if (large) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.labelMedium,
                 fontWeight = if (game.state == GameState.FINAL) FontWeight.Normal else FontWeight.SemiBold,
                 color = teamColor(team, game),
                 maxLines = 1,
@@ -156,7 +164,7 @@ private fun GridTeamLine(team: TeamScore, game: Game) {
         team.score?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.labelLarge,
+                style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
                 fontWeight = if (game.state == GameState.FINAL) FontWeight.Normal else FontWeight.Bold,
                 color = teamColor(team, game),
             )

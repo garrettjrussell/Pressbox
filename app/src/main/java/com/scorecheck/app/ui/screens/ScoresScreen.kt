@@ -107,31 +107,20 @@ fun ScoresScreen(
             onFavorites = viewModel::setFavoritesOnly,
             showTopTwentyFive = viewModel.league.hasRankings,
             leading = {
-                // View picker: the chip shows the current layout; tap for the three choices.
-                var open by remember { mutableStateOf(false) }
-                Box {
-                    androidx.compose.material3.FilterChip(
-                        selected = false,
-                        onClick = { open = true },
-                        label = {
-                            Icon(
-                                view.icon,
-                                contentDescription = "View: ${view.label}. Change view",
-                                modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
-                            )
-                        },
-                    )
-                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                        FeedView.entries.forEach { v ->
-                            DropdownMenuItem(
-                                text = { Text(v.label) },
-                                leadingIcon = { Icon(v.icon, contentDescription = null) },
-                                trailingIcon = { if (v == view) Icon(Icons.Filled.Check, contentDescription = "Selected") },
-                                onClick = { open = false; onViewChange(v) },
-                            )
-                        }
-                    }
-                }
+                // View chip: shows the current layout; each tap steps to the next one
+                // (standard, standard without field, grid, large grid, then back).
+                val next = FeedView.entries[(view.ordinal + 1) % FeedView.entries.size]
+                androidx.compose.material3.FilterChip(
+                    selected = false,
+                    onClick = { onViewChange(next) },
+                    label = {
+                        Icon(
+                            view.icon,
+                            contentDescription = "View: ${view.label}. Tap for ${next.label.lowercase()}",
+                            modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
+                        )
+                    },
+                )
             },
         )
         Row(

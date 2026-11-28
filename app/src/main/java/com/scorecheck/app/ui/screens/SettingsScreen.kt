@@ -159,7 +159,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
 
         item { SectionHeader("Appearance", Modifier.padding(top = 12.dp)) }
         item {
-            Text("Theme", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
+            Text("Theme", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 8.dp))
             // A short radio list: four themes don't fit side by side without cutting off names.
             Column {
                 ThemeMode.entries.forEach { mode ->
@@ -172,7 +172,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     ) {
                         RadioButton(selected = settings.themeMode == mode, onClick = null)
                         Spacer(Modifier.width(12.dp))
-                        Text(mode.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(mode.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -181,7 +181,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     ThemeMode.DARK -> "Deep charcoal backgrounds."
                     ThemeMode.BLACK -> "Pure black backgrounds save power on OLED screens."
                     ThemeMode.MIDNIGHT -> "Midnight black with electric blue and sunset orange accents."
-                    ThemeMode.PRESS_BOX -> "Graphite greys and one scoreboard-amber accent. Live games get an amber lamp edge."
+                    ThemeMode.PRESS_BOX -> "Graphite greys with one scoreboard-amber accent for winners and favorites."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

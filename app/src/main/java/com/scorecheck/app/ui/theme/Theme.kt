@@ -90,8 +90,8 @@ private fun midnightScheme(base: ColorScheme): ColorScheme = base.copy(
  * Press Box, designed with unslop by Damir Sokolovsky (@heydamir, CC BY 4.0).
  * Direction: live and final scores read in quick glances during games; steady, exact, a little
  * floodlit; the world is a stadium press box at night. Graphite surfaces with no tint, three text
- * roles, and one accent, scoreboard amber, kept for the winner, the favorite star and the live
- * "lamp" edge on game cards. The rich colour belongs to the moments: the gamecast field and the
+ * roles, and one accent, scoreboard amber, kept for the winner and the favorite star; live games
+ * keep the app's blue cards. The rich colour belongs to the moments: the gamecast field and the
  * team-colour wash in the game pop-up.
  */
 internal val PressBoxAmber = Color(0xFFF2B33D)
@@ -202,8 +202,6 @@ data class GameColors(
     val cardEdge: Brush? = null,
     /** Winning team and score in finished games. */
     val winnerText: Color = WinnerYellow,
-    /** Press Box: a thin "lamp" bar down the left edge of live cards, in place of a coloured fill. */
-    val liveEdge: Color? = null,
 )
 
 /** Bright green for the live clock/quarter and live dot. */
@@ -228,14 +226,13 @@ private fun gameColorsFor(mode: ThemeMode) = when (mode) {
         preContainer = Color(0xFF303030),
     )
     ThemeMode.PRESS_BOX -> GameColors(
-        // Live cards sit one surface step up and carry the amber lamp; upcoming games are the
-        // lighter grey and finished games the darker one, as in the other themes.
-        liveContainer = Graphite4,
+        // Upcoming games are the lighter grey and finished games the darker one, as in the other themes.
+        // Live games: a deep, slightly muted blue that sits with the graphite.
+        liveContainer = Color(0xFF16345E),
         liveText = Color(0xFF4CC38A),
         finalContainer = Graphite2,
         preContainer = Color(0xFF26262A),
         winnerText = PressBoxAmber,
-        liveEdge = PressBoxAmber,
     )
     ThemeMode.MIDNIGHT -> GameColors(
         liveContainer = ElectricBlue.copy(alpha = 0.38f).compositeOver(MidnightBlack),

@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -62,7 +61,7 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
         modifier = modifier.fillMaxWidth().cardEdge(),
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
-        LiveLamp(game) { CardRow(game, favoriteIds, showField) }
+        CardRow(game, favoriteIds, showField)
     }
 }
 
@@ -87,14 +86,6 @@ private fun CardRow(game: Game, favoriteIds: Set<String>, showField: Boolean) {
         )
         StatusColumn(game, showField, Modifier.width(84.dp))
     }
-}
-
-/** Press Box's live "lamp": a thin amber bar down the left edge of a live card (clipped by its corners). */
-@Composable
-internal fun LiveLamp(game: Game, content: @Composable () -> Unit) {
-    val edge = LocalGameColors.current.liveEdge
-    if (edge == null || game.state != GameState.LIVE) return content()
-    Box(Modifier.drawBehind { drawRect(edge, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }) { content() }
 }
 
 /** Midnight's glassy top edge on game cards; no-op in the other themes. */

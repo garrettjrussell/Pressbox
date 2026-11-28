@@ -39,7 +39,9 @@ enum class FeedView(val label: String) {
     STANDARD("Standard"),
     /** Standard cards without the live football field bar. */
     PLAIN("Standard, no field"),
-    GRID("Grid");
+    GRID("Grid"),
+    /** Two roomier columns: logos, full short names and bigger scores. */
+    GRID_LARGE("Large grid");
 
     companion object {
         val DEFAULT = STANDARD

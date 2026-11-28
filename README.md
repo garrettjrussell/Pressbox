@@ -17,8 +17,8 @@ event logos from DGPT.com. None of these need an account or an API key.
   button back to the current week, live games first, then upcoming and final games by
   day. Upcoming games are light grey, finished games dark grey with the winner in yellow,
   live games blue with a green clock. Filters: favorites, conference and Top 25. Standard
-  standard (with the live football field bar), standard without it, or grid: pick from
-  the view menu left of the favorites star, separately for each sport. CBB, NBA, MLB and MLS look the same, with a game-day dropdown in
+  standard (with the live football field bar), standard without it, grid or large grid:
+  tap the view chip left of the favorites star to step through them, separately for each sport. CBB, NBA, MLB and MLS look the same, with a game-day dropdown in
   place of weeks; basketball seasons read "2026–27". Line scores show quarters, halves or
   innings, and MLB and MLS pop-ups list scoring plays and goals.
 - **Live football gamecast**: a mini field on each live game's card (ball spot, drive,
@@ -39,7 +39,7 @@ event logos from DGPT.com. None of these need an account or an API key.
 - **Favorites** for teams and tournaments, kept per sport.
 - **Settings**: tab order (up/down arrows), refresh intervals (30 seconds by default) and four dark themes: Dark,
   Black (OLED), Midnight (with a subtle glow-and-grain texture) and Press Box: graphite greys with one
-  scoreboard-amber accent for winners, favorites and a "lamp" edge on live cards, designed with
+  scoreboard-amber accent for winners and favorites (live games stay blue), designed with
   [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
 
 ## Repository layout
