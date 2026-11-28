@@ -161,4 +161,24 @@ class GameDetailDialogTest {
         compose.waitForIdle()
         assertTrue(dismissed)
     }
+
+    @Test fun liveGamecastRefreshesItselfEverySeveralSeconds() {
+        val live = com.scorecheck.app.data.ScoreboardParser.parse(javaClass.classLoader!!.getResource("scoreboard.json")!!.readText())
+            .games.first { it.field != null }
+        var fieldRefreshes = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ScorecastTheme() {
+                GameDetailDialog(
+                    state = DetailUiState(game = live, detail = detail.copy(game = live), loading = false),
+                    onDismiss = {},
+                    onRefresh = {},
+                    refreshMillis = null,                                   // detail refresh off: only the gamecast polls
+                    onFieldRefresh = { fieldRefreshes++ },
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(com.scorecheck.app.ui.screens.GAMECAST_REFRESH_MS * 3 + 500)
+        assertTrue("polled $fieldRefreshes times", fieldRefreshes >= 3)
+    }
 }

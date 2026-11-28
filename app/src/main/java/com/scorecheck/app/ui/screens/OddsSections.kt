@@ -112,15 +112,11 @@ internal fun PredictionsPanel(p: Predictions, game: Game) {
     val awayColor = colors?.first ?: MaterialTheme.colorScheme.primary
     val homeColor = colors?.second ?: MaterialTheme.colorScheme.tertiary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (p.matchupAway != null && p.matchupHome != null) {
-            ChanceBar("Matchup predictor", game, p.matchupAway, p.matchupHome, awayColor, homeColor)
-        }
-        val history = p.winProbability
-        val inGame = game.state != GameState.PRE && history.size > 2
-        p.pregameHome?.let { home ->
-            ChanceBar("Pregame win %", game, 100f - home, home, awayColor, homeColor)
-        }
+    val history = p.winProbability
+    val inGame = game.state != GameState.PRE && history.size > 2
+    Column(verticalArrangement = Arrangement.spacedBy(if (inGame) 8.dp else 10.dp)) {
+        // Live (or finished) games lead with the in-game win probability; the pregame forecasts
+        // follow underneath in a smaller style. Before kickoff they're the main event, full size.
         if (inGame) {
             val now = history.last()
             Column {
@@ -142,6 +138,12 @@ internal fun PredictionsPanel(p: Predictions, game: Game) {
                 WinProbabilityChart(history, awayColor, homeColor, game)
             }
         }
+        if (p.matchupAway != null && p.matchupHome != null) {
+            ChanceBar("Matchup predictor", game, p.matchupAway, p.matchupHome, awayColor, homeColor, small = inGame)
+        }
+        p.pregameHome?.let { home ->
+            ChanceBar("Pregame win %", game, 100f - home, home, awayColor, homeColor, small = inGame)
+        }
         if (p.atsAway != null || p.atsHome != null) {
             Text(
                 "Against the spread  ·  " + listOfNotNull(
@@ -156,19 +158,32 @@ internal fun PredictionsPanel(p: Predictions, game: Game) {
 }
 
 @Composable
-private fun ChanceBar(title: String, game: Game, away: Float, home: Float, awayColor: Color, homeColor: Color) {
+private fun ChanceBar(
+    title: String,
+    game: Game,
+    away: Float,
+    home: Float,
+    awayColor: Color,
+    homeColor: Color,
+    small: Boolean = false,
+) {
+    val numbers = if (small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge
+    val barHeight = if (small) 3.dp else 6.dp
+    // Small (pregame, under a live chart): muted colours so the live numbers stand out.
+    val a = if (small) awayColor.copy(alpha = 0.75f) else awayColor
+    val h = if (small) homeColor.copy(alpha = 0.75f) else homeColor
     Column {
         // One line: away chance, what it is, home chance; then the bar.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${game.away.abbr()} ${pct(away)}", style = MaterialTheme.typography.labelLarge, color = awayColor)
+            Text("${game.away.abbr()} ${pct(away)}", style = numbers, color = a)
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1)
-            Text("${pct(home)} ${game.home.abbr()}", style = MaterialTheme.typography.labelLarge, color = homeColor)
+            Text("${pct(home)} ${game.home.abbr()}", style = numbers, color = h)
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(if (small) 2.dp else 4.dp))
         val share = (away / (away + home)).coerceIn(0.02f, 0.98f)
-        Row(Modifier.fillMaxWidth().height(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            Box(Modifier.weight(share).height(6.dp).clip(CircleShape).background(awayColor))
-            Box(Modifier.weight(1f - share).height(6.dp).clip(CircleShape).background(homeColor))
+        Row(Modifier.fillMaxWidth().height(barHeight), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(Modifier.weight(share).height(barHeight).clip(CircleShape).background(a))
+            Box(Modifier.weight(1f - share).height(barHeight).clip(CircleShape).background(h))
         }
     }
 }

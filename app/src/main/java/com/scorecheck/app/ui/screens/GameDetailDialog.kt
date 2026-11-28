@@ -141,6 +141,8 @@ fun GameDetailDialog(
     periods: Periods = Periods.FOOTBALL,
     /** Tapping a team's logo: open its schedule. */
     onTeamClick: ((TeamScore) -> Unit)? = null,
+    /** Reloads just the live field position (the scoreboard); polled quickly while the gamecast shows. */
+    onFieldRefresh: () -> Unit = {},
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -152,6 +154,20 @@ fun GameDetailDialog(
             while (true) {
                 delay(refreshMillis)
                 latestRefresh()
+            }
+        }
+    }
+
+    // The gamecast follows every snap: refresh field position every few seconds, whatever the
+    // detail refresh setting is (it's one small scoreboard request).
+    val hasField = state.currentGame.field != null
+    val latestFieldRefresh by rememberUpdatedState(onFieldRefresh)
+    LaunchedEffect(lifecycleOwner, isLive, hasField) {
+        if (!isLive || !hasField) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(GAMECAST_REFRESH_MS)
+                latestFieldRefresh()
             }
         }
     }
@@ -266,6 +282,9 @@ internal fun SwipeAwayCardDialog(
 }
 
 private const val SCRIM_ALPHA = 0.32f
+
+/** How often the open gamecast re-reads the ball's position during a live game. */
+internal const val GAMECAST_REFRESH_MS = 8_000L
 
 /** How a sport splits a game: 4 quarters, 2 halves or 9 innings. */
 data class Periods(val regulation: Int, val name: String, val soccer: Boolean = false) {

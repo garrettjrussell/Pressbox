@@ -180,6 +180,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
             onVisibility = { v -> blur.floatValue = v },
             periods = Periods.of(league),
             onTeamClick = viewModel::openSchedule,
+            onFieldRefresh = { viewModel.refresh() },
         )
     }
     scheduleState?.let { s ->
