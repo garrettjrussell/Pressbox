@@ -63,7 +63,9 @@ fun LiveScreen(
     // Poll for fresh scores only while the screen is visible and the app is in the foreground.
     val lifecycleOwner = LocalLifecycleOwner.current
     val intervalMs = refresh.millis
-    LaunchedEffect(lifecycleOwner, intervalMs) {
+    // Keyed on the ViewModel too: switching sport tabs swaps it, and the loop must follow the
+    // sport on screen (otherwise it keeps refreshing the previous sport).
+    LaunchedEffect(lifecycleOwner, intervalMs, viewModel) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.refreshLive()
             if (intervalMs == null) return@repeatOnLifecycle // Manual: load on open, then only on pull.

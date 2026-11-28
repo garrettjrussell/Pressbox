@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -132,12 +133,14 @@ fun GameDetailDialog(
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Always call the latest refresh callback, even if it changes while the loop runs.
+    val latestRefresh by rememberUpdatedState(onRefresh)
     LaunchedEffect(lifecycleOwner, isLive, refreshMillis) {
         if (!isLive || refreshMillis == null) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 delay(refreshMillis)
-                onRefresh()
+                latestRefresh()
             }
         }
     }
