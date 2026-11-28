@@ -171,14 +171,14 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun discGolfWeek() {
         val events = com.scorecheck.app.data.PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026)
-        val today = events[2].startDate!!
+        val today = events[2].startDate!!   // so the list shows finished, live and upcoming events
         compose.setContent {
             ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionHeader("2026 DGPT season")
                         events.forEach { e ->
-                            com.scorecheck.app.ui.screens.EventRow(e, starred = e == events[1], live = e.isLive(today), onClick = {})
+                            com.scorecheck.app.ui.screens.EventRow(e, starred = e == events[1], live = e.isLive(today), onClick = {}, today = today)
                         }
                     }
                 }
@@ -190,22 +190,22 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h1000dp-xhdpi")
     @Test fun discGolfLeaderboard() {
         val ev = com.scorecheck.app.data.PdgaParser.event("96402", fixture("pdga_event.json"))!!
-        val rd = com.scorecheck.app.data.PdgaParser.round(fixture("pdga_round.json"), "MPO", 3)!!
+        val rd = com.scorecheck.app.data.PdgaParser.round(fixture("pdga_round_final.json"), "MPO", 3)!!
         val summary = com.scorecheck.app.data.DgEventSummary("96402", ev.name, ev.startDate, ev.endDate, "ES", ev.tierLabel, ev.location, 136)
         compose.setContent {
             ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF222222)), contentAlignment = Alignment.Center) {
                     com.scorecheck.app.ui.screens.DiscGolfEventCard(
-                        state = com.scorecheck.app.ui.DgEventState(summary, ev, "MPO", 3, rd, loading = false),
-                        live = true, starred = true,
+                        state = com.scorecheck.app.ui.DgEventState(summary, ev, "MPO", 3, rd, loading = false, winners = mapOf("MPO" to rd.players.first())),
+                        live = false, starred = true,
                         onToggleStar = {}, onDivision = {}, onRound = {}, onRetry = {}, onClose = {},
                         modifier = Modifier.padding(16.dp).fillMaxWidth().heightIn(max = 940.dp),
                     )
                 }
             }
         }
-        // Open the leader's scorecard.
-        compose.onNodeWithText("Ty Love").performClick()
+        // Open the runner-up's scorecard.
+        compose.onNodeWithText("Richard Wysocki").performClick()
         compose.waitForIdle()
         save("discgolf_leaderboard")
     }

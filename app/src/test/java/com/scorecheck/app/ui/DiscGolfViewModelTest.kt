@@ -27,7 +27,8 @@ class DiscGolfViewModelTest {
         override suspend fun event(id: String): DgEvent = PdgaParser.event(id, fixture("pdga_event.json"))!!
         override suspend fun round(eventId: String, division: String, round: Int): DgRound {
             roundRequests += division to round
-            return PdgaParser.round(fixture("pdga_round.json"), division, round)!!
+            val file = if (round == 3) "pdga_round_final.json" else "pdga_round.json"
+            return PdgaParser.round(fixture(file), division, round)!!
         }
     }
 
@@ -41,7 +42,7 @@ class DiscGolfViewModelTest {
         val s = vm.event.value!!
         assertEquals("MPO", s.division)
         assertEquals(3, s.round)                 // MPO's latest round in the real feed
-        assertEquals(4, s.leaderboard!!.players.size)
+        assertEquals(3, s.leaderboard!!.players.size)
         assertEquals("MPO" to 3, repo.roundRequests.last())
     }
 
@@ -54,6 +55,25 @@ class DiscGolfViewModelTest {
         assertEquals("FPO", repo.roundRequests.last().first)
         vm.selectRound(1); idle()
         assertEquals("FPO" to 1, repo.roundRequests.last())
+    }
+
+    private fun vmOn(date: String, repo: DiscGolfRepository = FixtureRepo()) =
+        DiscGolfViewModel(ApplicationProvider.getApplicationContext<Application>(), repo) { java.time.LocalDate.parse(date) }
+
+    private val bigEasy = DgEventSummary("96402", "MVP Big Easy Open", null, null, "ES", null, null, null)
+
+    @Test fun finishedEventShowsTheWinner() {
+        val vm = vmOn("2026-11-28")
+        vm.openEvent(bigEasy); idle()
+        val winner = vm.event.value!!.winner!!
+        assertEquals("Gannon Buhr", winner.name)
+        assertTrue(winner.wonPlayoff)
+    }
+
+    @Test fun noWinnerWhileTheEventIsStillOn() {
+        val vm = vmOn("2026-03-14")              // during the event (Mar 13-15)
+        vm.openEvent(bigEasy); idle()
+        assertEquals(null, vm.event.value!!.winner)
     }
 
     @Test fun mainFeedIsTheDgptSeason() {

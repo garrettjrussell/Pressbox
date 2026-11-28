@@ -66,12 +66,21 @@ class PdgaParserTest {
         val leader = rd.players.first()
         assertEquals("Ty Love", leader.name)
         assertEquals(1, leader.place)
-        assertEquals(-9, leader.toPar)
+        assertEquals(-6, leader.toPar)          // running total after this round (round 1)
         assertEquals(-6, leader.roundToPar)
         assertEquals(63, leader.roundScore)
         assertTrue(leader.completed)
         assertEquals(18, leader.holeScores.count { it != null })
         assertEquals(3, leader.holeScores.first())
+    }
+
+    @Test fun finalRoundFlagsThePlayoffWinner() {
+        val rd = PdgaParser.round(fixture("pdga_round_final.json"), "MPO", 3)!!
+        val gannon = rd.players.first()
+        assertEquals("Gannon Buhr", gannon.name)
+        assertTrue(gannon.wonPlayoff)
+        assertEquals(-11, gannon.toPar)
+        assertFalse(rd.players[1].wonPlayoff)     // Wysocki: tied on strokes, lost the playoff
     }
 
     @Test fun playerStillOnCourseShowsHolesPlayed() {

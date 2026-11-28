@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scorecheck.app.data.DgEvent
 import com.scorecheck.app.data.DgEventSummary
+import com.scorecheck.app.data.DgPlayer
 import com.scorecheck.app.data.DgRound
 import com.scorecheck.app.data.DiscGolfRepository
 import kotlinx.coroutines.Job
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 
 data class DgHomeState(
     val loading: Boolean = true,
@@ -40,11 +42,16 @@ data class DgEventState(
     val leaderboard: DgRound? = null,
     val loading: Boolean = true,
     val error: String? = null,
-)
+    /** Winners of a finished event, by division, as they become known from loaded leaderboards. */
+    val winners: Map<String, DgPlayer> = emptyMap(),
+) {
+    val winner: DgPlayer? get() = division?.let { winners[it] }
+}
 
 class DiscGolfViewModel(
     application: Application,
     private val repo: DiscGolfRepository,
+    private val today: () -> LocalDate = { LocalDate.now() },
 ) : AndroidViewModel(application) {
 
     /** Used by the default ViewModel factory. */
@@ -69,7 +76,7 @@ class DiscGolfViewModel(
         if (homeJob?.isActive == true) return
         homeJob = viewModelScope.launch {
             _home.update { it.copy(loading = true) }
-            runCatching { repo.dgptSeason(java.time.LocalDate.now().year) }
+            runCatching { repo.dgptSeason(today().year) }
                 .onSuccess { list ->
                     _home.update {
                         it.copy(loading = false, refreshing = false, events = list, lastUpdated = Instant.now(), error = null)
@@ -153,8 +160,31 @@ class DiscGolfViewModel(
         }
         _event.update { it?.copy(loading = true, error = null) }
         runCatching { repo.round(s.summary.id, division, round) }
-            .onSuccess { lb -> _event.update { it?.copy(loading = false, leaderboard = lb) } }
+            .onSuccess { lb ->
+                _event.update { cur ->
+                    cur ?: return@update null
+                    val winner = winnerOf(cur, division, round, lb)
+                    cur.copy(
+                        loading = false,
+                        leaderboard = lb,
+                        winners = if (winner != null) cur.winners + (division to winner) else cur.winners,
+                    )
+                }
+            }
             .onFailure { e -> _event.update { it?.copy(loading = false, error = e.friendlyMessage()) } }
+    }
+
+    /**
+     * The winner of a finished event's division: whoever won a playoff (flagged on every round), or
+     * else 1st place on the division's final round. Unknown while the event is still running.
+     */
+    private fun winnerOf(s: DgEventState, division: String, round: Int, lb: DgRound): DgPlayer? {
+        val end = s.event?.endDate ?: s.summary.endDate ?: return null
+        if (!end.isBefore(today())) return null
+        lb.players.firstOrNull { it.wonPlayoff }?.let { return it }
+        val finalRound = s.event?.divisions?.firstOrNull { it.code == division }?.latestRound
+        if (finalRound != null && round != finalRound) return null
+        return lb.players.filter { it.place == 1 }.singleOrNull()
     }
 
     private companion object {

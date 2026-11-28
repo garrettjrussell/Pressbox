@@ -80,6 +80,8 @@ data class DgPlayer(
     val holeScores: List<Int?>,
     val profileUrl: String?,
     val prize: String?,
+    /** Won a sudden-death playoff for the title (PDGA reports this on every round's rows). */
+    val wonPlayoff: Boolean = false,
 )
 
 data class DgRound(val division: String, val number: Int, val holes: List<DgHole>, val players: List<DgPlayer>)
@@ -179,7 +181,9 @@ object PdgaParser {
                 place = o["RunningPlace"].int,
                 tied = o["Tied"].bool == true,
                 rating = o["Rating"].int,
-                toPar = o["ToPar"].int,
+                // ParThruRound is the running total vs par through this round; ToPar is only
+                // reliable on the final round, so prefer the running figure.
+                toPar = o["ParThruRound"].int ?: o["ToPar"].int,
                 roundToPar = o["RoundtoPar"].int,
                 roundScore = o["RoundScore"].int?.takeIf { it > 0 },
                 total = o["GrandTotal"].int?.takeIf { it > 0 },
@@ -191,6 +195,7 @@ object PdgaParser {
                 holeScores = o["HoleScores"].arr.orEmpty().map { it.str?.toIntOrNull() },
                 profileUrl = o["ProfileURL"].str,
                 prize = o["Prize"].str?.ifBlank { null },
+                wonPlayoff = o["WonPlayoff"].str.equals("yes", ignoreCase = true) || o["WonPlayoff"].bool == true,
             )
         }.sortedWith(compareBy(nullsLast()) { it.place })
         return DgRound(division, number, holes, players)

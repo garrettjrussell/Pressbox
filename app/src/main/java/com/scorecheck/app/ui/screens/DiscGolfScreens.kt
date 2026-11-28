@@ -19,10 +19,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.CloudOff
@@ -275,8 +277,13 @@ fun DiscGolfSearchScreen(
 // ---------------------------------------------------------------- Event row
 
 @Composable
-fun EventRow(event: DgEventSummary, starred: Boolean, live: Boolean, onClick: () -> Unit) {
-    val container = if (live) LocalGameColors.current.liveContainer else MaterialTheme.colorScheme.surfaceContainerLow
+fun EventRow(event: DgEventSummary, starred: Boolean, live: Boolean, onClick: () -> Unit, today: LocalDate = LocalDate.now()) {
+    val finished = !live && event.endDate?.isBefore(today) == true
+    val container = when {
+        live -> LocalGameColors.current.liveContainer
+        finished -> LocalGameColors.current.finishedEventContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerLow
+    }
     ElevatedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().cardEdge(),
@@ -476,7 +483,15 @@ internal fun DiscGolfEventCard(
         }
 
         val board = state.leaderboard
+        // Start at the top when scores first arrive and when switching division or round. (Without
+        // this the list stays anchored to the PDGA link, which was the only row before scores
+        // loaded.) Live refreshes keep your place.
+        val listState = rememberLazyListState()
+        LaunchedEffect(state.division, state.round, board != null) {
+            if (board != null) listState.scrollToItem(0)
+        }
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -487,6 +502,7 @@ internal fun DiscGolfEventCard(
                 board == null -> {}
                 board.players.isEmpty() -> item { EmptyState(icon = Icons.Outlined.EventBusy, title = "No scores posted yet") }
                 else -> {
+                    state.winner?.let { w -> item(key = "winner") { WinnerBanner(w, state.division) } }
                     item(key = "header") { LeaderboardHeader() }
                     items(board.players, key = { it.id }) { p ->
                         PlayerRow(
@@ -511,6 +527,36 @@ internal fun DiscGolfEventCard(
                 }
             }
         }
+    }
+}
+
+/** Trophy card for a finished event: the division's winner, final score and prize. */
+@Composable
+private fun WinnerBanner(winner: DgPlayer, division: String?) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(LocalGameColors.current.finishedEventContainer)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = Color(0xFFFFC94D), modifier = Modifier.size(32.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                listOfNotNull("Winner", division).joinToString(" · ") + if (winner.wonPlayoff) "  ·  won playoff" else "",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(winner.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val detail = listOfNotNull(winner.total?.let { "$it strokes" }, winner.prize).joinToString("  ·  ")
+            if (detail.isNotEmpty()) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(winner.toPar.toParLabel(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     }
 }
 
