@@ -25,8 +25,14 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
         val params = buildList {
             conference.id?.let { add("groups=$it") }
             add("limit=500")
-            if (season != null) add("dates=$season")
-            if (week != null) {
+            val day = week?.date
+            if (day != null) {
+                // Basketball: one game day (the date also picks the season).
+                add("dates=%04d%02d%02d".format(day.year, day.monthValue, day.dayOfMonth))
+            } else if (season != null) {
+                add("dates=$season")
+            }
+            if (week != null && day == null) {
                 add("week=${week.number}")
                 add("seasontype=${week.seasonType}")
             }

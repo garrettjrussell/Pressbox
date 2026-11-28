@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.IconButton
 import coil3.compose.AsyncImage
@@ -111,6 +114,26 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )
             }
+        }
+
+        item { SectionHeader("Tab order", Modifier.padding(top = 12.dp)) }
+        itemsIndexed(settings.tabOrder, key = { _, s -> "tab-${s.name}" }) { i, sport ->
+            ListItem(
+                headlineContent = { Text(sport.tabLabel) },
+                supportingContent = { Text(sport.fullName) },
+                trailingContent = {
+                    Row {
+                        IconButton(onClick = { store.moveTab(sport, -1) }, enabled = i > 0) {
+                            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move ${sport.tabLabel} left")
+                        }
+                        IconButton(onClick = { store.moveTab(sport, 1) }, enabled = i < settings.tabOrder.lastIndex) {
+                            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move ${sport.tabLabel} right")
+                        }
+                    }
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.animateItem(),
+            )
         }
 
         item { SectionHeader("Score updates", Modifier.padding(top = 12.dp)) }

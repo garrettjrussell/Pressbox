@@ -86,4 +86,26 @@ class SettingsStoreTest {
         assertEquals(emptyList<FavoriteTeam>(), SettingsStore.decodeFavorites("not json"))
         assertEquals(emptyList<FavoriteTeam>(), SettingsStore.decodeFavorites(null))
     }
+
+    @Test fun tabOrderMovesAndPersists() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = SettingsStore(context)
+        assertEquals(listOf(Sport.COLLEGE_FOOTBALL, Sport.NFL, Sport.COLLEGE_BASKETBALL, Sport.DISC_GOLF), store.settings.value.tabOrder)
+        store.moveTab(Sport.COLLEGE_BASKETBALL, -1)
+        store.moveTab(Sport.COLLEGE_BASKETBALL, -1)
+        store.moveTab(Sport.COLLEGE_BASKETBALL, -1)           // already first: no change
+        store.moveTab(Sport.DISC_GOLF, 1)                     // already last: no change
+        val expected = listOf(Sport.COLLEGE_BASKETBALL, Sport.COLLEGE_FOOTBALL, Sport.NFL, Sport.DISC_GOLF)
+        assertEquals(expected, store.settings.value.tabOrder)
+        assertEquals(expected, SettingsStore(context).settings.value.tabOrder)   // survives a restart
+    }
+
+    @Test fun savedTabOrderGainsNewSportsAtTheEnd() {
+        // An order saved before CBB existed, plus a name this version doesn't know.
+        assertEquals(
+            listOf(Sport.DISC_GOLF, Sport.NFL, Sport.COLLEGE_FOOTBALL, Sport.COLLEGE_BASKETBALL),
+            SettingsStore.decodeTabOrder("DISC_GOLF,NFL,CRICKET,COLLEGE_FOOTBALL"),
+        )
+        assertEquals(Sport.entries, SettingsStore.decodeTabOrder(null))
+    }
 }

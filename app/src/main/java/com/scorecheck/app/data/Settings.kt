@@ -61,6 +61,8 @@ data class Settings(
     val favorites: List<FavoriteTeam> = emptyList(),
     val feedView: FeedView = FeedView.DEFAULT,
     val favoriteEvents: List<FavoriteEvent> = emptyList(),
+    /** Order of the sport tabs across the top; always holds every sport exactly once. */
+    val tabOrder: List<Sport> = Sport.entries,
 ) {
     val favoriteEventIds: Set<String> get() = favoriteEvents.mapTo(HashSet()) { it.id }
 
@@ -81,6 +83,7 @@ class SettingsStore internal constructor(context: Context) {
             favorites = decodeFavorites(prefs.getString(KEY_FAVORITES, null)),
             feedView = prefs.enum(KEY_FEED_VIEW, FeedView.DEFAULT),
             favoriteEvents = decodeEvents(prefs.getString(KEY_FAVORITE_EVENTS, null)),
+            tabOrder = decodeTabOrder(prefs.getString(KEY_TAB_ORDER, null)),
         )
     )
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -109,6 +112,17 @@ class SettingsStore internal constructor(context: Context) {
         _settings.update { it.copy(favoriteEvents = updated) }
     }
 
+    /** Move a sport tab one place left ([by] = -1) or right (+1). */
+    fun moveTab(sport: Sport, by: Int) {
+        val order = _settings.value.tabOrder.toMutableList()
+        val from = order.indexOf(sport)
+        val to = (from + by).coerceIn(0, order.lastIndex)
+        if (from < 0 || from == to) return
+        order.add(to, order.removeAt(from))
+        prefs.edit().putString(KEY_TAB_ORDER, order.joinToString(",") { it.name }).apply()
+        _settings.update { it.copy(tabOrder = order) }
+    }
+
     private fun save(key: String, value: Enum<*>, change: (Settings) -> Settings) {
         prefs.edit().putString(key, value.name).apply()
         _settings.update(change)
@@ -124,6 +138,13 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_FAVORITES = "favorites"
         private const val KEY_FEED_VIEW = "feed_view"
         private const val KEY_FAVORITE_EVENTS = "favorite_events"
+        private const val KEY_TAB_ORDER = "tab_order"
+
+        /** Saved order, minus unknown names; sports added in later versions go on the end. */
+        internal fun decodeTabOrder(raw: String?): List<Sport> {
+            val saved = raw.orEmpty().split(',').mapNotNull { n -> Sport.entries.firstOrNull { it.name == n } }.distinct()
+            return saved + Sport.entries.filterNot { it in saved }
+        }
 
         internal fun encodeEvents(list: List<FavoriteEvent>): String = JsonArray(
             list.map { e ->

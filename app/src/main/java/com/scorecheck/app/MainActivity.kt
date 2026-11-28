@@ -66,6 +66,7 @@ import com.scorecheck.app.ui.components.CompactNavItem
 import com.scorecheck.app.ui.components.CompactNavigationBar
 import com.scorecheck.app.ui.requestHighestRefreshRate
 import com.scorecheck.app.ui.screens.GameDetailDialog
+import com.scorecheck.app.ui.screens.Periods
 import com.scorecheck.app.ui.screens.ScoresScreen
 import com.scorecheck.app.ui.screens.SettingsScreen
 import com.scorecheck.app.ui.theme.AppBackdrop
@@ -106,7 +107,8 @@ private enum class NavTab(val label: String, val selectedIcon: ImageVector, val 
 @Composable
 private fun HomeScreen(settings: Settings, store: SettingsStore) {
     var tab by rememberSaveable { mutableStateOf(NavTab.SCORES) }
-    var sport by rememberSaveable { mutableStateOf(Sport.COLLEGE_FOOTBALL) }
+    // Opens on whichever sport is first in your tab order.
+    var sport by rememberSaveable { mutableStateOf(settings.tabOrder.first()) }
     // Football: one ViewModel per league, so each keeps its own scores, week and filters.
     val league = sport.league ?: League.COLLEGE_FOOTBALL
     val viewModel: ScoresViewModel = viewModel(key = "scores-${league.name}") {
@@ -139,6 +141,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
                 )
             } else {
                 SportTabs(
+                    order = settings.tabOrder,
                     selected = sport,
                     onSelect = { sport = it },
                     trailing = {
@@ -178,6 +181,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
             favoriteIds = favoriteIds,
             onToggleFavorite = { team -> store.toggleFavorite(team.toFavorite(league)) },
             onVisibility = { v -> blur.floatValue = v },
+            periods = Periods.of(league),
         )
     }
     dgEvent?.let { ev ->
@@ -212,6 +216,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
 @Composable
 internal fun SportTabs(
     selected: Sport,
+    order: List<Sport> = Sport.entries,
     onSelect: (Sport) -> Unit,
     trailing: @Composable () -> Unit = {},
 ) {
@@ -221,12 +226,12 @@ internal fun SportTabs(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PrimaryTabRow(
-                selectedTabIndex = selected.ordinal,
+                selectedTabIndex = order.indexOf(selected).coerceAtLeast(0),
                 containerColor = Color.Transparent,
                 divider = {},
                 modifier = Modifier.weight(1f),
             ) {
-                Sport.entries.forEach { sport ->
+                order.forEach { sport ->
                     Tab(
                         selected = sport == selected,
                         onClick = { onSelect(sport) },

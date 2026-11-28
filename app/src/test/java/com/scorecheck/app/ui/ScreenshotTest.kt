@@ -265,6 +265,34 @@ class ScreenshotTest {
         save("scores_screen")
     }
 
+    /** The CBB tab: same cards as football, a game-day dropdown and a "2026–27" season. */
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun basketballScores() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val league = com.scorecheck.app.data.League.COLLEGE_BASKETBALL
+        val repo = object : com.scorecheck.app.data.ScoresRepository(league) {
+            override suspend fun scoreboard(week: com.scorecheck.app.data.Week?, conference: com.scorecheck.app.data.Conference, season: Int?) =
+                ScoreboardParser.parse(fixture("cbb_scoreboard.json"))
+        }
+        val vm = ScoresViewModel(app, repo, league)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        compose.setContent {
+            ScorecheckThemeAlias {
+                Scaffold(
+                    containerColor = Color.Transparent,
+                    topBar = { com.scorecheck.app.SportTabs(selected = com.scorecheck.app.data.Sport.COLLEGE_BASKETBALL, onSelect = {}) },
+                    bottomBar = { SampleNavBar(selected = 0) },
+                ) { padding ->
+                    com.scorecheck.app.ui.screens.ScoresScreen(
+                        vm, padding, com.scorecheck.app.data.RefreshInterval.SEC_30, emptySet(), FeedView.STANDARD,
+                    ) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        save("cbb_scores")
+    }
+
     /** The Disc Golf page: search box, season chip, then the season's events. */
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun discGolfPage() {

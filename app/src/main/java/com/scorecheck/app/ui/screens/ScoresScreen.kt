@@ -30,7 +30,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,14 +110,22 @@ fun ScoresScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            WeekDropdown(state.selectedWeek, state.weeks, state.currentWeekKey.takeIf { state.season == state.currentSeason }, viewModel::selectWeek)
+            WeekDropdown(
+                state.selectedWeek, state.weeks, state.currentWeekKey.takeIf { state.season == state.currentSeason },
+                currentLabel = if (viewModel.league.byDay) "today" else "this week",
+                onPick = viewModel::selectWeek,
+            )
             // Quick way back to the week in progress, shown when looking at another week or season.
             if (!state.isCurrentWeek && state.currentSeason != null) {
                 FilledTonalIconButton(onClick = viewModel::goToCurrentWeek, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Filled.Today, contentDescription = "Back to this week", modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Filled.Today,
+                        contentDescription = if (viewModel.league.byDay) "Back to today" else "Back to this week",
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
-            SeasonDropdown(state.season, state.seasons, viewModel::selectSeason)
+            SeasonDropdown(state.season, state.seasons, viewModel.league::seasonLabel, viewModel::selectSeason)
             val status = when {
                 state.lastUpdated == null -> null
                 state.isCurrentWeek -> "Updated ${state.lastUpdated!!.atZone(ZoneId.systemDefault()).format(updatedFormat)}" +
@@ -203,10 +213,22 @@ private fun LazyGridScope.gameSection(
     }
 }
 
-/** "Week 13 ▾": every week of the season, with dates; the week in progress is marked. */
+/**
+ * "Week 13 ▾" (or "Sat, Nov 28 ▾" for basketball): every week or game day of the season; the
+ * current one is marked. Opens scrolled to the selected entry (a basketball season has ~150 days).
+ */
 @Composable
-private fun WeekDropdown(selected: Week?, weeks: List<Week>, currentKey: String?, onPick: (Week) -> Unit) {
+private fun WeekDropdown(selected: Week?, weeks: List<Week>, currentKey: String?, currentLabel: String, onPick: (Week) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    LaunchedEffect(open) {
+        if (open) {
+            val index = weeks.indexOfFirst { it.key == selected?.key }.coerceAtLeast(0)
+            // Roughly one menu row per entry; leave two rows above the selection visible.
+            scroll.scrollTo(with(density) { ((index - 2).coerceAtLeast(0) * 52).dp.roundToPx() })
+        }
+    }
     Box {
         FilterChip(
             selected = true,
@@ -214,12 +236,12 @@ private fun WeekDropdown(selected: Week?, weeks: List<Week>, currentKey: String?
             label = { Text(selected?.label ?: "Week", maxLines = 1) },
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose week") },
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 420.dp)) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, scrollState = scroll, modifier = Modifier.heightIn(max = 420.dp)) {
             weeks.forEach { w ->
                 DropdownMenuItem(
                     text = {
                         Column {
-                            Text(w.label + if (w.key == currentKey) "  ·  this week" else "")
+                            Text(w.label + if (w.key == currentKey) "  ·  $currentLabel" else "")
                             w.detail?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     },
@@ -231,21 +253,21 @@ private fun WeekDropdown(selected: Week?, weeks: List<Week>, currentKey: String?
     }
 }
 
-/** "2026 ▾": this season and the four before it. */
+/** "2026 ▾" (or "2026–27 ▾"): this season and the four before it. */
 @Composable
-private fun SeasonDropdown(season: Int?, seasons: List<Int>, onPick: (Int) -> Unit) {
+private fun SeasonDropdown(season: Int?, seasons: List<Int>, label: (Int) -> String, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         FilterChip(
             selected = true,
             onClick = { if (seasons.isNotEmpty()) open = true },
-            label = { Text(season?.toString() ?: "Season", maxLines = 1) },
+            label = { Text(season?.let(label) ?: "Season", maxLines = 1) },
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose season") },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             seasons.forEach { y ->
                 DropdownMenuItem(
-                    text = { Text("$y season") },
+                    text = { Text("${label(y)} season") },
                     onClick = { open = false; onPick(y) },
                     trailingIcon = if (y == season) { { Icon(Icons.Filled.Check, contentDescription = "Selected") } } else null,
                 )

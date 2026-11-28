@@ -130,6 +130,7 @@ fun GameDetailDialog(
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (TeamScore) -> Unit = {},
     onVisibility: (Float) -> Unit = {},
+    periods: Periods = Periods.FOOTBALL,
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -153,6 +154,7 @@ fun GameDetailDialog(
             favoriteIds = favoriteIds,
             onToggleFavorite = onToggleFavorite,
             modifier = modifier,
+            periods = periods,
         )
     }
 }
@@ -250,6 +252,16 @@ internal fun SwipeAwayCardDialog(
 }
 
 private const val SCRIM_ALPHA = 0.32f
+
+/** How a sport splits a game: 4 quarters (football) or 2 halves (basketball). */
+data class Periods(val regulation: Int, val name: String) {
+    fun label(n: Int) = if (name == "Half") (if (n == 1) "1st Half" else "2nd Half") else "$name $n"
+
+    companion object {
+        val FOOTBALL = Periods(4, "Quarter")
+        fun of(league: com.scorecheck.app.data.League) = Periods(league.regulationPeriods, league.periodName)
+    }
+}
 
 /** Free 2D drag with velocity tracking; scrolling content claims vertical drags first. */
 private suspend fun PointerInputScope.detectFreeDrag(
@@ -367,6 +379,7 @@ internal fun GameDetailCard(
     modifier: Modifier = Modifier,
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (TeamScore) -> Unit = {},
+    periods: Periods = Periods.FOOTBALL,
 ) {
     Card(
         shape = MaterialTheme.shapes.extraLarge,
@@ -374,7 +387,7 @@ internal fun GameDetailCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = modifier.animateContentSize(),
     ) {
-        CardContent(state, onDismiss, onRefresh, favoriteIds, onToggleFavorite)
+        CardContent(state, onDismiss, onRefresh, favoriteIds, onToggleFavorite, periods)
     }
 }
 
@@ -385,6 +398,7 @@ private fun CardContent(
     onRefresh: () -> Unit,
     favoriteIds: Set<String>,
     onToggleFavorite: (TeamScore) -> Unit,
+    periods: Periods,
 ) {
     val game = state.currentGame
     Row(
@@ -408,7 +422,7 @@ private fun CardContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.detail != null) {
-            gameDetailItems(state.detail, favoriteIds, onToggleFavorite)
+            gameDetailItems(state.detail, favoriteIds, onToggleFavorite, periods)
         } else {
             item(contentType = "header") { ScoreHeader(game, favoriteIds, onToggleFavorite) }
             if (state.error != null) item {
@@ -429,13 +443,14 @@ internal fun LazyListScope.gameDetailItems(
     detail: GameDetail,
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (TeamScore) -> Unit = {},
+    periods: Periods = Periods.FOOTBALL,
 ) {
     item(contentType = "header") { ScoreHeader(detail.game, favoriteIds, onToggleFavorite) }
     if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
-        item(contentType = "section") { Section("Line score") { LineScore(detail.game) } }
+        item(contentType = "section") { Section("Line score") { LineScore(detail.game, periods) } }
     }
     if (detail.scoringPlays.isNotEmpty()) {
-        item(contentType = "section") { Section("Scoring summary") { ScoringSummary(detail.scoringPlays, detail.game) } }
+        item(contentType = "section") { Section("Scoring summary") { ScoringSummary(detail.scoringPlays, detail.game, periods) } }
     }
     if (detail.leaders.isNotEmpty()) {
         item(contentType = "section") { Section("Game leaders") { Leaders(detail.leaders, detail.game) } }
@@ -541,9 +556,10 @@ private fun HeaderScore(team: TeamScore, game: Game) {
 }
 
 @Composable
-private fun LineScore(game: Game) {
+private fun LineScore(game: Game, rules: Periods) {
     val periods = maxOf(game.away.lineScores.size, game.home.lineScores.size)
-    fun label(i: Int) = if (i < 4) "${i + 1}" else if (periods == 5) "OT" else "${i - 3}OT"
+    val reg = rules.regulation
+    fun label(i: Int) = if (i < reg) "${i + 1}" else if (periods == reg + 1) "OT" else "${i - reg + 1}OT"
     val cell = Modifier.width(32.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
@@ -568,13 +584,13 @@ private fun LineScore(game: Game) {
 }
 
 @Composable
-private fun ScoringSummary(plays: List<ScoringPlay>, game: Game) {
+private fun ScoringSummary(plays: List<ScoringPlay>, game: Game, rules: Periods) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         plays.groupBy { it.period }.forEach { (period, inPeriod) ->
             Text(
-                when (period) {
-                    null -> "Scoring"
-                    in 1..4 -> "Quarter $period"
+                when {
+                    period == null -> "Scoring"
+                    period <= rules.regulation -> rules.label(period)
                     else -> "Overtime"
                 },
                 style = MaterialTheme.typography.labelLarge,

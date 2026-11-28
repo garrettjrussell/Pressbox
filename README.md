@@ -1,22 +1,24 @@
 # Scorecast
 
-A native Android scores app with three sports, each a tab across the top: **College**
-football (FBS), the **NFL** and **Disc Golf** (PDGA). Live games refresh on their own,
-and any week of the last five seasons is a dropdown away. Tap a game or tournament for a
+A native Android scores app with four sports, each a tab across the top: **CFB** (college
+football, FBS), the **NFL**, **CBB** (men's college basketball, Division I) and **Disc
+Golf** (PDGA). Live games refresh on their own, and any week (or, for basketball, any
+game day) of the last five seasons is a dropdown away. You can reorder the tabs in Settings. Tap a game or tournament for a
 pop-up card with the details; fling it away in any direction to close it.
 
-Football scores come from ESPN's public scoreboard and disc golf from PDGA Live, with
+Football and basketball scores come from ESPN's public scoreboard and disc golf from PDGA Live, with
 event logos from DGPT.com. None of these need an account or an API key.
 
 **[Download Scorecast.apk](https://github.com/garrettjrussell/Scorecast/raw/main/Scorecast.apk)** (signed release build; see [Install](#install))
 
 ## What's in it
 
-- **Scores** (football): week and season dropdowns (this season and the four before), a
+- **Scores** (CFB, NFL, CBB): week and season dropdowns (this season and the four before), a
   button back to the current week, live games first, then upcoming and final games by
   day. Upcoming games are light grey, finished games dark grey with the winner in yellow,
   live games blue with a green clock. Filters: favorites, conference and Top 25. Standard
-  list or grid view.
+  list or grid view. CBB looks the same, with a game-day dropdown in place of weeks,
+  "2026–27" style seasons and halves in the line score.
 - **Game details**: score header, line score, scoring summary, leaders, team stats and
   game info. Live games keep refreshing.
 - **Disc Golf**: the Disc Golf Pro Tour season plus the pro Majors, with a season picker,
@@ -24,7 +26,7 @@ event logos from DGPT.com. None of these need an account or an API key.
   winners on finished events. Search covers every PDGA event. Tournament pop-ups show
   leaderboards by division and round, hole-by-hole scorecards and a winner banner.
 - **Favorites** for teams and tournaments, kept per sport.
-- **Settings**: refresh intervals (30 seconds by default) and three dark themes: Dark,
+- **Settings**: tab order (up/down arrows), refresh intervals (30 seconds by default) and three dark themes: Dark,
   Black (OLED) and Midnight (with a subtle glow-and-grain texture).
 
 ## Repository layout
@@ -62,8 +64,7 @@ copy signed with the real key.
 
 ## Install
 
-On the phone, open the [download link](https://github.com/garrettjrussell/Scorecast/raw/main/Scorecast.apk) in a web browser such as Chrome (signed in
-to GitHub, since the repository is private). Use the browser rather than the GitHub app,
+On the phone, open the [download link](https://github.com/garrettjrussell/Scorecast/raw/main/Scorecast.apk) in a web browser such as Chrome . Use the browser rather than the GitHub app,
 which shows the file instead of downloading it. Then open the downloaded file. Android may
 ask once to allow installs from your browser, and Play Protect may offer to scan it.
 

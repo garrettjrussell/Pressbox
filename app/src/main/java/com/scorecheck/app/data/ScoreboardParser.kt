@@ -1,6 +1,8 @@
 package com.scorecheck.app.data
 
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.time.LocalDate
 
 /**
  * Parses ESPN's public scoreboard JSON. The format is undocumented, so everything is read
@@ -17,14 +19,7 @@ object ScoreboardParser {
         val season = root["season"].obj?.get("year").int ?: league?.get("season").obj?.get("year").int
         val weekNumber = root["week"].obj?.get("number").int
 
-        val weeks = league?.get("calendar").arr.orEmpty().flatMap { period ->
-            val p = period.obj ?: return@flatMap emptyList()
-            val type = p["value"].int ?: return@flatMap emptyList()
-            if (type == OFF_SEASON) return@flatMap emptyList()
-            p["entries"].arr.orEmpty().mapNotNull { e -> parseWeek(e.obj, type) }
-        }
-        val current = weeks.firstOrNull { it.seasonType == seasonType && it.number == weekNumber }
-
+        val calendar = league?.get("calendar").arr.orEmpty()
         val games = root["events"].arr.orEmpty().mapNotNull { e ->
             val event = e.obj ?: return@mapNotNull null
             parseCompetition(
@@ -34,8 +29,44 @@ object ScoreboardParser {
                 fallbackStatus = event["status"].obj,
             )
         }
+
+        // Basketball: the calendar is a plain list of game days ("2026-11-28T08:00Z").
+        if (calendar.firstOrNull() is JsonPrimitive) {
+            val days = calendar.mapNotNull { it.str?.take(10)?.let { d -> runCatching { LocalDate.parse(d) }.getOrNull() } }
+                .distinct()
+                .map(::dayEntry)
+            // ESPN dates games by US Eastern time; the scoreboard's day is the one its games are on.
+            val day = root["day"].obj?.get("date").str?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                ?: games.mapNotNull { it.startTime?.atZone(ESPN_ZONE)?.toLocalDate() }
+                    .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+            // Season = the year the season ends (2026–27 is ESPN's 2027).
+            val dailySeason = season ?: days.lastOrNull()?.date?.year
+            return Scoreboard(dailySeason, days.firstOrNull { it.date == day }, days, games)
+        }
+
+        val weeks = calendar.flatMap { period ->
+            val p = period.obj ?: return@flatMap emptyList()
+            val type = p["value"].int ?: return@flatMap emptyList()
+            if (type == OFF_SEASON) return@flatMap emptyList()
+            p["entries"].arr.orEmpty().mapNotNull { e -> parseWeek(e.obj, type) }
+        }
+        val current = weeks.firstOrNull { it.seasonType == seasonType && it.number == weekNumber }
         return Scoreboard(season, current, weeks, games)
     }
+
+    private val ESPN_ZONE = java.time.ZoneId.of("America/New_York")
+    private val dayLabel = java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", java.util.Locale.US)
+
+    /** One game day as a dropdown entry ("Sat, Nov 28"). */
+    internal fun dayEntry(date: LocalDate) = Week(
+        label = date.format(dayLabel),
+        detail = null,
+        number = date.year * 10_000 + date.monthValue * 100 + date.dayOfMonth,
+        seasonType = 0,
+        start = null,
+        end = null,
+        date = date,
+    )
 
     private fun parseWeek(e: JsonObject?, seasonType: Int): Week? {
         e ?: return null

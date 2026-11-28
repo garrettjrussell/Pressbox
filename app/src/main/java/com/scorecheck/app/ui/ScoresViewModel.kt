@@ -9,6 +9,7 @@ import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.GameDetail
 import com.scorecheck.app.data.GameState
 import com.scorecheck.app.data.League
+import com.scorecheck.app.data.ScoreboardParser
 import com.scorecheck.app.data.ScoresRepository
 import com.scorecheck.app.data.Week
 import kotlinx.coroutines.Job
@@ -201,7 +202,7 @@ class ScoresViewModel(
         val conference = fetchConference
         val pastSeason = s.season?.takeIf { s.currentSeason != null && it != s.currentSeason }
         val week = when {
-            openFirstWeekOf != null -> FIRST_WEEK
+            openFirstWeekOf != null -> firstWeekOf(openFirstWeekOf)
             s.isCurrentWeek -> null
             else -> s.selectedWeek
         }
@@ -256,8 +257,16 @@ class ScoresViewModel(
         }
     }
 
+    /**
+     * Where a past season opens: week 1 of the regular season for football; for basketball,
+     * December 1 of that season (a busy day that also brings in the season's game days).
+     */
+    private fun firstWeekOf(season: Int): Week =
+        if (league.byDay) ScoreboardParser.dayEntry(java.time.LocalDate.of(season - 1, 12, 1))
+        else FIRST_WEEK
+
     private companion object {
-        /** Regular season, week 1: where a past season opens. */
+        /** Regular season, week 1: where a past football season opens. */
         val FIRST_WEEK = Week("Week 1", null, 1, 2, null, null)
         const val KEY_CONFERENCE = "conference"
         const val KEY_TOP25 = "top25"

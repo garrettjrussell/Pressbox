@@ -10,6 +10,11 @@ enum class League(
     val conferences: List<Conference>,
     /** Whether games carry AP/CFP rankings (enables the Top 25 filter). */
     val hasRankings: Boolean,
+    /** Games most days (basketball): ESPN's calendar lists days, not weeks. */
+    val byDay: Boolean = false,
+    /** Periods in regulation (4 quarters, or 2 halves), and what one is called. */
+    val regulationPeriods: Int = 4,
+    val periodName: String = "Quarter",
 ) {
     COLLEGE_FOOTBALL(
         "College Football",
@@ -36,7 +41,55 @@ enum class League(
         "football/nfl",
         listOf(Conference(null, "All NFL")),
         hasRankings = false,
+    ),
+    COLLEGE_BASKETBALL(
+        "College Basketball",
+        "basketball/mens-college-basketball",
+        // ESPN "groups" ids for Division I men's basketball (50 = all of D-I), checked against
+        // the teams each filter returns.
+        listOf(Conference("50", "All D-I")) + listOf(
+            Conference("2", "ACC"),
+            Conference("1", "America East"),
+            Conference("62", "American"),
+            Conference("3", "Atlantic 10"),
+            Conference("46", "ASUN"),
+            Conference("8", "Big 12"),
+            Conference("4", "Big East"),
+            Conference("5", "Big Sky"),
+            Conference("6", "Big South"),
+            Conference("7", "Big Ten"),
+            Conference("9", "Big West"),
+            Conference("10", "CAA"),
+            Conference("11", "Conference USA"),
+            Conference("45", "Horizon"),
+            Conference("12", "Ivy League"),
+            Conference("13", "MAAC"),
+            Conference("14", "MAC"),
+            Conference("16", "MEAC"),
+            Conference("18", "Missouri Valley"),
+            Conference("44", "Mountain West"),
+            Conference("19", "Northeast"),
+            Conference("20", "Ohio Valley"),
+            Conference("21", "Pac-12"),
+            Conference("22", "Patriot"),
+            Conference("23", "SEC"),
+            Conference("24", "SoCon"),
+            Conference("25", "Southland"),
+            Conference("49", "Summit"),
+            Conference("27", "Sun Belt"),
+            Conference("26", "SWAC"),
+            Conference("30", "WAC"),
+            Conference("29", "WCC"),
+        ).sortedBy { it.name },
+        hasRankings = true,
+        byDay = true,
+        regulationPeriods = 2,
+        periodName = "Half",
     );
+
+    /** How a season reads: "2026" for football, "2026–27" for basketball (ESPN calls that 2027). */
+    fun seasonLabel(year: Int): String =
+        if (byDay) "${year - 1}–${(year % 100).toString().padStart(2, '0')}" else year.toString()
 
     val defaultConference: Conference get() = conferences.first()
     val hasConferencePicker: Boolean get() = conferences.size > 1
@@ -44,9 +97,12 @@ enum class League(
 
 /** A tab across the top. Football tabs read ESPN ([league]); disc golf reads PDGA Live. */
 enum class Sport(val tabLabel: String, val league: League?) {
-    COLLEGE_FOOTBALL("College", League.COLLEGE_FOOTBALL),
+    COLLEGE_FOOTBALL("CFB", League.COLLEGE_FOOTBALL),
     NFL("NFL", League.NFL),
-    DISC_GOLF("Disc Golf", null),
+    COLLEGE_BASKETBALL("CBB", League.COLLEGE_BASKETBALL),
+    DISC_GOLF("Disc Golf", null);
+
+    val fullName: String get() = league?.displayName ?: "Disc Golf (PDGA)"
 }
 
 /** An ESPN "groups" filter; a null [id] means no filter (the whole league). */
@@ -99,8 +155,10 @@ data class Week(
     val seasonType: Int,
     val start: Instant?,
     val end: Instant?,
+    /** For leagues that run by day (basketball): the game day this entry stands for. */
+    val date: java.time.LocalDate? = null,
 ) {
-    val key: String get() = "$seasonType-$number"
+    val key: String get() = date?.toString() ?: "$seasonType-$number"
 }
 
 data class Scoreboard(
