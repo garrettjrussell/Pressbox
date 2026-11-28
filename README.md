@@ -20,8 +20,10 @@ event logos from DGPT.com. None of these need an account or an API key.
   list or grid view, chosen separately for each sport. CBB, NBA, MLB and MLS look the same, with a game-day dropdown in
   place of weeks; basketball seasons read "2026–27". Line scores show quarters, halves or
   innings, and MLB and MLS pop-ups list scoring plays and goals.
-- **Game details**: score header with a glow of each team's colour behind its logo, line
-  score, scoring summary in two columns (each team's plays on its own side), leaders, team
+- **Live football gamecast**: a mini field on each live game's card (ball spot, drive,
+  first-down marker) and a full field in the game pop-up with end zones in team colours,
+  line of scrimmage, first-down line, the drive so far and the last play.
+- **Game details**: score header washed in both teams' colours, line score, scoring summary in two columns (each team's plays on its own side), leaders, team
   stats with bars in each team's colour (never the same colour twice) and game info. Live games keep refreshing.
 - **Disc Golf**: the Disc Golf Pro Tour season plus the pro Majors, with a season picker,
   event logos, background gradients taken from each logo, DGPT / PDGA Major badges and

@@ -25,6 +25,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.scorecheck.app.ui.components.TeamColors
+import com.scorecheck.app.ui.components.FootballFieldCast
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -428,6 +431,9 @@ private fun CardContent(
     periods: Periods,
 ) {
     val game = state.currentGame
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val teamColors = remember(game.away, game.home) { TeamColors.matchup(game.away, game.home) }
+    Box(Modifier.teamBackdrop(teamColors, cardColor)) { Column {
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -449,7 +455,7 @@ private fun CardContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.detail != null) {
-            gameDetailItems(state.detail, favoriteIds, onToggleFavorite, periods)
+            gameDetailItems(state.detail.copy(game = game), favoriteIds, onToggleFavorite, periods)
         } else {
             item(contentType = "header") { ScoreHeader(game, favoriteIds, onToggleFavorite) }
             if (state.error != null) item {
@@ -463,7 +469,33 @@ private fun CardContent(
             }
         }
     }
+    } }
 }
+
+/**
+ * The top of the pop-up washed in both teams' colours, away on the left blending into home on
+ * the right, fading into the card further down: like a blurred photo of the two teams.
+ */
+private fun Modifier.teamBackdrop(colors: Pair<Color, Color>?, cardColor: Color): Modifier =
+    if (colors == null) this else drawBehind {
+        val h = minOf(size.height, 300.dp.toPx())
+        val (away, home) = colors
+        drawRect(
+            Brush.horizontalGradient(
+                0f to away.copy(alpha = 0.42f),
+                0.3f to away.copy(alpha = 0.24f),
+                0.5f to lerp(away, home, 0.5f).copy(alpha = 0.08f),
+                0.7f to home.copy(alpha = 0.24f),
+                1f to home.copy(alpha = 0.42f),
+            ),
+            size = Size(size.width, h),
+        )
+        // Fade out downward into the card.
+        drawRect(
+            Brush.verticalGradient(0f to Color.Transparent, 0.45f to cardColor.copy(alpha = 0.25f), 1f to cardColor, endY = h),
+            size = Size(size.width, h),
+        )
+    }
 
 /** The detail sections, shown for whatever data the game has (pregame games have few). */
 internal fun LazyListScope.gameDetailItems(
@@ -473,6 +505,9 @@ internal fun LazyListScope.gameDetailItems(
     periods: Periods = Periods.FOOTBALL,
 ) {
     item(contentType = "header") { ScoreHeader(detail.game, favoriteIds, onToggleFavorite) }
+    detail.game.field?.let { field ->
+        item(contentType = "gamecast") { Section("Gamecast") { FootballFieldCast(detail.game, field) } }
+    }
     if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
         item(contentType = "section") { Section("Line score") { LineScore(detail.game, periods) } }
     }
@@ -501,11 +536,9 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: (TeamScore) -> Unit) {
-    val colors = remember(game.away, game.home) { TeamColors.matchup(game.away, game.home) }
-    // Top padding leaves room for the logo glows, which fade out before the top edge.
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HeaderTeam(game.away, game.away.id in favoriteIds, { onToggleFavorite(game.away) }, Modifier.weight(1f), colors?.first)
+            HeaderTeam(game.away, game.away.id in favoriteIds, { onToggleFavorite(game.away) }, Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 8.dp)) {
                 if (game.state == GameState.PRE) {
                     Text("vs", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -517,7 +550,7 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
                     }
                 }
             }
-            HeaderTeam(game.home, game.home.id in favoriteIds, { onToggleFavorite(game.home) }, Modifier.weight(1f), colors?.second)
+            HeaderTeam(game.home, game.home.id in favoriteIds, { onToggleFavorite(game.home) }, Modifier.weight(1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (game.state == GameState.LIVE) {
@@ -546,29 +579,8 @@ private fun HeaderTeam(
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
-    glow: Color? = null,
 ) {
-    Column(
-        modifier.drawBehind {
-            // A soft blur of the team's colour behind its logo.
-            if (glow != null) {
-                val center = Offset(size.width / 2, 22.dp.toPx())
-                val radius = 64.dp.toPx()
-                drawCircle(
-                    Brush.radialGradient(
-                        0f to glow.copy(alpha = 0.6f),
-                        0.35f to glow.copy(alpha = 0.3f),
-                        0.7f to Color.Transparent,
-                        center = center,
-                        radius = radius,
-                    ),
-                    radius = radius,
-                    center = center,
-                )
-            }
-        },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             TeamLogo(team.logoUrl, 44.dp)
             if (team.hasPossession) {

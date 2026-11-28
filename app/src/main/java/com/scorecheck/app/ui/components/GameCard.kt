@@ -62,6 +62,7 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
         CardRow(game, favoriteIds)
+        game.field?.let { MiniFieldCast(game, it, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) }
     }
 }
 

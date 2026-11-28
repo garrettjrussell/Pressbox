@@ -402,6 +402,28 @@ class ScreenshotTest {
     }
 
     /** The pop-up as it appears over the list: dimmed scores behind, details card on top. */
+    /** A live football game: team-colour backdrop, then the field gamecast under the score. */
+    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    @Test fun gameDetailLive() {
+        val live = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.field != null }
+        val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!.let { it.copy(game = it.game.copy(state = com.scorecheck.app.data.GameState.LIVE, statusDetail = live.statusDetail)) }
+        compose.setContent {
+            ScorecastTheme() {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GameCard(live, emptySet(), onClick = {})
+                        GameDetailCard(
+                            state = DetailUiState(game = live, detail = detail, loading = false),
+                            onDismiss = {}, onRefresh = {},
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 720.dp),
+                        )
+                    }
+                }
+            }
+        }
+        save("game_detail_live")
+    }
+
     @Test fun gameDetailPopup() {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!

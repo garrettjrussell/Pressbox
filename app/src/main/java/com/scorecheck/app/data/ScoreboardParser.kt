@@ -127,11 +127,31 @@ object ScoreboardParser {
             home = home,
             broadcast = broadcast,
             venue = venueOverride ?: comp["venue"].obj?.get("fullName").str,
+            field = if (state == GameState.LIVE) parseField(situation) else null,
             situation = if (state == GameState.LIVE) {
                 situation?.get("downDistanceText").str
                     // Baseball: "1 out" / "2 outs".
                     ?: situation?.get("outs").int?.let { if (it == 1) "1 out" else "$it outs" }
             } else null,
+        )
+    }
+
+    /** Football only: other sports' situations have no yard line. */
+    private fun parseField(s: JsonObject?): FieldState? {
+        s ?: return null
+        val yard = s["yardLine"].int?.takeIf { it in 0..100 } ?: return null
+        val drive = s["lastPlay"].obj?.get("drive").obj
+        return FieldState(
+            yardLine = yard,
+            possessionId = s["possession"].str,
+            down = s["down"].int?.takeIf { it in 1..4 },
+            distance = s["distance"].int?.takeIf { it > 0 },
+            possessionText = s["possessionText"].str,
+            downText = s["shortDownDistanceText"].str,
+            isRedZone = s["isRedZone"].bool == true,
+            driveStart = drive?.get("start").obj?.get("yardLine").int?.takeIf { it in 0..100 },
+            driveSummary = drive?.get("description").str,
+            lastPlay = s["lastPlay"].obj?.get("text").str,
         )
     }
 

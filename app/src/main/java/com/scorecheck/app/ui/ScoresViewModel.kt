@@ -63,7 +63,10 @@ data class DetailUiState(
     val loading: Boolean = true,
     val error: String? = null,
 ) {
-    val currentGame: Game get() = detail?.game ?: game
+    /** The summary's game, with the scoreboard's live field position (the summary has none). */
+    val currentGame: Game get() = detail?.game?.let { d ->
+        if (d.state == GameState.LIVE) d.copy(field = game.field, situation = d.situation ?: game.situation) else d
+    } ?: game
 }
 
 /** Scores for one league; one instance per sport tab. */
@@ -217,7 +220,10 @@ class ScoresViewModel(
                             loading = false,
                             refreshing = false,
                             error = null,
-                            games = board.games.sortedWith(compareBy<Game> { g -> g.startTime }.thenBy { g -> g.home.name }),
+                            games = board.games.sortedWith(compareBy<Game> { g -> g.startTime }.thenBy { g -> g.home.name }).also { games ->
+                                // An open pop-up follows the live game (field position comes from here).
+                                _detail.update { d -> d?.copy(game = games.firstOrNull { it.id == d.game.id } ?: d.game) }
+                            },
                             lastUpdated = Instant.now(),
                             weeks = weeks,
                             season = cur.season ?: board.season,

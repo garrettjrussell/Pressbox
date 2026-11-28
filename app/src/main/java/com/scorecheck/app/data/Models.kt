@@ -190,10 +190,43 @@ data class Game(
     val venue: String?,
     /** Down & distance during live play, e.g. "2nd & 7 at OSU 35". */
     val situation: String?,
+    /** Live football: where the ball is, for the field gamecast. */
+    val field: FieldState? = null,
 ) {
     val isRankedMatchup: Boolean get() = away.rank != null || home.rank != null
 
     fun involvesAny(teamIds: Set<String>): Boolean = away.id in teamIds || home.id in teamIds
+}
+
+/**
+ * Live football field position from ESPN's scoreboard "situation". Yard lines are measured from
+ * the HOME team's goal line (0–100); the away team's end zone is drawn on the left.
+ */
+data class FieldState(
+    val yardLine: Int,
+    /** Team id with the ball; null between plays (kickoffs, timeouts). */
+    val possessionId: String?,
+    val down: Int?,
+    val distance: Int?,
+    /** "MICH 19". */
+    val possessionText: String?,
+    /** "2nd & 15", "1st & Goal". */
+    val downText: String? = null,
+    val isRedZone: Boolean,
+    val driveStart: Int?,
+    /** "3 plays, 41 yards, 1:12". */
+    val driveSummary: String?,
+    val lastPlay: String?,
+) {
+    /** Ball position in yards from the LEFT (away) goal line. */
+    val ballFromLeft: Int get() = 100 - yardLine
+    val driveStartFromLeft: Int? get() = driveStart?.let { 100 - it }
+
+    /** First-down line from the left, or null with no team on offense. [homeHasBall] picks the direction. */
+    fun firstDownFromLeft(homeHasBall: Boolean): Int? {
+        val d = distance?.takeIf { it > 0 && possessionId != null } ?: return null
+        return (if (homeHasBall) ballFromLeft - d else ballFromLeft + d).coerceIn(0, 100)
+    }
 }
 
 /** One selectable week (or bowl/playoff round) in the season calendar. */
