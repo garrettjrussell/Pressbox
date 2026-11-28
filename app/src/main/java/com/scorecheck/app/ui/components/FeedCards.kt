@@ -126,7 +126,6 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit) {
 
 @Composable
 private fun GridTeamLine(team: TeamScore, game: Game) {
-    val dimmed = team.isDimmed(game)
     // Minimum height so tiles for upcoming games (no scores yet) line up; grows with larger font sizes.
     Row(Modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         TeamLogo(team.logoUrl, 14.dp)
@@ -143,7 +142,7 @@ private fun GridTeamLine(team: TeamScore, game: Game) {
             Text(
                 team.abbreviation.ifBlank { team.shortName },
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (dimmed) FontWeight.Normal else FontWeight.SemiBold,
+                fontWeight = if (game.state == GameState.FINAL) FontWeight.Normal else FontWeight.SemiBold,
                 color = teamColor(team, game),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -155,7 +154,7 @@ private fun GridTeamLine(team: TeamScore, game: Game) {
             Text(
                 it,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (dimmed) FontWeight.Normal else FontWeight.Bold,
+                fontWeight = if (game.state == GameState.FINAL) FontWeight.Normal else FontWeight.Bold,
                 color = teamColor(team, game),
             )
         }

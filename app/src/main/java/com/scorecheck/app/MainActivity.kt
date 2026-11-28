@@ -147,7 +147,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
                     trailing = {
                         // Football: grid/list toggle. Disc golf keeps its season picker on its own page.
                         if (isDiscGolf) Spacer(Modifier.size(48.dp))
-                        else ViewPicker(settings.feedView, store::setFeedView)
+                        else ViewPicker(settings.feedViewFor(league)) { store.setFeedView(league, it) }
                     },
                 )
             }
@@ -168,7 +168,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
         when {
             tab == NavTab.SETTINGS -> SettingsScreen(settings, store, padding)
             isDiscGolf -> DiscGolfLiveScreen(discGolf, padding, settings.liveRefresh, settings.favoriteEvents, discGolf::openEvent)
-            else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedView, onGameClick)
+            else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), onGameClick)
         }
     }
 

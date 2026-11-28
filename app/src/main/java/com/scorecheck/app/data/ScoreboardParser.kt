@@ -152,6 +152,7 @@ object ScoreboardParser {
             abbreviation = team["abbreviation"].str ?: "",
             logoUrl = logo,
             color = team["color"].str,
+            alternateColor = team["alternateColor"].str,
             score = if (state == GameState.PRE) null else c["score"].str,
             rank = rank,
             record = record,

@@ -172,6 +172,8 @@ data class TeamScore(
     val hasPossession: Boolean,
     /** Points per period, e.g. ["7", "3", "0", "14"]. */
     val lineScores: List<String> = emptyList(),
+    /** ESPN's second team colour (hex, no #). */
+    val alternateColor: String? = null,
 ) {
     fun toFavorite(league: League) = FavoriteTeam(id, shortName, logoUrl, league)
 }

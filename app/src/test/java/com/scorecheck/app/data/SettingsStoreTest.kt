@@ -111,4 +111,15 @@ class SettingsStoreTest {
         )
         assertEquals(Sport.entries, SettingsStore.decodeTabOrder(null))
     }
+
+    @Test fun gridOrStandardPerSport() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = SettingsStore(context)
+        store.setFeedView(League.NBA, FeedView.GRID)
+        assertEquals(FeedView.GRID, store.settings.value.feedViewFor(League.NBA))
+        assertEquals(FeedView.STANDARD, store.settings.value.feedViewFor(League.NFL))
+        val reopened = SettingsStore(context).settings.value
+        assertEquals(FeedView.GRID, reopened.feedViewFor(League.NBA))
+        assertEquals(FeedView.STANDARD, reopened.feedViewFor(League.COLLEGE_FOOTBALL))
+    }
 }

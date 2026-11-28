@@ -63,7 +63,11 @@ data class Settings(
     val favoriteEvents: List<FavoriteEvent> = emptyList(),
     /** Order of the sport tabs across the top; always holds every sport exactly once. */
     val tabOrder: List<Sport> = Sport.entries,
+    /** Grid or standard, chosen per sport; sports not set yet use [feedView]. */
+    val feedViews: Map<League, FeedView> = emptyMap(),
 ) {
+    fun feedViewFor(league: League): FeedView = feedViews[league] ?: feedView
+
     val favoriteEventIds: Set<String> get() = favoriteEvents.mapTo(HashSet()) { it.id }
 
     fun favoriteIds(league: League): Set<String> =
@@ -84,6 +88,11 @@ class SettingsStore internal constructor(context: Context) {
             feedView = prefs.enum(KEY_FEED_VIEW, FeedView.DEFAULT),
             favoriteEvents = decodeEvents(prefs.getString(KEY_FAVORITE_EVENTS, null)),
             tabOrder = decodeTabOrder(prefs.getString(KEY_TAB_ORDER, null)),
+            feedViews = League.entries.mapNotNull { l ->
+                prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
+                    ?.let { n -> FeedView.entries.firstOrNull { it.name == n } }
+                    ?.let { l to it }
+            }.toMap(),
         )
     )
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -93,6 +102,10 @@ class SettingsStore internal constructor(context: Context) {
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
 
     fun setFeedView(v: FeedView) = save(KEY_FEED_VIEW, v) { it.copy(feedView = v) }
+
+    /** Grid or standard for one sport only. */
+    fun setFeedView(league: League, v: FeedView) =
+        save(KEY_FEED_VIEW + "_" + league.name, v) { it.copy(feedViews = it.feedViews + (league to v)) }
 
     fun toggleFavorite(team: FavoriteTeam) {
         val current = _settings.value.favorites

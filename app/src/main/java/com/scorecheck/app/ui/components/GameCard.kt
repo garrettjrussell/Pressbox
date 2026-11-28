@@ -108,7 +108,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
     // In a final, dim the losing side so the winner stands out.
     val dimmed = game.state == GameState.FINAL && !team.isWinner
     val won = game.state == GameState.FINAL && team.isWinner
-    // Finished games: the winner (name and score) in bold bright yellow, the loser dimmed.
+    // Finished games: the winner (name and score) in bright yellow at normal weight, the loser dimmed.
     val color = when {
         won -> WinnerYellow
         dimmed -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -129,7 +129,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
             Text(
                 team.shortName,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (won) FontWeight.Bold else if (dimmed) FontWeight.Normal else FontWeight.SemiBold,
+                fontWeight = if (won || dimmed) FontWeight.Normal else FontWeight.SemiBold,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -166,7 +166,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
             Text(
                 it,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (dimmed) FontWeight.Normal else FontWeight.Bold,
+                fontWeight = if (won || dimmed) FontWeight.Normal else FontWeight.Bold,
                 color = color,
             )
         }

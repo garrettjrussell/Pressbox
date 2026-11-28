@@ -22,7 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.scorecheck.app.ui.components.TeamColors
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -499,9 +501,11 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: (TeamScore) -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val colors = remember(game.away, game.home) { TeamColors.matchup(game.away, game.home) }
+    // Top padding leaves room for the logo glows, which fade out before the top edge.
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HeaderTeam(game.away, game.away.id in favoriteIds, { onToggleFavorite(game.away) }, Modifier.weight(1f))
+            HeaderTeam(game.away, game.away.id in favoriteIds, { onToggleFavorite(game.away) }, Modifier.weight(1f), colors?.first)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 8.dp)) {
                 if (game.state == GameState.PRE) {
                     Text("vs", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -513,7 +517,7 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
                     }
                 }
             }
-            HeaderTeam(game.home, game.home.id in favoriteIds, { onToggleFavorite(game.home) }, Modifier.weight(1f))
+            HeaderTeam(game.home, game.home.id in favoriteIds, { onToggleFavorite(game.home) }, Modifier.weight(1f), colors?.second)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (game.state == GameState.LIVE) {
@@ -537,8 +541,34 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
 }
 
 @Composable
-private fun HeaderTeam(team: TeamScore, isFavorite: Boolean, onToggleFavorite: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun HeaderTeam(
+    team: TeamScore,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+    glow: Color? = null,
+) {
+    Column(
+        modifier.drawBehind {
+            // A soft blur of the team's colour behind its logo.
+            if (glow != null) {
+                val center = Offset(size.width / 2, 22.dp.toPx())
+                val radius = 64.dp.toPx()
+                drawCircle(
+                    Brush.radialGradient(
+                        0f to glow.copy(alpha = 0.6f),
+                        0.35f to glow.copy(alpha = 0.3f),
+                        0.7f to Color.Transparent,
+                        center = center,
+                        radius = radius,
+                    ),
+                    radius = radius,
+                    center = center,
+                )
+            }
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box {
             TeamLogo(team.logoUrl, 44.dp)
             if (team.hasPossession) {
@@ -554,6 +584,7 @@ private fun HeaderTeam(team: TeamScore, isFavorite: Boolean, onToggleFavorite: (
         Text(
             listOfNotNull(team.rank?.toString(), team.shortName).joinToString(" "),
             style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -608,9 +639,46 @@ private fun LineScore(game: Game, rules: Periods) {
     }
 }
 
+/** One scoring play: logo, type and time, the description, then the score after it. */
+@Composable
+private fun ScoringPlayCell(play: ScoringPlay, logo: String?, alignEnd: Boolean, modifier: Modifier) {
+    val align = if (alignEnd) Alignment.End else Alignment.Start
+    val textAlign = if (alignEnd) TextAlign.End else TextAlign.Start
+    Column(modifier, horizontalAlignment = align) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!alignEnd) { TeamLogo(logo, 20.dp); Spacer(Modifier.width(6.dp)) }
+            Text(
+                listOfNotNull(play.type, play.clock).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = textAlign,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (alignEnd) { Spacer(Modifier.width(6.dp)); TeamLogo(logo, 20.dp) }
+        }
+        Text(play.text, style = MaterialTheme.typography.bodySmall, textAlign = textAlign)
+        if (play.awayScore != null && play.homeScore != null) {
+            Text(
+                "${play.awayScore}–${play.homeScore}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
 @Composable
 private fun ScoringSummary(plays: List<ScoringPlay>, game: Game, rules: Periods) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Column headings: whose plays are on which side.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TeamLogo(game.away.logoUrl, 18.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(game.away.abbreviation.ifBlank { game.away.shortName }, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Text(game.home.abbreviation.ifBlank { game.home.shortName }, style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.width(6.dp))
+            TeamLogo(game.home.logoUrl, 18.dp)
+        }
         plays.groupBy { it.period }.forEach { (period, inPeriod) ->
             Text(
                 if (period == null) "Scoring" else rules.label(period),
@@ -618,24 +686,20 @@ private fun ScoringSummary(plays: List<ScoringPlay>, game: Game, rules: Periods)
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             inPeriod.forEach { play ->
-                val logo = play.teamLogo ?: listOf(game.away, game.home).firstOrNull { it.id == play.teamId }?.logoUrl
-                Row(verticalAlignment = Alignment.Top) {
-                    TeamLogo(logo, 24.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            listOfNotNull(play.type, play.clock).joinToString(" · "),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(play.text, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    if (play.awayScore != null && play.homeScore != null) {
-                        Text(
-                            "${play.awayScore}–${play.homeScore}",
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
+                // Each team's plays sit on its own side of the card: away left, home right.
+                val side = when (play.teamId) {
+                    game.away.id -> game.away
+                    game.home.id -> game.home
+                    else -> null
+                }
+                val logo = play.teamLogo ?: side?.logoUrl
+                if (side == null) {
+                    ScoringPlayCell(play, logo, alignEnd = false, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (side.isHome) Spacer(Modifier.weight(1f))
+                        ScoringPlayCell(play, logo, alignEnd = side.isHome, modifier = Modifier.weight(1f))
+                        if (!side.isHome) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -683,6 +747,9 @@ private fun LeaderCell(leader: Leader?, team: TeamScore, modifier: Modifier) {
 
 @Composable
 private fun TeamStats(stats: List<StatLine>, game: Game) {
+    val colors = remember(game.away, game.home) { TeamColors.matchup(game.away, game.home) }
+    val awayColor = colors?.first ?: MaterialTheme.colorScheme.primary
+    val homeColor = colors?.second ?: MaterialTheme.colorScheme.tertiary
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TeamLogo(game.away.logoUrl, 24.dp, contentDescription = game.away.shortName)
@@ -706,22 +773,22 @@ private fun TeamStats(stats: List<StatLine>, game: Game) {
                 }
                 if (a != null && h != null && a + h > 0) {
                     Spacer(Modifier.height(4.dp))
-                    StatBar(a / (a + h))
+                    StatBar(a / (a + h), awayColor, homeColor)
                 }
             }
         }
     }
 }
 
-/** Two-tone bar: away share from the left in primary, home share in tertiary. */
+/** Two-tone bar: away share from the left, home share from the right, each in its team's colour. */
 @Composable
-private fun StatBar(awayShare: Float) {
+private fun StatBar(awayShare: Float, awayColor: Color, homeColor: Color) {
     Row(Modifier.fillMaxWidth().height(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (awayShare > 0f) {
-            Box(Modifier.weight(awayShare).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+            Box(Modifier.weight(awayShare).height(4.dp).clip(CircleShape).background(awayColor))
         }
         if (awayShare < 1f) {
-            Box(Modifier.weight(1f - awayShare).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
+            Box(Modifier.weight(1f - awayShare).height(4.dp).clip(CircleShape).background(homeColor))
         }
     }
 }
