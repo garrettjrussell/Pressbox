@@ -2,8 +2,8 @@
 
 A simple Android sports score app for college football (FBS), the NFL and PDGA disc golf, each in its own tab at the top.
 
-- **Live** tab: games in progress (auto-refreshes every 30s while visible), plus "Up next" and this week's finals.
-- **Scores** tab: pick any week of the season (including bowls/playoffs) to see results.
+- **Scores** tab (one per sport): week and season dropdowns (this season and the four before, from ESPN's
+  history); live games first, then upcoming and final games by day. Only the week in progress auto-refreshes.
 - **Filters** on both tabs: pick a conference (or all of FBS) and/or Top 25 only. Remembered between launches.
 - **Game details**: tap any game for a pop-up card (background blurs on Android 12+; fling it away in any direction or tap X to close) with the score header, line score, scoring summary, game leaders,
   team stats and game info (stadium, attendance, TV, betting line). Live games refresh every 30s.

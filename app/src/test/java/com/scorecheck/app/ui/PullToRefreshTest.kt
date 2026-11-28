@@ -25,7 +25,7 @@ class PullToRefreshTest {
     /** Each scoreboard call waits until the test completes it. */
     private class ControlledRepo : ScoresRepository() {
         val pending = ArrayDeque<CompletableDeferred<Scoreboard>>()
-        override suspend fun scoreboard(week: Week?, conference: Conference): Scoreboard =
+        override suspend fun scoreboard(week: Week?, conference: Conference, season: Int?): Scoreboard =
             CompletableDeferred<Scoreboard>().also { pending.addLast(it) }.await()
         fun finishAll() {
             while (pending.isNotEmpty()) pending.removeFirst().complete(Scoreboard(2026, null, emptyList(), emptyList()))
@@ -37,32 +37,23 @@ class PullToRefreshTest {
     private val vm = ScoresViewModel(ApplicationProvider.getApplicationContext<Application>(), repo)
 
 
-    @Test fun livePullShowsThenHidesSpinner() {
+    @Test fun pullShowsThenHidesSpinner() {
         idle()
-        repo.finishAll()
-        vm.refreshLive(); idle(); repo.finishAll() // first automatic load
-        assertFalse(vm.live.value.refreshing)
+        repo.finishAll()                         // first load
+        assertFalse(vm.scores.value.refreshing)
 
-        vm.refreshLive(manual = true); idle()
-        assertTrue("spinner on while the pull's refresh runs", vm.live.value.refreshing)
+        vm.refresh(manual = true); idle()
+        assertTrue("spinner on while the pull's refresh runs", vm.scores.value.refreshing)
         repo.finishAll()
-        assertFalse("spinner off when it finishes", vm.live.value.refreshing)
+        assertFalse("spinner off when it finishes", vm.scores.value.refreshing)
     }
 
-    @Test fun livePullDuringAutoRefreshStillHidesSpinner() {
+    @Test fun pullDuringAutoRefreshStillHidesSpinner() {
         idle(); repo.finishAll()
-        vm.refreshLive(); idle()              // automatic refresh in flight
-        vm.refreshLive(manual = true); idle() // user pulls meanwhile
-        assertTrue(vm.live.value.refreshing)
+        vm.autoRefresh(); idle()                 // automatic refresh in flight
+        vm.refresh(manual = true); idle()        // user pulls meanwhile
+        assertTrue(vm.scores.value.refreshing)
         repo.finishAll()
-        assertFalse(vm.live.value.refreshing)
-    }
-
-    @Test fun scoresTabPullShowsThenHidesSpinner() {
-        idle(); repo.finishAll()
-        vm.pullToRefreshResults(); idle()
-        assertTrue(vm.results.value.refreshing)
-        repo.finishAll()
-        assertFalse(vm.results.value.refreshing)
+        assertFalse(vm.scores.value.refreshing)
     }
 }

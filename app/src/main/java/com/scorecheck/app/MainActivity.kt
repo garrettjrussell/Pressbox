@@ -7,11 +7,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Scoreboard
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Scoreboard
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,8 +29,6 @@ import com.scorecheck.app.data.DiscGolfRepository
 import com.scorecheck.app.ui.DiscGolfViewModel
 import com.scorecheck.app.ui.screens.DiscGolfEventDialog
 import com.scorecheck.app.ui.screens.DiscGolfLiveScreen
-import com.scorecheck.app.ui.screens.DiscGolfSearchScreen
-import com.scorecheck.app.ui.screens.YearPicker
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -70,8 +66,7 @@ import com.scorecheck.app.ui.components.CompactNavItem
 import com.scorecheck.app.ui.components.CompactNavigationBar
 import com.scorecheck.app.ui.requestHighestRefreshRate
 import com.scorecheck.app.ui.screens.GameDetailDialog
-import com.scorecheck.app.ui.screens.LiveScreen
-import com.scorecheck.app.ui.screens.ResultsScreen
+import com.scorecheck.app.ui.screens.ScoresScreen
 import com.scorecheck.app.ui.screens.SettingsScreen
 import com.scorecheck.app.ui.theme.AppBackdrop
 import com.scorecheck.app.ui.theme.SportscastTheme
@@ -103,15 +98,14 @@ class MainActivity : ComponentActivity() {
 private val MAX_BLUR = 20.dp
 
 private enum class NavTab(val label: String, val selectedIcon: ImageVector, val icon: ImageVector) {
-    LIVE("Live", Icons.Filled.LiveTv, Icons.Outlined.LiveTv),
-    SCORES("Scores", Icons.Filled.History, Icons.Outlined.History),
+    SCORES("Scores", Icons.Filled.Scoreboard, Icons.Outlined.Scoreboard),
     SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeScreen(settings: Settings, store: SettingsStore) {
-    var tab by rememberSaveable { mutableStateOf(NavTab.LIVE) }
+    var tab by rememberSaveable { mutableStateOf(NavTab.SCORES) }
     var sport by rememberSaveable { mutableStateOf(Sport.COLLEGE_FOOTBALL) }
     // Football: one ViewModel per league, so each keeps its own scores, week and filters.
     val league = sport.league ?: League.COLLEGE_FOOTBALL
@@ -144,13 +138,12 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 )
             } else {
-                val dgYear by discGolf.year.collectAsStateWithLifecycle()
                 SportTabs(
                     selected = sport,
                     onSelect = { sport = it },
                     trailing = {
-                        // Football: grid/list toggle. Disc golf: season picker.
-                        if (isDiscGolf) YearPicker(dgYear, discGolf.years, discGolf::setYear)
+                        // Football: grid/list toggle. Disc golf keeps its season picker on its own page.
+                        if (isDiscGolf) Spacer(Modifier.size(48.dp))
                         else ViewPicker(settings.feedView, store::setFeedView)
                     },
                 )
@@ -163,7 +156,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
                         selected = tab == t,
                         onClick = { tab = t },
                         icon = if (tab == t) t.selectedIcon else t.icon,
-                        label = if (isDiscGolf && t == NavTab.SCORES) "Events" else t.label,
+                        label = t.label,
                     )
                 }
             }
@@ -171,11 +164,8 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
     ) { padding ->
         when {
             tab == NavTab.SETTINGS -> SettingsScreen(settings, store, padding)
-            isDiscGolf && tab == NavTab.LIVE ->
-                DiscGolfLiveScreen(discGolf, padding, settings.liveRefresh, settings.favoriteEvents, discGolf::openEvent)
-            isDiscGolf -> DiscGolfSearchScreen(discGolf, padding, settings.favoriteEvents, discGolf::openEvent)
-            tab == NavTab.LIVE -> LiveScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedView, onGameClick)
-            else -> ResultsScreen(viewModel, padding, favoriteIds, settings.feedView, onGameClick)
+            isDiscGolf -> DiscGolfLiveScreen(discGolf, padding, settings.liveRefresh, settings.favoriteEvents, discGolf::openEvent)
+            else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedView, onGameClick)
         }
     }
 

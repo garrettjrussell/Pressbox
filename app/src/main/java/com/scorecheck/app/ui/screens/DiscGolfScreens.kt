@@ -135,6 +135,8 @@ fun DiscGolfLiveScreen(
     onOpen: (DgEventSummary) -> Unit,
 ) {
     val state by viewModel.home.collectAsStateWithLifecycle()
+    val search by viewModel.search.collectAsStateWithLifecycle()
+    val searching = search.query.trim().length >= 3
     val year by viewModel.year.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val intervalMs = refresh.millis
@@ -160,20 +162,51 @@ fun DiscGolfLiveScreen(
         favorites.map { f -> season.firstOrNull { it.id == f.id } ?: f.toSummary() }
     }
 
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+    // Search any PDGA event (last 12 months); the season list returns when the box is cleared.
+    OutlinedTextField(
+        value = search.query,
+        onValueChange = viewModel::setQuery,
+        placeholder = { Text("Search all events, places or players") },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (search.query.isNotEmpty()) {
+            { IconButton(onClick = { viewModel.setQuery("") }) { Icon(Icons.Filled.Close, contentDescription = "Clear search") } }
+        } else null,
+        singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+    Box(Modifier.fillMaxWidth().height(4.dp)) {
+        if (search.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
     PullToRefreshBox(
-        isRefreshing = state.refreshing || (state.loading && state.lastUpdated == null),
+        isRefreshing = state.refreshing || (!searching && state.loading && state.lastUpdated == null),
         onRefresh = { viewModel.refreshHome(manual = true) },
-        modifier = Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding()),
+        modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            state.lastUpdated?.let { updated ->
-                item {
+            if (searching) {
+                when {
+                    search.error != null -> item { EmptyState(icon = Icons.Outlined.CloudOff, title = "Search failed", message = search.error) }
+                    !search.loading && search.results.isEmpty() -> item { EmptyState(icon = Icons.Outlined.EventBusy, title = "No tournaments found") }
+                    else -> eventSection("Results · ${search.results.size}", search.results, favoriteIds, today, onOpen)
+                }
+                return@LazyColumn
+            }
+            item(key = "season-row") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    YearPicker(year, viewModel.years, viewModel::setYear)
+                    Spacer(Modifier.width(10.dp))
                     Text(
-                        "$year DGPT & Majors  ·  Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}  ·  Scores from PDGA Live",
+                        listOfNotNull(
+                            "DGPT & Majors",
+                            state.lastUpdated?.let { "Updated ${it.atZone(ZoneId.systemDefault()).format(updatedFormat)}" },
+                            "PDGA Live",
+                        ).joinToString("  ·  "),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -207,6 +240,8 @@ fun DiscGolfLiveScreen(
         }
     }
 }
+}
+
 
 private fun LazyListScope.eventSection(
     title: String,
@@ -223,75 +258,6 @@ private fun LazyListScope.eventSection(
             e, starred = e.id in favoriteIds, live = e.isLive(today), onClick = { onOpen(e) }, today = today,
             winners = winners[e.id].orEmpty(), gradient = rememberLogoGradient(e.logoUrl),
         )
-    }
-}
-
-// ---------------------------------------------------------------- Scores tab: search + starred
-
-@Composable
-fun DiscGolfSearchScreen(
-    viewModel: DiscGolfViewModel,
-    contentPadding: PaddingValues,
-    favorites: List<FavoriteEvent>,
-    onOpen: (DgEventSummary) -> Unit,
-) {
-    val state by viewModel.search.collectAsStateWithLifecycle()
-    val today = LocalDate.now()
-    val favoriteIds = remember(favorites) { favorites.mapTo(HashSet()) { it.id } }
-
-    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = viewModel::setQuery,
-            placeholder = { Text("Search events, places or players") },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            trailingIcon = if (state.query.isNotEmpty()) {
-                { IconButton(onClick = { viewModel.setQuery("") }) { Icon(Icons.Filled.Close, contentDescription = "Clear search") } }
-            } else null,
-            singleLine = true,
-            shape = RoundedCornerShape(28.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        )
-        Box(Modifier.fillMaxWidth().height(4.dp)) {
-            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            val searching = state.query.trim().length >= 3
-            when {
-                !searching -> {
-                    if (favorites.isEmpty()) {
-                        item {
-                            EmptyState(
-                                icon = Icons.Filled.Search,
-                                title = "Find any tournament",
-                                message = "Search by event name, city or player. Star events to keep them here and on the Live tab.",
-                            )
-                        }
-                    } else {
-                        eventSection("Starred", favorites.map { it.toSummary() }, favoriteIds, today, onOpen)
-                    }
-                }
-                state.error != null -> item {
-                    EmptyState(icon = Icons.Outlined.CloudOff, title = "Search failed", message = state.error)
-                }
-                !state.loading && state.results.isEmpty() -> item {
-                    EmptyState(icon = Icons.Outlined.EventBusy, title = "No tournaments found")
-                }
-                else -> eventSection("Results · ${state.results.size}", state.results, favoriteIds, today, onOpen)
-            }
-            item {
-                Text(
-                    "Scores from PDGA Live",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        }
     }
 }
 
@@ -332,12 +298,12 @@ fun EventRow(
         ) {
             event.logoUrl?.let { url ->
                 Box(
-                    Modifier.size(width = 64.dp, height = 48.dp).clip(RoundedCornerShape(8.dp)),
+                    Modifier.size(width = 44.dp, height = 34.dp).clip(RoundedCornerShape(6.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -403,10 +369,12 @@ private val Gold = Color(0xFFFFC94D)
 fun YearPicker(year: Int, years: List<Int>, onYear: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }) {
-            Text("$year", style = MaterialTheme.typography.titleSmall)
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose season")
-        }
+        FilterChip(
+            selected = true,
+            onClick = { open = true },
+            label = { Text("$year") },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose season") },
+        )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             years.forEach { y ->
                 DropdownMenuItem(
@@ -447,7 +415,7 @@ private fun WinnersLine(winners: List<DgWinner>) {
  */
 @Composable
 private fun TourBadge(res: Int, description: String) {
-    Box(Modifier.size(width = 72.dp, height = 28.dp), contentAlignment = Alignment.CenterEnd) {
+    Box(Modifier.size(width = 58.dp, height = 22.dp), contentAlignment = Alignment.CenterEnd) {
         Image(
             painter = painterResource(res),
             contentDescription = description,
@@ -540,7 +508,7 @@ internal fun DiscGolfEventCard(
             state.summary.logoUrl?.let { url ->
                 AsyncImage(
                     model = url, contentDescription = null, contentScale = ContentScale.Fit,
-                    modifier = Modifier.padding(top = 6.dp, end = 12.dp).size(width = 72.dp, height = 56.dp),
+                    modifier = Modifier.padding(top = 6.dp, end = 10.dp).size(width = 52.dp, height = 40.dp),
                 )
             }
             Column(Modifier.weight(1f).padding(top = 6.dp)) {

@@ -120,9 +120,9 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        "By default, the Live tab refreshes every ${RefreshInterval.DEFAULT.label}, and an open game " +
+                        "By default, the week in progress refreshes every ${RefreshInterval.DEFAULT.label}, and an open game " +
                             "card refreshes every ${RefreshInterval.DEFAULT.label} while the game is live. Updates only " +
-                            "happen while the app is open. Past weeks don't change, so they load once; pull down on " +
+                            "happen while the app is open. Past weeks and seasons don't change, so they load once; pull down on " +
                             "any list to refresh it yourself.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -131,7 +131,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
             }
         }
         item {
-            SettingRow("Live tab", settings.liveRefresh.summary()) { picking = RefreshTarget.LIVE }
+            SettingRow("Scores (this week)", settings.liveRefresh.summary()) { picking = RefreshTarget.LIVE }
         }
         item {
             SettingRow("Game details (live games)", settings.detailRefresh.summary()) { picking = RefreshTarget.DETAIL }
@@ -185,7 +185,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
     picking?.let { target ->
         val current = if (target == RefreshTarget.LIVE) settings.liveRefresh else settings.detailRefresh
         RefreshPicker(
-            title = if (target == RefreshTarget.LIVE) "Live tab refresh" else "Game details refresh",
+            title = if (target == RefreshTarget.LIVE) "Scores refresh" else "Game details refresh",
             current = current,
             onPick = {
                 if (target == RefreshTarget.LIVE) store.setLiveRefresh(it) else store.setDetailRefresh(it)

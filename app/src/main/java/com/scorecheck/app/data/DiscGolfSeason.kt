@@ -102,7 +102,7 @@ object DgptScheduleParser {
 
 /** Keep DGPT and pro-Major events, in date order, decorated with DGPT.com's titles and logos. */
 internal fun buildSeason(events: List<DgEventSummary>, dgpt: Map<String, DgptScheduleItem>): List<DgEventSummary> =
-    events.filter { it.isDgpt || it.isProMajor }
+    events.filter { (it.isDgpt || it.isProMajor) && !it.isCollegiate }
         .distinctBy { it.id }
         .sortedBy { it.startDate }
         .map { it.withDgpt(dgpt[it.id]) }

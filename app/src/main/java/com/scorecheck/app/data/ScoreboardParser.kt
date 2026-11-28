@@ -7,6 +7,8 @@ import kotlinx.serialization.json.JsonObject
  * leniently: missing or odd fields degrade to null instead of failing the whole response.
  */
 object ScoreboardParser {
+    /** ESPN's calendar includes an "Off Season" period (type 4) with no games; leave it out. */
+    private const val OFF_SEASON = 4
 
     fun parse(body: String): Scoreboard {
         val root = espnJson.parseToJsonElement(body).obj ?: return Scoreboard(null, null, emptyList(), emptyList())
@@ -18,6 +20,7 @@ object ScoreboardParser {
         val weeks = league?.get("calendar").arr.orEmpty().flatMap { period ->
             val p = period.obj ?: return@flatMap emptyList()
             val type = p["value"].int ?: return@flatMap emptyList()
+            if (type == OFF_SEASON) return@flatMap emptyList()
             p["entries"].arr.orEmpty().mapNotNull { e -> parseWeek(e.obj, type) }
         }
         val current = weeks.firstOrNull { it.seasonType == seasonType && it.number == weekNumber }

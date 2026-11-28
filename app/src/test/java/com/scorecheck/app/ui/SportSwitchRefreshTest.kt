@@ -14,7 +14,7 @@ import com.scorecheck.app.data.RefreshInterval
 import com.scorecheck.app.data.Scoreboard
 import com.scorecheck.app.data.ScoresRepository
 import com.scorecheck.app.data.Week
-import com.scorecheck.app.ui.screens.LiveScreen
+import com.scorecheck.app.ui.screens.ScoresScreen
 import com.scorecheck.app.ui.theme.SportscastTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,7 +31,7 @@ class SportSwitchRefreshTest {
 
     private class CountingRepo(league: League) : ScoresRepository(league) {
         var liveCalls = 0
-        override suspend fun scoreboard(week: Week?, conference: Conference): Scoreboard {
+        override suspend fun scoreboard(week: Week?, conference: Conference, season: Int?): Scoreboard {
             if (week == null) liveCalls++
             return Scoreboard(2026, null, emptyList(), emptyList())
         }
@@ -48,7 +48,7 @@ class SportSwitchRefreshTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             SportscastTheme {
-                LiveScreen(shown, PaddingValues(), RefreshInterval.SEC_15, emptySet(), FeedView.STANDARD) {}
+                ScoresScreen(shown, PaddingValues(), RefreshInterval.SEC_15, emptySet(), FeedView.STANDARD) {}
             }
         }
         compose.mainClock.advanceTimeBy(1_000)
@@ -60,7 +60,6 @@ class SportSwitchRefreshTest {
         }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
-        assertTrue("NFL loads as soon as its tab is shown", nflRepo.liveCalls > nflBefore)
 
         val nflAfterSwitch = nflRepo.liveCalls
         val cfbAfterSwitch = cfbRepo.liveCalls

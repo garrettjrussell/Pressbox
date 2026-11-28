@@ -15,6 +15,7 @@ import com.scorecheck.app.ui.screens.GameDetailCard
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
@@ -27,8 +28,7 @@ import com.scorecheck.app.ui.components.SectionHeader
 import com.scorecheck.app.ui.screens.gameDetailItems
 import com.scorecheck.app.ui.theme.SportscastTheme
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Scoreboard
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -238,6 +238,75 @@ class ScreenshotTest {
         save("discgolf_leaderboard")
     }
 
+    /** The football Scores tab: filters, week and season dropdowns, then games by section. */
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun scoresScreen() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val repo = object : com.scorecheck.app.data.ScoresRepository() {
+            override suspend fun scoreboard(week: com.scorecheck.app.data.Week?, conference: com.scorecheck.app.data.Conference, season: Int?) =
+                ScoreboardParser.parse(fixture("scoreboard.json"))
+        }
+        val vm = ScoresViewModel(app, repo)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        compose.setContent {
+            ScorecheckThemeAlias {
+                Scaffold(
+                    containerColor = Color.Transparent,
+                    topBar = { com.scorecheck.app.SportTabs(selected = com.scorecheck.app.data.Sport.COLLEGE_FOOTBALL, onSelect = {}) },
+                    bottomBar = { SampleNavBar(selected = 0) },
+                ) { padding ->
+                    com.scorecheck.app.ui.screens.ScoresScreen(
+                        vm, padding, com.scorecheck.app.data.RefreshInterval.SEC_30, setOf("194"), FeedView.STANDARD,
+                    ) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        save("scores_screen")
+    }
+
+    /** The Disc Golf page: search box, season chip, then the season's events. */
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun discGolfPage() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val repo = object : com.scorecheck.app.data.DiscGolfRepository() {
+            override suspend fun proSeason(year: Int) = com.scorecheck.app.data.buildSeason(
+                com.scorecheck.app.data.PdgaTourParser.page(fixture("pdga_tour_p0.html")).events,
+                com.scorecheck.app.data.DgptScheduleParser.items(fixture("dgpt_schedule.html")),
+            )
+            override suspend fun winners(eventId: String) = com.scorecheck.app.data.PdgaParser.winners(fixture("pdga_top_players.json"))
+        }
+        val vm = DiscGolfViewModel(app, repo) { java.time.LocalDate.of(2026, 3, 14) }
+        compose.setContent {
+            ScorecheckThemeAlias {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalInspectionMode provides true,
+                    coil3.compose.LocalAsyncImagePreviewHandler provides coil3.compose.AsyncImagePreviewHandler { logo().asImage() },
+                ) {
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        topBar = { com.scorecheck.app.SportTabs(selected = com.scorecheck.app.data.Sport.DISC_GOLF, onSelect = {}) },
+                        bottomBar = { SampleNavBar(selected = 0) },
+                    ) { padding ->
+                        com.scorecheck.app.ui.screens.DiscGolfLiveScreen(
+                            vm, padding, com.scorecheck.app.data.RefreshInterval.SEC_30, emptyList(),
+                        ) {}
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+        save("discgolf_page")
+    }
+
+    @Composable
+    private fun ScorecheckThemeAlias(content: @Composable () -> Unit) =
+        SportscastTheme(mode = ThemeMode.BLACK) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+        }
+
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun sportTabs() {
         compose.setContent {
@@ -245,7 +314,7 @@ class ScreenshotTest {
                 com.scorecheck.app.SportTabs(
                     selected = com.scorecheck.app.data.Sport.DISC_GOLF,
                     onSelect = {},
-                    trailing = { com.scorecheck.app.ui.screens.YearPicker(2026, (2026 downTo 2022).toList()) {} },
+                    trailing = { androidx.compose.foundation.layout.Spacer(Modifier.size(48.dp)) },
                 )
             }
         }
@@ -288,7 +357,7 @@ class ScreenshotTest {
     @Composable
     private fun SampleNavBar(selected: Int) {
         CompactNavigationBar {
-            listOf("Live" to Icons.Filled.LiveTv, "Scores" to Icons.Filled.History, "Settings" to Icons.Filled.Settings)
+            listOf("Scores" to Icons.Filled.Scoreboard, "Settings" to Icons.Filled.Settings)
                 .forEachIndexed { i, (label, icon) -> CompactNavItem(i == selected, {}, icon, label) }
         }
     }

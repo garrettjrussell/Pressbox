@@ -12,6 +12,12 @@ class ScoresRepositoryTest {
         assertEquals("$base/football/college-football/scoreboard?groups=80&limit=500", url)
     }
 
+    @Test fun pastSeasonAddsDates() {
+        val week = Week("Week 5", null, 5, 2, null, null)
+        val url = ScoresRepository(League.COLLEGE_FOOTBALL).scoreboardUrl(week, League.COLLEGE_FOOTBALL.defaultConference, 2023)
+        assertEquals("$base/football/college-football/scoreboard?groups=80&limit=500&dates=2023&week=5&seasontype=2", url)
+    }
+
     @Test fun nflUrlHasNoGroupFilter() {
         val week = Week("Week 13", null, 13, 2, null, null)
         val url = ScoresRepository(League.NFL).scoreboardUrl(week, League.NFL.defaultConference)

@@ -1,0 +1,246 @@
+package com.scorecheck.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.scorecheck.app.data.FeedView
+import com.scorecheck.app.data.Game
+import com.scorecheck.app.data.GameState
+import com.scorecheck.app.data.RefreshInterval
+import com.scorecheck.app.data.Week
+import com.scorecheck.app.ui.ScoresViewModel
+import com.scorecheck.app.ui.components.EmptyState
+import com.scorecheck.app.ui.components.FeedGameCard
+import com.scorecheck.app.ui.components.FilterBar
+import com.scorecheck.app.ui.components.NoFavoritesYet
+import com.scorecheck.app.ui.components.SectionHeader
+import com.scorecheck.app.ui.components.columns
+import com.scorecheck.app.ui.components.fullWidthItem
+import kotlinx.coroutines.delay
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val updatedFormat = DateTimeFormatter.ofPattern("h:mm a")
+private val dayFormat = DateTimeFormatter.ofPattern("EEEE, MMM d")
+
+/**
+ * A football league's scores for the chosen season and week: live games, then upcoming and final
+ * games by day. The week in progress refreshes on the user's timer; past weeks load once.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScoresScreen(
+    viewModel: ScoresViewModel,
+    contentPadding: PaddingValues,
+    refresh: RefreshInterval,
+    favoriteIds: Set<String>,
+    view: FeedView,
+    onGameClick: (Game) -> Unit,
+) {
+    val state by viewModel.scores.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val shown = remember(state.games, filters, favoriteIds) { filters.apply(state.games, favoriteIds) }
+
+    // Poll only while the week in progress is on screen and the app is in the foreground.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val intervalMs = refresh.millis
+    LaunchedEffect(lifecycleOwner, intervalMs, viewModel, state.isCurrentWeek) {
+        if (intervalMs == null || !state.isCurrentWeek) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(intervalMs)
+                viewModel.autoRefresh()
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+        FilterBar(
+            filters = filters,
+            conferences = viewModel.conferences,
+            onConference = viewModel::setConference,
+            onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
+            onFavorites = viewModel::setFavoritesOnly,
+            showTopTwentyFive = viewModel.league.hasRankings,
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            WeekDropdown(state.selectedWeek, state.weeks, state.currentWeekKey.takeIf { state.season == state.currentSeason }, viewModel::selectWeek)
+            SeasonDropdown(state.season, state.seasons, viewModel::selectSeason)
+            val status = when {
+                state.lastUpdated == null -> null
+                state.isCurrentWeek -> "Updated ${state.lastUpdated!!.atZone(ZoneId.systemDefault()).format(updatedFormat)}" +
+                    if (intervalMs == null) "" else " · every ${refresh.label}"
+                else -> null
+            }
+            status?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(4.dp)) {
+            if (state.loading && !state.refreshing && state.lastUpdated == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+
+        PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = { viewModel.refresh(manual = true) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            LazyVerticalGrid(
+                columns = view.columns,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                when {
+                    state.error != null && state.games.isEmpty() -> fullWidthItem {
+                        EmptyState(
+                            icon = Icons.Outlined.CloudOff,
+                            title = "Couldn't load scores",
+                            message = state.error,
+                            actionLabel = "Try again",
+                            onAction = { viewModel.refresh(manual = true) },
+                        )
+                    }
+                    state.lastUpdated == null -> {}
+                    filters.favoritesOnly && favoriteIds.isEmpty() -> fullWidthItem { NoFavoritesYet() }
+                    shown.isEmpty() -> fullWidthItem {
+                        EmptyState(
+                            icon = Icons.Outlined.EventBusy,
+                            title = when {
+                                filters.favoritesOnly -> "No favorites playing this week"
+                                filters.topTwentyFiveOnly -> "No ranked teams this week"
+                                else -> "No games this week"
+                            },
+                        )
+                    }
+                    else -> {
+                        val live = shown.filter { it.state == GameState.LIVE }
+                        val upcoming = shown.filter { it.state == GameState.PRE || it.state == GameState.POSTPONED }
+                        val finals = shown.filter { it.state == GameState.FINAL }
+                        gameSection("Live now · ${live.size}", live, view, favoriteIds, onGameClick)
+                        byDay(upcoming, newestFirst = false).forEach { (day, games) ->
+                            gameSection("Upcoming · ${day.label()}", games, view, favoriteIds, onGameClick)
+                        }
+                        byDay(finals, newestFirst = true).forEach { (day, games) ->
+                            gameSection("Final · ${day.label()}", games, view, favoriteIds, onGameClick)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun byDay(games: List<Game>, newestFirst: Boolean): List<Pair<LocalDate?, List<Game>>> {
+    val grouped = games.groupBy { it.startTime?.atZone(ZoneId.systemDefault())?.toLocalDate() }.toList()
+    return if (newestFirst) grouped.sortedByDescending { it.first } else grouped.sortedBy { it.first }
+}
+
+private fun LocalDate?.label(): String = this?.format(dayFormat) ?: "Date TBD"
+
+private fun LazyGridScope.gameSection(
+    title: String,
+    games: List<Game>,
+    view: FeedView,
+    favoriteIds: Set<String>,
+    onGameClick: (Game) -> Unit,
+) {
+    if (games.isEmpty()) return
+    fullWidthItem(key = "header-$title", contentType = "header") { SectionHeader(title) }
+    items(games, key = { "$title-${it.id}" }, contentType = { "game-$view" }) {
+        FeedGameCard(it, view, favoriteIds, onClick = { onGameClick(it) })
+    }
+}
+
+/** "Week 13 ▾": every week of the season, with dates; the week in progress is marked. */
+@Composable
+private fun WeekDropdown(selected: Week?, weeks: List<Week>, currentKey: String?, onPick: (Week) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = true,
+            onClick = { if (weeks.isNotEmpty()) open = true },
+            label = { Text(selected?.label ?: "Week", maxLines = 1) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose week") },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 420.dp)) {
+            weeks.forEach { w ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(w.label + if (w.key == currentKey) "  ·  this week" else "")
+                            w.detail?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                    },
+                    onClick = { open = false; onPick(w) },
+                    trailingIcon = if (w.key == selected?.key) { { Icon(Icons.Filled.Check, contentDescription = "Selected") } } else null,
+                )
+            }
+        }
+    }
+}
+
+/** "2026 ▾": this season and the four before it. */
+@Composable
+private fun SeasonDropdown(season: Int?, seasons: List<Int>, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = true,
+            onClick = { if (seasons.isNotEmpty()) open = true },
+            label = { Text(season?.toString() ?: "Season", maxLines = 1) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose season") },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            seasons.forEach { y ->
+                DropdownMenuItem(
+                    text = { Text("$y season") },
+                    onClick = { open = false; onPick(y) },
+                    trailingIcon = if (y == season) { { Icon(Icons.Filled.Check, contentDescription = "Selected") } } else null,
+                )
+            }
+        }
+    }
+}

@@ -46,6 +46,9 @@ data class DgEventSummary(
             tierLabel.equals("Major", ignoreCase = true)) &&
             NON_PRO_MAJOR.none { name.contains(it, ignoreCase = true) }
 
+    /** College/collegiate events: searchable, but left out of the main events list. */
+    val isCollegiate: Boolean get() = COLLEGIATE.containsMatchIn(name)
+
     /** PDGA marks official Disc Golf Pro Tour events with tier "ES" / "Disc Golf Pro Tour". */
     val isDgpt: Boolean
         get() = tier.equals("ES", ignoreCase = true) || tierLabel.equals("Disc Golf Pro Tour", ignoreCase = true)
@@ -54,6 +57,9 @@ data class DgEventSummary(
 }
 
 private val NON_PRO_MAJOR = listOf("Amateur", "Junior", "College", "Masters")
+
+/** "Collegiate", "College Disc Golf ...", "College Championships"; not places like "College Park". */
+private val COLLEGIATE = Regex("""\bcollegiate\b|\bcollege\s+(disc\s+golf|championships?|nationals?|national|series|singles|doubles)""", RegexOption.IGNORE_CASE)
 
 /** A division winner, as shown on finished event cards. */
 data class DgWinner(val division: String, val name: String, val shortName: String, val toPar: Int?, val prize: String?)

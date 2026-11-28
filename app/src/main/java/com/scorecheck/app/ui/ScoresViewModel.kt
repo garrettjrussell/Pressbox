@@ -30,15 +30,30 @@ data class Filters(
     }
 }
 
-data class LiveUiState(
+/** One football league's scoreboard for the chosen season and week. */
+data class ScoresUiState(
     val loading: Boolean = true,
     val games: List<Game> = emptyList(),
-    val weekLabel: String? = null,
     val lastUpdated: Instant? = null,
     val error: String? = null,
     /** True only while a pull-to-refresh the user started is running (drives the spinner). */
     val refreshing: Boolean = false,
-)
+    /** Season shown (ESPN's season year, e.g. 2026). */
+    val season: Int? = null,
+    /** Weeks of [season] (regular season and postseason). */
+    val weeks: List<Week> = emptyList(),
+    val selectedWeek: Week? = null,
+    /** The season and week happening now, as reported by ESPN on first load. */
+    val currentSeason: Int? = null,
+    val currentWeekKey: String? = null,
+) {
+    /** Only the week in progress refreshes automatically. */
+    val isCurrentWeek: Boolean
+        get() = season == currentSeason && (selectedWeek == null || selectedWeek.key == currentWeekKey)
+
+    /** This season and the four before it. */
+    val seasons: List<Int> get() = currentSeason?.let { (it downTo it - 4).toList() }.orEmpty()
+}
 
 /** The game shown in the details pop-up. [game] comes from the list so the header shows instantly. */
 data class DetailUiState(
@@ -49,16 +64,6 @@ data class DetailUiState(
 ) {
     val currentGame: Game get() = detail?.game ?: game
 }
-
-data class ResultsUiState(
-    val loading: Boolean = true,
-    val weeks: List<Week> = emptyList(),
-    val selectedWeek: Week? = null,
-    val games: List<Game> = emptyList(),
-    val error: String? = null,
-    /** True only while a pull-to-refresh the user started is running (drives the spinner). */
-    val refreshing: Boolean = false,
-)
 
 /** Scores for one league; one instance per sport tab. */
 class ScoresViewModel(
@@ -88,21 +93,17 @@ class ScoresViewModel(
         get() = _filters.value.let { if (it.favoritesOnly) league.defaultConference else it.conference }
     val filters: StateFlow<Filters> = _filters.asStateFlow()
 
-    private val _live = MutableStateFlow(LiveUiState())
-    val live: StateFlow<LiveUiState> = _live.asStateFlow()
-
-    private val _results = MutableStateFlow(ResultsUiState())
-    val results: StateFlow<ResultsUiState> = _results.asStateFlow()
+    private val _scores = MutableStateFlow(ScoresUiState())
+    val scores: StateFlow<ScoresUiState> = _scores.asStateFlow()
 
     private val _detail = MutableStateFlow<DetailUiState?>(null)
     val detail: StateFlow<DetailUiState?> = _detail.asStateFlow()
 
     private var detailJob: Job? = null
-    private var liveJob: Job? = null
-    private var resultsJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
-        loadResults(week = null)
+        refresh()
     }
 
     fun setConference(conference: Conference) {
@@ -120,17 +121,15 @@ class ScoresViewModel(
         }
     }
 
-    /** Applies [change]; if that changes which group is fetched, reloads both tabs. */
+    /** Applies [change]; if that changes which group is fetched, reloads the shown week. */
     private inline fun changeFetchedGroup(change: () -> Unit) {
         val before = fetchConference
         change()
         if (fetchConference == before) return
         // Drop the old group's games so they don't flash while the new ones load.
-        liveJob?.cancel()
-        _live.update { LiveUiState() }
-        refreshLive()
-        _results.update { it.copy(games = emptyList()) }
-        loadResults(_results.value.selectedWeek)
+        loadJob?.cancel()
+        _scores.update { it.copy(games = emptyList(), lastUpdated = null) }
+        refresh()
     }
 
     fun setTopTwentyFiveOnly(enabled: Boolean) {
@@ -138,58 +137,83 @@ class ScoresViewModel(
         prefs.edit().putBoolean(KEY_TOP25, enabled).apply()
     }
 
-    /** Refreshes the current week's scoreboard. Called on a timer while the Live tab is visible. */
-    fun refreshLive(manual: Boolean = false) {
-        // Show the pull spinner even if an automatic refresh is already in flight; it clears when that ends.
-        if (manual) _live.update { it.copy(refreshing = true) }
-        if (liveJob?.isActive == true) return
-        val conference = fetchConference
-        liveJob = viewModelScope.launch {
-            _live.update { it.copy(loading = true) }
-            runCatching { repo.scoreboard(conference = conference) }
-                .onSuccess { board ->
-                    _live.update {
-                        it.copy(
-                            loading = false,
-                            games = board.games.sortedBy { g -> g.startTime },
-                            weekLabel = board.currentWeek?.label,
-                            lastUpdated = Instant.now(),
-                            error = null,
-                            refreshing = false,
-                        )
-                    }
-                }
-                .onFailure { e -> _live.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
-        }
+    /** Timer tick: refresh only while the week in progress is shown (past weeks don't change). */
+    fun autoRefresh() {
+        if (_scores.value.isCurrentWeek) refresh()
+    }
+
+    /** Re-fetch the shown season and week. */
+    fun refresh(manual: Boolean = false) {
+        // Show the pull spinner even if a refresh is already in flight; it clears when that ends.
+        if (manual) _scores.update { it.copy(refreshing = true) }
+        if (loadJob?.isActive == true) return
+        load()
     }
 
     fun selectWeek(week: Week) {
-        if (week.key == _results.value.selectedWeek?.key && _results.value.error == null) return
-        loadResults(week)
+        val s = _scores.value
+        if (week.key == s.selectedWeek?.key && s.error == null) return
+        loadJob?.cancel()
+        _scores.update { it.copy(selectedWeek = week, games = emptyList(), lastUpdated = null) }
+        load()
     }
 
-    fun retryResults() = loadResults(_results.value.selectedWeek)
+    /** Switch season: the current one opens on this week, past ones on their first week. */
+    fun selectSeason(year: Int) {
+        val s = _scores.value
+        if (year == s.season) return
+        loadJob?.cancel()
+        _scores.update {
+            it.copy(
+                season = year,
+                selectedWeek = null,   // set once that season's weeks load
+                weeks = emptyList(),
+                games = emptyList(),
+                lastUpdated = null,
+            )
+        }
+        load(openFirstWeekOf = if (year == s.currentSeason) null else year)
+    }
 
-    fun pullToRefreshResults() = loadResults(_results.value.selectedWeek, manual = true)
-
-    private fun loadResults(week: Week?, manual: Boolean = false) {
-        resultsJob?.cancel()
+    /**
+     * Fetch the selection. The week in progress is fetched without a week (ESPN's live scoreboard);
+     * past seasons are fetched with `dates=season`.
+     */
+    private fun load(openFirstWeekOf: Int? = null) {
+        val s = _scores.value
         val conference = fetchConference
-        resultsJob = viewModelScope.launch {
-            _results.update { it.copy(loading = true, refreshing = manual, selectedWeek = week ?: it.selectedWeek, error = null) }
-            runCatching { repo.scoreboard(week, conference) }
+        val pastSeason = s.season?.takeIf { s.currentSeason != null && it != s.currentSeason }
+        val week = when {
+            openFirstWeekOf != null -> FIRST_WEEK
+            s.isCurrentWeek -> null
+            else -> s.selectedWeek
+        }
+        loadJob = viewModelScope.launch {
+            _scores.update { it.copy(loading = true, error = null) }
+            runCatching { repo.scoreboard(week, conference, pastSeason ?: openFirstWeekOf) }
                 .onSuccess { board ->
-                    _results.update {
-                        it.copy(
+                    _scores.update { cur ->
+                        val first = cur.currentSeason == null
+                        val weeks = board.weeks.ifEmpty { cur.weeks }
+                        cur.copy(
                             loading = false,
-                            weeks = board.weeks.ifEmpty { it.weeks },
-                            selectedWeek = week ?: board.currentWeek ?: it.selectedWeek,
-                            games = board.games.sortedWith(compareBy<Game> { g -> g.startTime }.thenBy { g -> g.home.name }),
                             refreshing = false,
+                            error = null,
+                            games = board.games.sortedWith(compareBy<Game> { g -> g.startTime }.thenBy { g -> g.home.name }),
+                            lastUpdated = Instant.now(),
+                            weeks = weeks,
+                            season = cur.season ?: board.season,
+                            currentSeason = cur.currentSeason ?: board.season,
+                            currentWeekKey = if (first) board.currentWeek?.key else cur.currentWeekKey,
+                            selectedWeek = when {
+                                cur.selectedWeek != null -> cur.selectedWeek
+                                week != null -> weeks.firstOrNull { it.key == week.key } ?: week
+                                else -> board.currentWeek
+                            },
                         )
                     }
                 }
-                .onFailure { e -> _results.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
+                .onFailure { e -> _scores.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
         }
     }
 
@@ -216,18 +240,13 @@ class ScoresViewModel(
     }
 
     private companion object {
+        /** Regular season, week 1: where a past season opens. */
+        val FIRST_WEEK = Week("Week 1", null, 1, 2, null, null)
         const val KEY_CONFERENCE = "conference"
         const val KEY_TOP25 = "top25"
         const val KEY_FAVORITES_ONLY = "favorites_only"
     }
 }
-
-/** Splits the live scoreboard into the sections the Live tab shows. */
-fun List<Game>.liveSections(): Triple<List<Game>, List<Game>, List<Game>> = Triple(
-    filter { it.state == GameState.LIVE },
-    filter { it.state == GameState.PRE },
-    filter { it.state == GameState.FINAL }.reversed(),
-)
 
 internal fun Throwable.friendlyMessage(): String = when (this) {
     is java.net.UnknownHostException -> "No internet connection"

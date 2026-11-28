@@ -9,18 +9,23 @@ import java.net.URL
 /** Fetches scoreboards from ESPN's public (unofficial, keyless) site API. */
 open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL) {
 
-    /** Current scoreboard (this week), or a specific week when [week] is given. */
+    /**
+     * Current scoreboard (this week), or a specific [week]. [season] picks a past season (ESPN's
+     * `dates=YYYY` together with the week); null means the current one.
+     */
     open suspend fun scoreboard(
         week: Week? = null,
         conference: Conference = league.defaultConference,
+        season: Int? = null,
     ): Scoreboard = withContext(Dispatchers.IO) {
-        ScoreboardParser.parse(get(scoreboardUrl(week, conference)))
+        ScoreboardParser.parse(get(scoreboardUrl(week, conference, season)))
     }
 
-    internal fun scoreboardUrl(week: Week?, conference: Conference): String {
+    internal fun scoreboardUrl(week: Week?, conference: Conference, season: Int? = null): String {
         val params = buildList {
             conference.id?.let { add("groups=$it") }
             add("limit=500")
+            if (season != null) add("dates=$season")
             if (week != null) {
                 add("week=${week.number}")
                 add("seasontype=${week.seasonType}")

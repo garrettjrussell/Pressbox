@@ -47,6 +47,21 @@ class DiscGolfSeasonTest {
         assertEquals(season.sortedBy { it.startDate }, season)
     }
 
+    @Test fun collegiateEventsAreRecognised() {
+        fun e(name: String) = DgEventSummary("1", name, null, null, "A", null, null, null)
+        assertTrue(e("2026 College Disc Golf National Championships").isCollegiate)
+        assertTrue(e("NCDGA Collegiate Series - Fall Classic").isCollegiate)
+        assertFalse(e("College Park Open").isCollegiate)            // a place, not a college event
+        assertFalse(e("2026 PDGA Champions Cup").isCollegiate)
+    }
+
+    @Test fun collegiateEventsStayOutOfTheMainListButNotSearch() {
+        val college = DgEventSummary("9", "2026 College Disc Golf National Championships", null, null, "M", "Major", null, null)
+        assertTrue(buildSeason(listOf(college), emptyMap()).isEmpty())
+        val search = """{"data":[{"TournID":9,"Name":"2026 College Disc Golf National Championships","Tier":"Major","StartDate":"2026-04-08","EndDate":"2026-04-11"}]}"""
+        assertEquals(listOf("9"), PdgaParser.searchResults(search).map { it.id })
+    }
+
     @Test fun usdgcTierXmCountsAsAMajor() {
         val usdgc = DgEventSummary("1", "2026 United States Disc Golf Championship", null, null, "XM", "Major", null, null)
         assertTrue(usdgc.isProMajor)
