@@ -113,13 +113,16 @@ private fun ColorScheme.toBlack(): ColorScheme = copy(
 
 /**
  * Fixed game-state colors, independent of the accent: live cards are blue with a bright green
- * clock, finished games are red.
+ * clock, upcoming games light grey, finished games dark grey.
  */
 @Immutable
 data class GameColors(
     val liveContainer: Color,
     val liveText: Color,
+    /** Finished games: dark grey. */
     val finalContainer: Color,
+    /** Upcoming games: a lighter grey than finished ones. */
+    val preContainer: Color = Color.Unspecified,
     /** Optional glassy top edge for game cards (Midnight only). */
     val cardEdge: Brush? = null,
 )
@@ -127,28 +130,29 @@ data class GameColors(
 /** Bright green for the live clock/quarter and live dot. */
 val LiveGreen = Color(0xFF4ADE80)
 
-val LocalGameColors = staticCompositionLocalOf { gameColorsFor(ThemeMode.DEFAULT) }
+/** Bold yellow for the winning team and its score in finished games (and disc golf winners). */
+val WinnerGold = Color(0xFFFFC94D)
 
-/** The finished-game red, softened by blending ~55% of it into the background (kept solid, not
- *  translucent, so card elevation shadows don't show through). */
-private val FinalRed = Color(0xFFC62828)
-private const val FINAL_RED_STRENGTH = 0.55f
+val LocalGameColors = staticCompositionLocalOf { gameColorsFor(ThemeMode.DEFAULT) }
 
 private fun gameColorsFor(mode: ThemeMode) = when (mode) {
     ThemeMode.BLACK -> GameColors(
         liveContainer = Color(0xFF0B2A52),
         liveText = LiveGreen,
-        finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color.Black),
+        finalContainer = Color(0xFF141414),
+        preContainer = Color(0xFF2A2A2A),
     )
     ThemeMode.DARK -> GameColors(
         liveContainer = Color(0xFF133A6B),
         liveText = LiveGreen,
-        finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color(0xFF101010)),
+        finalContainer = Color(0xFF1A1A1A),
+        preContainer = Color(0xFF303030),
     )
     ThemeMode.MIDNIGHT -> GameColors(
         liveContainer = ElectricBlue.copy(alpha = 0.38f).compositeOver(MidnightBlack),
         liveText = LiveGreen,
-        finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(MidnightBlack),
+        finalContainer = Color(0xFF14161E),
+        preContainer = Color(0xFF282B38),
         // A light rim along the top that fades out: reads like frosted glass.
         cardEdge = Brush.verticalGradient(
             0f to Color.White.copy(alpha = 0.16f),

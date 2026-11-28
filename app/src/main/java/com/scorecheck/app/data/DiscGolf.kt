@@ -1,6 +1,9 @@
 package com.scorecheck.app.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import java.io.IOException
@@ -243,26 +246,29 @@ open class DiscGolfRepository {
     }
 
     /**
-     * The main feed for [year]: Disc Golf Pro Tour events and pro Majors from PDGA's tournament search
-     * (every year is available), with logos and titles from DGPT.com's schedule where it has them.
+     * DGPT and Major events for [year] from PDGA's tournament search (any year; fast). The first two
+     * pages are fetched together since a season usually spans two.
      */
-    open suspend fun proSeason(year: Int): List<DgEventSummary> = withContext(Dispatchers.IO) {
-        val events = mutableListOf<DgEventSummary>()
-        for (page in 0 until MAX_TOUR_PAGES) {
-            val p = PdgaTourParser.page(get(pdgaTourSearchUrl(year, page)))
+    open suspend fun tourSeason(year: Int): List<DgEventSummary> = coroutineScope {
+        val first = (0..1).map { page -> async(Dispatchers.IO) { PdgaTourParser.page(get(pdgaTourSearchUrl(year, page))) } }.awaitAll()
+        val events = first.flatMap { it.events }.toMutableList()
+        var page = 2
+        var more = first.last().hasNext
+        while (more && page < MAX_TOUR_PAGES) {
+            val p = withContext(Dispatchers.IO) { PdgaTourParser.page(get(pdgaTourSearchUrl(year, page))) }
             events += p.events
-            if (!p.hasNext) break
+            more = p.hasNext
+            page++
         }
-        val dgpt = if (year >= DGPT_SCHEDULE_FROM) {
-            runCatching {
-                DgptScheduleParser.items(
-                    post(DGPT_AJAX, "action=rk_get_schedule_items&range=full_schedule&year=$year&classification=all")
-                )
-            }.getOrDefault(emptyMap())
-        } else {
-            emptyMap()
+        buildSeason(events, emptyMap())
+    }
+
+    /** DGPT.com's logos and titles for [year] (2024 on). Slow (seconds), so loaded after the list. */
+    open suspend fun dgptSchedule(year: Int): Map<String, DgptScheduleItem> {
+        if (year < DGPT_SCHEDULE_FROM) return emptyMap()
+        return withContext(Dispatchers.IO) {
+            DgptScheduleParser.items(post(DGPT_AJAX, "action=rk_get_schedule_items&range=full_schedule&year=$year&classification=all"))
         }
-        buildSeason(events, dgpt)
     }
 
     /** Division winners of a finished event (small "top players" feed). */

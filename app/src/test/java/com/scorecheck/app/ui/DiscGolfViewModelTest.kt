@@ -27,12 +27,17 @@ class DiscGolfViewModelTest {
     private inner class FixtureRepo : DiscGolfRepository() {
         val roundRequests = mutableListOf<Pair<String, Int>>()
         val seasonCalls = mutableMapOf<Int, Int>()
-        override suspend fun proSeason(year: Int): List<DgEventSummary> {
+        var failNetwork = false
+        override suspend fun tourSeason(year: Int): List<DgEventSummary> {
+            if (failNetwork) throw java.io.IOException("offline")
             seasonCalls[year] = (seasonCalls[year] ?: 0) + 1
             val events = PdgaTourParser.page(fixture("pdga_tour_p0.html")).events + PdgaTourParser.page(fixture("pdga_tour_p1.html")).events
-            return buildSeason(events, DgptScheduleParser.items(fixture("dgpt_schedule.html")))
+            return buildSeason(events, emptyMap())
         }
-        override suspend fun winners(eventId: String) = PdgaParser.winners(fixture("pdga_top_players.json"))
+        override suspend fun dgptSchedule(year: Int) =
+            if (failNetwork) throw java.io.IOException("offline") else DgptScheduleParser.items(fixture("dgpt_schedule.html"))
+        override suspend fun winners(eventId: String) =
+            if (failNetwork) throw java.io.IOException("offline") else PdgaParser.winners(fixture("pdga_top_players.json"))
         override suspend fun event(id: String): DgEvent = PdgaParser.event(id, fixture("pdga_event.json"))!!
         override suspend fun round(eventId: String, division: String, round: Int): DgRound {
             roundRequests += division to round
@@ -87,7 +92,7 @@ class DiscGolfViewModelTest {
 
     @Test fun mainFeedIsDgptPlusProMajorsWithWinnersForFinishedEvents() {
         val vm = vmOn("2026-11-28")
-        vm.refreshHome(); idle()
+        idle()                                   // loads on its own as soon as it's created
         val events = vm.home.value.events
         assertEquals(22, events.size)                                   // 18 DGPT + 4 pro majors
         assertTrue(events.all { it.isDgpt || it.isProMajor })
@@ -95,12 +100,23 @@ class DiscGolfViewModelTest {
         // Every event has finished by late November, so each gets its winners.
         assertEquals(events.map { it.id }.toSet(), vm.home.value.winners.keys)
         assertEquals("G. Buhr", vm.home.value.winners.values.first().first().shortName)
+        // DGPT.com's logos are applied once they arrive.
+        assertEquals(4, events.count { it.logoUrl != null })
+    }
+
+    @Test fun reopeningShowsTheSavedSeasonInstantlyEvenOffline() {
+        vmOn("2026-11-28"); idle()                 // first run: fetches and saves on the phone
+        val offline = FixtureRepo().apply { failNetwork = true }
+        val vm = vmOn("2026-11-28", offline)       // app reopened, no network
+        assertEquals(22, vm.home.value.events.size)
+        assertEquals(4, vm.home.value.events.count { it.logoUrl != null })
+        assertEquals(22, vm.home.value.winners.size)
     }
 
     @Test fun seasonIsNotRefetchedOnEveryTimerTickButPullAlwaysRefetches() {
         val repo = FixtureRepo()
         val vm = vmOn("2026-11-28", repo)
-        vm.refreshHome(); idle()
+        idle()                                   // initial load
         vm.refreshHome(); idle()                 // timer tick shortly after: cached
         assertEquals(1, repo.seasonCalls[2026])
         vm.refreshHome(manual = true); idle()    // pull-to-refresh
@@ -111,7 +127,7 @@ class DiscGolfViewModelTest {
         val repo = FixtureRepo()
         val vm = vmOn("2026-11-28", repo)
         assertEquals(listOf(2026, 2025, 2024, 2023, 2022), vm.years)
-        vm.refreshHome(); idle()
+        idle()
         vm.setYear(2023); idle()
         assertEquals(2023, vm.year.value)
         assertEquals(1, repo.seasonCalls[2023])

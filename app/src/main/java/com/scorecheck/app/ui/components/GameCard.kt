@@ -45,6 +45,7 @@ import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.GameState
 import com.scorecheck.app.data.TeamScore
 import com.scorecheck.app.ui.theme.LocalGameColors
+import com.scorecheck.app.ui.theme.WinnerGold
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -91,14 +92,14 @@ internal fun Modifier.cardEdge(): Modifier {
     return border(BorderStroke(1.dp, edge), CardDefaults.elevatedShape)
 }
 
-/** Card background by game state: blue when live, red when final. */
+/** Card background by game state: blue when live, dark grey when final, lighter grey before. */
 @Composable
 internal fun gameContainerColor(game: Game): Color {
     val gameColors = LocalGameColors.current
     return when (game.state) {
         GameState.LIVE -> gameColors.liveContainer
         GameState.FINAL -> gameColors.finalContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
+        else -> gameColors.preContainer
     }
 }
 
@@ -106,7 +107,13 @@ internal fun gameContainerColor(game: Game): Color {
 private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
     // In a final, dim the losing side so the winner stands out.
     val dimmed = game.state == GameState.FINAL && !team.isWinner
-    val color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    val won = game.state == GameState.FINAL && team.isWinner
+    // Finished games: the winner (name and score) in bold yellow, the loser dimmed.
+    val color = when {
+        won -> WinnerGold
+        dimmed -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         TeamLogo(team.logoUrl, 22.dp)
         Spacer(Modifier.width(8.dp))
@@ -122,7 +129,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
             Text(
                 team.shortName,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (dimmed) FontWeight.Normal else FontWeight.SemiBold,
+                fontWeight = if (won) FontWeight.Bold else if (dimmed) FontWeight.Normal else FontWeight.SemiBold,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

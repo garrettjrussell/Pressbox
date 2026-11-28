@@ -64,6 +64,23 @@ class SeasonWeekTest {
         assertEquals(before, repo.calls.size)
     }
 
+    @Test fun backToThisWeekFromAnotherWeekOrSeason() {
+        val repo = RecordingRepo()
+        val vm = ScoresViewModel(ApplicationProvider.getApplicationContext<Application>(), repo)
+        idle()
+        vm.selectWeek(vm.scores.value.weeks.first { it.label == "Week 13" }); idle()
+        vm.goToCurrentWeek(); idle()
+        assertTrue(vm.scores.value.isCurrentWeek)
+        assertEquals("Week 14", vm.scores.value.selectedWeek?.label)
+        assertEquals(Call(null, null), repo.calls.last())
+
+        vm.selectSeason(2023); idle()
+        vm.goToCurrentWeek(); idle()
+        assertEquals(2026, vm.scores.value.season)
+        assertTrue(vm.scores.value.isCurrentWeek)
+        assertEquals(Call(null, null), repo.calls.last())
+    }
+
     @Test fun pickingAnotherWeekFetchesItAndBackToCurrentUsesLiveFeed() {
         val repo = RecordingRepo()
         val vm = ScoresViewModel(ApplicationProvider.getApplicationContext<Application>(), repo)

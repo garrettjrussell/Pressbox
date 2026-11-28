@@ -16,6 +16,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material3.DropdownMenu
@@ -106,6 +109,12 @@ fun ScoresScreen(
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             WeekDropdown(state.selectedWeek, state.weeks, state.currentWeekKey.takeIf { state.season == state.currentSeason }, viewModel::selectWeek)
+            // Quick way back to the week in progress, shown when looking at another week or season.
+            if (!state.isCurrentWeek && state.currentSeason != null) {
+                FilledTonalIconButton(onClick = viewModel::goToCurrentWeek, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Filled.Today, contentDescription = "Back to this week", modifier = Modifier.size(20.dp))
+                }
+            }
             SeasonDropdown(state.season, state.seasons, viewModel::selectSeason)
             val status = when {
                 state.lastUpdated == null -> null

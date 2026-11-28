@@ -362,7 +362,10 @@ fun EventRow(
     }
 }
 
-private val Gold = Color(0xFFFFC94D)
+private val Gold = com.scorecheck.app.ui.theme.WinnerGold
+
+/** Winner banner inside an event. */
+private val WinnerGreen = Color(0xFF1E5C36)
 
 /** "2026 ▾": pick which season the Disc Golf main feed shows (this year and the four before). */
 @Composable
@@ -415,7 +418,7 @@ private fun WinnersLine(winners: List<DgWinner>) {
  */
 @Composable
 private fun TourBadge(res: Int, description: String) {
-    Box(Modifier.size(width = 58.dp, height = 22.dp), contentAlignment = Alignment.CenterEnd) {
+    Box(Modifier.size(width = 36.dp, height = 14.dp), contentAlignment = Alignment.CenterEnd) {
         Image(
             painter = painterResource(res),
             contentDescription = description,
@@ -628,7 +631,7 @@ private fun WinnerBanner(winner: DgPlayer, division: String?) {
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(LocalGameColors.current.finalContainer)
+            .background(WinnerGreen)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

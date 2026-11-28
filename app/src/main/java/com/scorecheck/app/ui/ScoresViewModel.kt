@@ -158,6 +158,23 @@ class ScoresViewModel(
         load()
     }
 
+    /** Jump back to the week in progress (from any week or season). */
+    fun goToCurrentWeek() {
+        val s = _scores.value
+        if (s.isCurrentWeek || s.currentSeason == null) return
+        loadJob?.cancel()
+        _scores.update {
+            it.copy(
+                season = it.currentSeason,
+                selectedWeek = null,
+                weeks = if (it.season == it.currentSeason) it.weeks else emptyList(),
+                games = emptyList(),
+                lastUpdated = null,
+            )
+        }
+        load()
+    }
+
     /** Switch season: the current one opens on this week, past ones on their first week. */
     fun selectSeason(year: Int) {
         val s = _scores.value

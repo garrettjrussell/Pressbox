@@ -270,10 +270,10 @@ class ScreenshotTest {
     @Test fun discGolfPage() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         val repo = object : com.scorecheck.app.data.DiscGolfRepository() {
-            override suspend fun proSeason(year: Int) = com.scorecheck.app.data.buildSeason(
-                com.scorecheck.app.data.PdgaTourParser.page(fixture("pdga_tour_p0.html")).events,
-                com.scorecheck.app.data.DgptScheduleParser.items(fixture("dgpt_schedule.html")),
+            override suspend fun tourSeason(year: Int) = com.scorecheck.app.data.buildSeason(
+                com.scorecheck.app.data.PdgaTourParser.page(fixture("pdga_tour_p0.html")).events, emptyMap(),
             )
+            override suspend fun dgptSchedule(year: Int) = com.scorecheck.app.data.DgptScheduleParser.items(fixture("dgpt_schedule.html"))
             override suspend fun winners(eventId: String) = com.scorecheck.app.data.PdgaParser.winners(fixture("pdga_top_players.json"))
         }
         val vm = DiscGolfViewModel(app, repo) { java.time.LocalDate.of(2026, 3, 14) }

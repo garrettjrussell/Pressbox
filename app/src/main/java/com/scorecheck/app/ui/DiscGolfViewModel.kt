@@ -8,6 +8,9 @@ import com.scorecheck.app.data.DgEventSummary
 import com.scorecheck.app.data.DgPlayer
 import com.scorecheck.app.data.DgRound
 import com.scorecheck.app.data.DgWinner
+import com.scorecheck.app.data.DgptScheduleItem
+import com.scorecheck.app.data.DiscGolfCache
+import com.scorecheck.app.data.withDgpt
 import com.scorecheck.app.data.DiscGolfRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -83,41 +86,99 @@ class DiscGolfViewModel(
     private var searchJob: Job? = null
     private var eventJob: Job? = null
 
+    private val cache = DiscGolfCache(application)
+
+    init {
+        // Winners never change: start from the ones saved on the phone.
+        _home.update { it.copy(winners = cache.winners()) }
+        // Load the season as soon as the app opens, so the page is ready when the tab is tapped.
+        refreshHome()
+    }
+
     /**
-     * This year's DGPT events and pro Majors. The schedule rarely changes, so the Live tab's timer
-     * only re-fetches it every [SEASON_MAX_AGE_MS]; a pull-to-refresh always does. Live scores are
-     * refreshed separately inside the event card.
+     * The chosen season's DGPT events and pro Majors. Shows what's saved on the phone instantly,
+     * then refreshes: PDGA's list (fast) first, DGPT.com's logos (slow) when they arrive. Past
+     * seasons are never re-fetched unless pulled; the current one at most every [SEASON_MAX_AGE_MS].
      */
     fun refreshHome(manual: Boolean = false) {
         val y = _year.value
+        if (seasons[y] == null) {
+            cache.season(y)?.let { saved ->
+                seasons[y] = saved.events to saved.savedAt
+                show(y, saved.events, saved.savedAt)
+            }
+        }
         val cached = seasons[y]
         if (!manual && cached != null) {
             val fresh = y < today().year || Instant.now().toEpochMilli() - cached.second.toEpochMilli() < SEASON_MAX_AGE_MS
-            if (fresh) return
+            if (fresh) {
+                loadWinners(cached.first)
+                return
+            }
         }
         if (manual) _home.update { it.copy(refreshing = true) }
         if (homeJob?.isActive == true) return
         homeJob = viewModelScope.launch {
             _home.update { it.copy(loading = true) }
-            runCatching { repo.proSeason(y) }
-                .onSuccess { list ->
-                    val now = Instant.now()
-                    seasons[y] = list to now
-                    if (_year.value == y) {
-                        _home.update { it.copy(loading = false, refreshing = false, events = list, lastUpdated = now, error = null) }
+            runCatching { repo.tourSeason(y) }
+                .onSuccess { tour ->
+                    publish(y, applyDgpt(tour, cache.dgpt(y)))
+                    loadWinners(seasons[y]?.first.orEmpty())
+                    // Logos and nicer titles from DGPT.com, without holding up the list.
+                    launch {
+                        runCatching { repo.dgptSchedule(y) }.onSuccess { items ->
+                            if (items.isNotEmpty()) {
+                                cache.saveDgpt(y, items)
+                                publish(y, applyDgpt(tour, items))
+                            }
+                        }
                     }
-                    loadWinners(list)
                 }
                 .onFailure { e -> _home.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
         }
     }
 
-    /** Switch the main feed to another season; cached seasons show instantly. */
+    private fun applyDgpt(tour: List<DgEventSummary>, items: Map<String, DgptScheduleItem>) =
+        tour.map { it.withDgpt(items[it.id]) }
+
+    /**
+     * Store a freshly fetched season (memory and phone) and show it if it's the selected one. The
+     * file is a few KB, so it's written right away, which also keeps saves in order (the version with
+     * logos must not be overwritten by the earlier one without).
+     */
+    private fun publish(y: Int, list: List<DgEventSummary>) {
+        val now = Instant.now()
+        seasons[y] = list to now
+        cache.saveSeason(y, list, now)
+        show(y, list, now)
+    }
+
+    private fun show(y: Int, list: List<DgEventSummary>, at: Instant) {
+        if (_year.value != y) return
+        _home.update { it.copy(loading = false, refreshing = false, events = list, lastUpdated = at, error = null) }
+    }
+
+    /** Fetch winners for finished events we don't know yet (they never change once known). */
+    private fun loadWinners(events: List<DgEventSummary>) {
+        val now = today()
+        events.filter { e -> e.endDate?.isBefore(now) == true && e.id !in _home.value.winners }.forEach { e ->
+            viewModelScope.launch {
+                runCatching { repo.winners(e.id) }.onSuccess { w ->
+                    if (w.isNotEmpty()) {
+                        _home.update { it.copy(winners = it.winners + (e.id to w)) }
+                        cache.saveWinners(_home.value.winners)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Switch the main feed to another season; saved seasons show instantly. */
     fun setYear(y: Int) {
         if (y == _year.value) return
         homeJob?.cancel()
         _year.value = y
-        val cached = seasons[y]
+        val cached = seasons[y] ?: cache.season(y)?.let { (it.events to it.savedAt).also { p -> seasons[y] = p } }
         _home.update {
             it.copy(
                 events = cached?.first.orEmpty(),
@@ -128,18 +189,6 @@ class DiscGolfViewModel(
             )
         }
         refreshHome()
-    }
-
-    /** Fetch winners for finished events we don't know yet (they never change once known). */
-    private fun loadWinners(events: List<DgEventSummary>) {
-        val now = today()
-        events.filter { e -> e.endDate?.isBefore(now) == true && e.id !in _home.value.winners }.forEach { e ->
-            viewModelScope.launch {
-                runCatching { repo.winners(e.id) }.onSuccess { w ->
-                    if (w.isNotEmpty()) _home.update { it.copy(winners = it.winners + (e.id to w)) }
-                }
-            }
-        }
     }
 
     /** Search as you type, after a short pause; needs at least 3 characters. */

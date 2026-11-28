@@ -73,8 +73,11 @@ private fun statusColor(game: Game): Color = when (game.state) {
 private fun TeamScore.isDimmed(game: Game) = game.state == GameState.FINAL && !isWinner
 
 @Composable
-private fun teamColor(team: TeamScore, game: Game): Color =
-    if (team.isDimmed(game)) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+private fun teamColor(team: TeamScore, game: Game): Color = when {
+    game.state == GameState.FINAL && team.isWinner -> com.scorecheck.app.ui.theme.WinnerGold
+    team.isDimmed(game) -> MaterialTheme.colorScheme.onSurfaceVariant
+    else -> MaterialTheme.colorScheme.onSurface
+}
 
 @Composable
 private fun FeedCard(game: Game, onClick: () -> Unit, content: @Composable () -> Unit) {
