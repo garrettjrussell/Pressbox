@@ -34,9 +34,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -163,15 +160,20 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         item { SectionHeader("Appearance", Modifier.padding(top = 12.dp)) }
         item {
             Text("Theme", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                ThemeMode.entries.forEachIndexed { i, mode ->
-                    SegmentedButton(
-                        selected = settings.themeMode == mode,
-                        onClick = { store.setThemeMode(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
-                        icon = {},
-                        label = { Text(mode.label, maxLines = 1) },
-                    )
+            // A short radio list: four themes don't fit side by side without cutting off names.
+            Column {
+                ThemeMode.entries.forEach { mode ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .selectable(selected = settings.themeMode == mode, role = Role.RadioButton) { store.setThemeMode(mode) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = settings.themeMode == mode, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(mode.label, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
             Text(
@@ -179,6 +181,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     ThemeMode.DARK -> "Deep charcoal backgrounds."
                     ThemeMode.BLACK -> "Pure black backgrounds save power on OLED screens."
                     ThemeMode.MIDNIGHT -> "Midnight black with electric blue and sunset orange accents."
+                    ThemeMode.PRESS_BOX -> "Graphite greys and one scoreboard-amber accent. Live games get an amber lamp edge."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

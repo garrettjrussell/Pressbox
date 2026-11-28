@@ -37,8 +37,10 @@ event logos from DGPT.com. None of these need an account or an API key.
 - **Team schedules**: tap a team's logo in a game pop-up for a small card with its season,
   results and upcoming games.
 - **Favorites** for teams and tournaments, kept per sport.
-- **Settings**: tab order (up/down arrows), refresh intervals (30 seconds by default) and three dark themes: Dark,
-  Black (OLED) and Midnight (with a subtle glow-and-grain texture).
+- **Settings**: tab order (up/down arrows), refresh intervals (30 seconds by default) and four dark themes: Dark,
+  Black (OLED), Midnight (with a subtle glow-and-grain texture) and Press Box: graphite greys with one
+  scoreboard-amber accent for winners, favorites and a "lamp" edge on live cards, designed with
+  [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
 
 ## Repository layout
 

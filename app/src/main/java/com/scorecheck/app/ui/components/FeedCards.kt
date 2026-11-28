@@ -77,7 +77,7 @@ private fun TeamScore.isDimmed(game: Game) = game.state == GameState.FINAL && !i
 
 @Composable
 private fun teamColor(team: TeamScore, game: Game): Color = when {
-    game.state == GameState.FINAL && team.isWinner -> com.scorecheck.app.ui.theme.WinnerYellow
+    game.state == GameState.FINAL && team.isWinner -> com.scorecheck.app.ui.theme.LocalGameColors.current.winnerText
     team.isDimmed(game) -> MaterialTheme.colorScheme.onSurfaceVariant
     else -> MaterialTheme.colorScheme.onSurface
 }
@@ -88,7 +88,7 @@ private fun FeedCard(game: Game, onClick: () -> Unit, content: @Composable () ->
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().cardEdge(),
         colors = CardDefaults.elevatedCardColors(containerColor = gameContainerColor(game)),
-    ) { content() }
+    ) { LiveLamp(game, content) }
 }
 
 // ---------------------------------------------------------------- Grid

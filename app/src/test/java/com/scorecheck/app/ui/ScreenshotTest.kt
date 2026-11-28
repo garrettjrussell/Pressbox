@@ -84,6 +84,66 @@ class ScreenshotTest {
 
     @Test fun gameCardsMidnight() = gameCards(ThemeMode.MIDNIGHT, "game_cards_midnight")
 
+    @Config(qualifiers = "w400dp-h2400dp-xhdpi")
+    @Test fun pressBoxSettings() {
+        val store = SettingsStore(compose.activity)
+        store.setThemeMode(ThemeMode.PRESS_BOX)
+        compose.setContent {
+            val settings by store.settings.collectAsState()
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+                Scaffold { padding -> SettingsScreen(settings, store, padding) }
+            }
+        }
+        save("press_box_settings")
+    }
+
+    @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")
+
+    /** Press Box (designed with unslop): the CFB tab, then a live game's pop-up. */
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun pressBoxScores() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val repo = object : com.scorecheck.app.data.ScoresRepository() {
+            override suspend fun scoreboard(week: com.scorecheck.app.data.Week?, conference: com.scorecheck.app.data.Conference, season: Int?) =
+                ScoreboardParser.parse(fixture("scoreboard.json"))
+        }
+        val vm = ScoresViewModel(app, repo)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        compose.setContent {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    topBar = { com.scorecheck.app.SportTabs(selected = com.scorecheck.app.data.Sport.COLLEGE_FOOTBALL, onSelect = {}) },
+                    bottomBar = { SampleNavBar(selected = 0) },
+                ) { padding ->
+                    com.scorecheck.app.ui.screens.ScoresScreen(
+                        vm, padding, com.scorecheck.app.data.RefreshInterval.SEC_30, setOf("194"), FeedView.STANDARD,
+                    ) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        save("press_box_scores")
+    }
+
+    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    @Test fun pressBoxDetail() {
+        val live = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.field != null }
+        val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!.let { it.copy(game = it.game.copy(state = com.scorecheck.app.data.GameState.LIVE, statusDetail = live.statusDetail)) }
+        compose.setContent {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+                    GameDetailCard(
+                        state = DetailUiState(game = live, detail = detail, loading = false),
+                        onDismiss = {}, onRefresh = {},
+                        modifier = Modifier.padding(8.dp).fillMaxWidth().heightIn(max = 860.dp),
+                    )
+                }
+            }
+        }
+        save("press_box_detail")
+    }
+
     private fun gameCards(mode: ThemeMode, name: String) {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         // Team logos come from the network, which tests can't reach; stand in a local image so the
