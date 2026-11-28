@@ -19,6 +19,8 @@ data class DgEventSummary(
     val tierLabel: String?,     // e.g. "Major", "A-Tier"
     val location: String?,
     val players: Int?,
+    /** Event logo (from DGPT.com) when known. */
+    val logoUrl: String? = null,
 ) {
     fun isLive(today: LocalDate): Boolean =
         startDate != null && endDate != null && !today.isBefore(startDate) && !today.isAfter(endDate)
@@ -40,7 +42,8 @@ data class DgEventSummary(
      * championships (those share the tier but aren't the pro majors).
      */
     val isProMajor: Boolean
-        get() = (tier.equals("M", ignoreCase = true) || tierLabel.equals("Major", ignoreCase = true)) &&
+        get() = (tier.equals("M", ignoreCase = true) || tier.equals("XM", ignoreCase = true) ||
+            tierLabel.equals("Major", ignoreCase = true)) &&
             NON_PRO_MAJOR.none { name.contains(it, ignoreCase = true) }
 
     /** PDGA marks official Disc Golf Pro Tour events with tier "ES" / "Disc Golf Pro Tour". */
@@ -140,21 +143,6 @@ object PdgaParser {
         root(body)?.get("Tournaments").arr.orEmpty().mapNotNull { summary(it.obj) }
 
     /**
-     * The Disc Golf Pro Tour season for [year], from a "DGPT" search: only events carrying PDGA's
-     * official Pro Tour tier (not Q-Series, qualifiers or other events that mention DGPT), by date.
-     */
-    fun dgptSeason(body: String, year: Int): List<DgEventSummary> =
-        searchResults(body)
-            .filter { it.isDgpt && it.startDate?.year == year }
-            .sortedBy { it.startDate }
-
-    /** The pro Majors for [year], from a search on the year. */
-    fun proMajors(body: String, year: Int): List<DgEventSummary> =
-        searchResults(body)
-            .filter { it.isProMajor && it.startDate?.year == year }
-            .sortedBy { it.startDate }
-
-    /**
      * Division winners from the "top players" feed: 1st place in each division's final standings.
      * MPO and FPO come first. Only meaningful once the event is over.
      */
@@ -248,19 +236,28 @@ open class DiscGolfRepository {
         PdgaParser.recentEvents(get("$BASE/live_results_fetch_recent_events"))
     }
 
-    /** This year's Disc Golf Pro Tour schedule (past, live and upcoming events). */
-    open suspend fun dgptSeason(year: Int): List<DgEventSummary> = withContext(Dispatchers.IO) {
-        PdgaParser.dgptSeason(get("$BASE/live_results_fetch_events_by_query?Query=DGPT"), year)
+    /**
+     * The main feed for [year]: Disc Golf Pro Tour events and pro Majors from PDGA's tournament search
+     * (every year is available), with logos and titles from DGPT.com's schedule where it has them.
+     */
+    open suspend fun proSeason(year: Int): List<DgEventSummary> = withContext(Dispatchers.IO) {
+        val events = mutableListOf<DgEventSummary>()
+        for (page in 0 until MAX_TOUR_PAGES) {
+            val p = PdgaTourParser.page(get(pdgaTourSearchUrl(year, page)))
+            events += p.events
+            if (!p.hasNext) break
+        }
+        val dgpt = if (year >= DGPT_SCHEDULE_FROM) {
+            runCatching {
+                DgptScheduleParser.items(
+                    post(DGPT_AJAX, "action=rk_get_schedule_items&range=full_schedule&year=$year&classification=all")
+                )
+            }.getOrDefault(emptyMap())
+        } else {
+            emptyMap()
+        }
+        buildSeason(events, dgpt)
     }
-
-    /** This year's pro Majors (Champions Cup, European Open, Worlds, USDGC, ...). */
-    open suspend fun proMajors(year: Int): List<DgEventSummary> = withContext(Dispatchers.IO) {
-        PdgaParser.proMajors(get("$BASE/live_results_fetch_events_by_query?Query=$year"), year)
-    }
-
-    /** The main feed: DGPT events and pro Majors for the year, in date order. */
-    open suspend fun proSeason(year: Int): List<DgEventSummary> =
-        (dgptSeason(year) + proMajors(year)).distinctBy { it.id }.sortedBy { it.startDate }
 
     /** Division winners of a finished event (small "top players" feed). */
     open suspend fun winners(eventId: String): List<DgWinner> = withContext(Dispatchers.IO) {
@@ -280,13 +277,31 @@ open class DiscGolfRepository {
             ?: throw IOException("Leaderboard unavailable")
     }
 
+    private fun post(url: String, form: String): String {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 20_000
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+            conn.setRequestProperty("User-Agent", "Sportscast-Android")
+            conn.outputStream.use { it.write(form.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) throw IOException("DGPT returned HTTP $code")
+            return conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     private fun get(url: String): String {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 20_000
             conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("User-Agent", "Scorecheck-Android")
+            conn.setRequestProperty("User-Agent", "Sportscast-Android")
             val code = conn.responseCode
             if (code !in 200..299) throw IOException("PDGA returned HTTP $code")
             return conn.inputStream.bufferedReader().use { it.readText() }
@@ -297,5 +312,8 @@ open class DiscGolfRepository {
 
     companion object {
         private const val BASE = "https://www.pdga.com/apps/tournament/live-api"
+        private const val DGPT_AJAX = "https://www.dgpt.com/wp-admin/admin-ajax.php"
+        private const val DGPT_SCHEDULE_FROM = 2024
+        private const val MAX_TOUR_PAGES = 4
     }
 }

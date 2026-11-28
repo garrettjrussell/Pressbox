@@ -47,12 +47,12 @@ android {
         signingConfigs.getByName("debug")
     }
 
-    // Name the installable file after the app, e.g. Scorecheck-0.1.0.apk, instead of app-debug.apk.
+    // Name the installable file after the app, e.g. Sportscast-0.1.0.apk, instead of app-debug.apk.
     applicationVariants.all {
         val variant = this
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "Scorecheck-${variant.versionName}.apk"
+                "Sportscast-${variant.versionName}.apk"
         }
     }
 
@@ -101,6 +101,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.material.kolor)
+    implementation(libs.androidx.palette)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     implementation(libs.kotlinx.serialization.json)

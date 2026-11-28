@@ -25,7 +25,7 @@ import com.scorecheck.app.data.ScoreboardParser
 import com.scorecheck.app.ui.components.GameCard
 import com.scorecheck.app.ui.components.SectionHeader
 import com.scorecheck.app.ui.screens.gameDetailItems
-import com.scorecheck.app.ui.theme.ScorecheckTheme
+import com.scorecheck.app.ui.theme.SportscastTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
@@ -95,7 +95,7 @@ class ScreenshotTest {
                 androidx.compose.ui.platform.LocalInspectionMode provides true,
                 coil3.compose.LocalAsyncImagePreviewHandler provides coil3.compose.AsyncImagePreviewHandler { stand().asImage() },
             ) {
-            ScorecheckTheme(mode = mode) {
+            SportscastTheme(mode = mode) {
                 Column(
                     Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -120,7 +120,7 @@ class ScreenshotTest {
         // Repeat the fixture games so the grid shows several rows.
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.DARK) {
+            SportscastTheme(mode = ThemeMode.DARK) {
                 LazyVerticalGrid(
                     columns = view.columns,
                     contentPadding = PaddingValues(16.dp),
@@ -142,14 +142,14 @@ class ScreenshotTest {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
+            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
                     Scaffold(
                         containerColor = Color.Transparent,
                         topBar = {
                             com.scorecheck.app.SportTabs(
                                 selected = com.scorecheck.app.data.Sport.COLLEGE_FOOTBALL,
-                                onSelect = {}, feedView = FeedView.STANDARD, onFeedView = {},
+                                onSelect = {},
                             )
                         },
                         bottomBar = { SampleNavBar(selected = 0) },
@@ -170,17 +170,35 @@ class ScreenshotTest {
 
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun discGolfWeek() {
-        val events = (com.scorecheck.app.data.PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026) +
-            com.scorecheck.app.data.PdgaParser.proMajors(fixture("pdga_year.json"), 2026)).sortedBy { it.startDate }.takeLast(7)
-        val today = events[3].startDate!!   // so the list shows finished, live and upcoming events
+        val all = com.scorecheck.app.data.buildSeason(
+            com.scorecheck.app.data.PdgaTourParser.page(fixture("pdga_tour_p0.html")).events,
+            com.scorecheck.app.data.DgptScheduleParser.items(fixture("dgpt_schedule.html")),
+        )
+        // Logo events first (stand-in image below), then a couple without logos.
+        val events = all.filter { it.logoUrl != null }.take(4) + all.filter { it.logoUrl == null }.take(2)
+        val today = events[1].startDate!!   // so the list shows finished, live and upcoming events
+        val gradients = listOf(
+            com.scorecheck.app.ui.components.LogoColors.fromSwatches(0xFFFF7A1A.toInt(), 0xFF7A2E00.toInt(), null, null, null),
+            com.scorecheck.app.ui.components.LogoColors.fromSwatches(0xFF2F6BFF.toInt(), 0xFF0A1F66.toInt(), null, null, null),
+            com.scorecheck.app.ui.components.LogoColors.fromSwatches(0xFF22884C.toInt(), 0xFF0B3D20.toInt(), null, null, null),
+            com.scorecheck.app.ui.components.LogoColors.fromSwatches(0xFFB0186E.toInt(), 0xFF3F0828.toInt(), null, null, null),
+        )
         val winners = com.scorecheck.app.data.PdgaParser.winners(fixture("pdga_top_players.json"))
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
+            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionHeader("2026 DGPT & Majors")
-                        events.forEach { e ->
-                            com.scorecheck.app.ui.screens.EventRow(e, starred = e == events[1], live = e.isLive(today), onClick = {}, today = today, winners = winners)
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalInspectionMode provides true,
+                        coil3.compose.LocalAsyncImagePreviewHandler provides coil3.compose.AsyncImagePreviewHandler { logo().asImage() },
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SectionHeader("2026 DGPT & Majors")
+                            events.forEachIndexed { i, e ->
+                                com.scorecheck.app.ui.screens.EventRow(
+                                    e, starred = i == 2, live = e.isLive(today), onClick = {}, today = today,
+                                    winners = winners, gradient = gradients.getOrNull(i)?.takeIf { e.logoUrl != null },
+                                )
+                            }
                         }
                     }
                 }
@@ -189,13 +207,21 @@ class ScreenshotTest {
         save("discgolf_week")
     }
 
+    /** Stand-in for a network event logo: a coloured badge drawn in code. */
+    private fun logo(): android.graphics.drawable.Drawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            colors = intArrayOf(0xFFFF7A1A.toInt(), 0xFF2F6BFF.toInt())
+            setSize(160, 120)
+        }
+
     @Config(qualifiers = "w400dp-h1000dp-xhdpi")
     @Test fun discGolfLeaderboard() {
         val ev = com.scorecheck.app.data.PdgaParser.event("96402", fixture("pdga_event.json"))!!
         val rd = com.scorecheck.app.data.PdgaParser.round(fixture("pdga_round_final.json"), "MPO", 3)!!
         val summary = com.scorecheck.app.data.DgEventSummary("96402", ev.name, ev.startDate, ev.endDate, "ES", ev.tierLabel, ev.location, 136)
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
+            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF222222)), contentAlignment = Alignment.Center) {
                     com.scorecheck.app.ui.screens.DiscGolfEventCard(
                         state = com.scorecheck.app.ui.DgEventState(summary, ev, "MPO", 3, rd, loading = false, winners = mapOf("MPO" to rd.players.first())),
@@ -215,10 +241,11 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun sportTabs() {
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
+            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.SportTabs(
-                    selected = com.scorecheck.app.data.Sport.NFL,
-                    onSelect = {}, feedView = FeedView.STANDARD, onFeedView = {},
+                    selected = com.scorecheck.app.data.Sport.DISC_GOLF,
+                    onSelect = {},
+                    trailing = { com.scorecheck.app.ui.screens.YearPicker(2026, (2026 downTo 2022).toList()) {} },
                 )
             }
         }
@@ -230,7 +257,7 @@ class ScreenshotTest {
         val store = SettingsStore(compose.activity)
         compose.setContent {
             val settings by store.settings.collectAsState()
-            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
+            SportscastTheme(mode = ThemeMode.MIDNIGHT) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 2) }) { padding ->
                     SettingsScreen(settings.copy(themeMode = ThemeMode.MIDNIGHT, favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
                 }
@@ -243,7 +270,7 @@ class ScreenshotTest {
     @Test fun blackTheme() {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.BLACK) {
+            SportscastTheme(mode = ThemeMode.BLACK) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 0) }) { padding ->
                     Column(
                         Modifier.padding(padding).padding(16.dp),
@@ -271,7 +298,7 @@ class ScreenshotTest {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            ScorecheckTheme() {
+            SportscastTheme() {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     // Note: Robolectric doesn't render RenderEffect, so the real app's background blur isn't visible here.
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -294,7 +321,7 @@ class ScreenshotTest {
     @Test fun gameDetailPopupPregame() {
         val pre = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.id == "403" }
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.DARK) {
+            SportscastTheme(mode = ThemeMode.DARK) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF333333)), contentAlignment = Alignment.Center) {
                     GameDetailCard(
                         state = DetailUiState(
@@ -315,7 +342,7 @@ class ScreenshotTest {
     @Test fun gameDetail() {
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            ScorecheckTheme() {
+            SportscastTheme() {
                 LazyColumn(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                     contentPadding = PaddingValues(16.dp),

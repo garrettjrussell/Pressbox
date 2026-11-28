@@ -32,6 +32,7 @@ import com.scorecheck.app.ui.DiscGolfViewModel
 import com.scorecheck.app.ui.screens.DiscGolfEventDialog
 import com.scorecheck.app.ui.screens.DiscGolfLiveScreen
 import com.scorecheck.app.ui.screens.DiscGolfSearchScreen
+import com.scorecheck.app.ui.screens.YearPicker
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -73,7 +74,7 @@ import com.scorecheck.app.ui.screens.LiveScreen
 import com.scorecheck.app.ui.screens.ResultsScreen
 import com.scorecheck.app.ui.screens.SettingsScreen
 import com.scorecheck.app.ui.theme.AppBackdrop
-import com.scorecheck.app.ui.theme.ScorecheckTheme
+import com.scorecheck.app.ui.theme.SportscastTheme
 import androidx.compose.material3.TopAppBarDefaults
 
 class MainActivity : ComponentActivity() {
@@ -91,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
-                ScorecheckTheme(mode = settings.themeMode) {
+                SportscastTheme(mode = settings.themeMode) {
                     AppBackdrop(settings.themeMode) { HomeScreen(settings, store) }
                 }
             }
@@ -143,12 +144,15 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 )
             } else {
+                val dgYear by discGolf.year.collectAsStateWithLifecycle()
                 SportTabs(
                     selected = sport,
                     onSelect = { sport = it },
-                    // The grid/list toggle applies to the football feeds only.
-                    feedView = settings.feedView.takeIf { !isDiscGolf },
-                    onFeedView = store::setFeedView,
+                    trailing = {
+                        // Football: grid/list toggle. Disc golf: season picker.
+                        if (isDiscGolf) YearPicker(dgYear, discGolf.years, discGolf::setYear)
+                        else ViewPicker(settings.feedView, store::setFeedView)
+                    },
                 )
             }
         },
@@ -219,8 +223,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
 internal fun SportTabs(
     selected: Sport,
     onSelect: (Sport) -> Unit,
-    feedView: FeedView?,
-    onFeedView: (FeedView) -> Unit,
+    trailing: @Composable () -> Unit = {},
 ) {
     Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
         Row(
@@ -243,8 +246,7 @@ internal fun SportTabs(
                     )
                 }
             }
-            // Keep the row height steady when the toggle is hidden (disc golf).
-            if (feedView != null) ViewPicker(feedView, onFeedView) else Spacer(Modifier.size(48.dp))
+            trailing()
         }
     }
 }

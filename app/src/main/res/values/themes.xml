@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.Scorecheck" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Sportscast" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
     </style>
 </resources>

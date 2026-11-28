@@ -63,6 +63,16 @@ class DiscGolfViewModel(
     private val _home = MutableStateFlow(DgHomeState())
     val home: StateFlow<DgHomeState> = _home.asStateFlow()
 
+    /** The season shown on the main feed. */
+    private val _year = MutableStateFlow(today().year)
+    val year: StateFlow<Int> = _year.asStateFlow()
+
+    /** This year and the four before it. */
+    val years: List<Int> get() = (today().year downTo today().year - 4).toList()
+
+    /** Loaded seasons by year, with when they were fetched. Past seasons never change. */
+    private val seasons = mutableMapOf<Int, Pair<List<DgEventSummary>, Instant>>()
+
     private val _search = MutableStateFlow(DgSearchState())
     val search: StateFlow<DgSearchState> = _search.asStateFlow()
 
@@ -79,21 +89,45 @@ class DiscGolfViewModel(
      * refreshed separately inside the event card.
      */
     fun refreshHome(manual: Boolean = false) {
-        val last = _home.value.lastUpdated
-        if (!manual && last != null && Instant.now().toEpochMilli() - last.toEpochMilli() < SEASON_MAX_AGE_MS) return
+        val y = _year.value
+        val cached = seasons[y]
+        if (!manual && cached != null) {
+            val fresh = y < today().year || Instant.now().toEpochMilli() - cached.second.toEpochMilli() < SEASON_MAX_AGE_MS
+            if (fresh) return
+        }
         if (manual) _home.update { it.copy(refreshing = true) }
         if (homeJob?.isActive == true) return
         homeJob = viewModelScope.launch {
             _home.update { it.copy(loading = true) }
-            runCatching { repo.proSeason(today().year) }
+            runCatching { repo.proSeason(y) }
                 .onSuccess { list ->
-                    _home.update {
-                        it.copy(loading = false, refreshing = false, events = list, lastUpdated = Instant.now(), error = null)
+                    val now = Instant.now()
+                    seasons[y] = list to now
+                    if (_year.value == y) {
+                        _home.update { it.copy(loading = false, refreshing = false, events = list, lastUpdated = now, error = null) }
                     }
                     loadWinners(list)
                 }
                 .onFailure { e -> _home.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
         }
+    }
+
+    /** Switch the main feed to another season; cached seasons show instantly. */
+    fun setYear(y: Int) {
+        if (y == _year.value) return
+        homeJob?.cancel()
+        _year.value = y
+        val cached = seasons[y]
+        _home.update {
+            it.copy(
+                events = cached?.first.orEmpty(),
+                lastUpdated = cached?.second,
+                loading = cached == null,
+                refreshing = false,
+                error = null,
+            )
+        }
+        refreshHome()
     }
 
     /** Fetch winners for finished events we don't know yet (they never change once known). */

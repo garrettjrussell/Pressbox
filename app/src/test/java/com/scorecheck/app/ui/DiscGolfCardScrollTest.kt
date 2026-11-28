@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import com.scorecheck.app.data.DgEventSummary
 import com.scorecheck.app.data.PdgaParser
 import com.scorecheck.app.ui.screens.DiscGolfEventCard
-import com.scorecheck.app.ui.theme.ScorecheckTheme
+import com.scorecheck.app.ui.theme.SportscastTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +34,7 @@ class DiscGolfCardScrollTest {
         var state by mutableStateOf(DgEventState(summary))   // as opened: header only, scores loading
 
         compose.setContent {
-            ScorecheckTheme {
+            SportscastTheme {
                 DiscGolfEventCard(
                     state = state, live = false, starred = false,
                     onToggleStar = {}, onDivision = {}, onRound = {}, onRetry = {}, onClose = {},

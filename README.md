@@ -1,4 +1,4 @@
-# Scorecheck
+# Sportscast
 
 A simple Android sports score app for college football (FBS), the NFL and PDGA disc golf, each in its own tab at the top.
 
@@ -18,7 +18,9 @@ Football data comes from ESPN's public scoreboard endpoint (unofficial, no API k
 PDGA Live's public feeds (`www.pdga.com/apps/tournament/live-api/...`). The main Disc Golf feed is the
 current year's Disc Golf Pro Tour season (PDGA tier "Disc Golf Pro Tour") plus the pro Majors (Champions
 Cup, European Open, US Women's, Pro Worlds, USDGC), with MPO/FPO winners on finished events; every other
-event is searchable on the Events tab. Event pop-ups show round leaderboards with hole-by-hole scores.
+event is searchable on the Events tab. Seasons come from PDGA's tournament search (any year; the app offers
+the current season and the four before it), with event logos and titles from DGPT.com's schedule (2024 on).
+Cards take a gradient from each event's logo and show the DGPT or PDGA Major badge. Event pop-ups show round leaderboards with hole-by-hole scores.
 Sports are entries in the `League` enum in `data/Models.kt` (college football, NFL); add more there.
 
 ## Build
@@ -26,8 +28,8 @@ Sports are entries in the `League` enum in `data/Models.kt` (college football, N
 Requires JDK 17+ and the Android SDK (API 35).
 
 ```
-./gradlew assembleRelease      # app/build/outputs/apk/release/Scorecheck-<version>.apk (optimized; use this one on a phone)
-./gradlew assembleDebug        # app/build/outputs/apk/debug/Scorecheck-<version>.apk (debuggable; noticeably slower scrolling)
+./gradlew assembleRelease      # app/build/outputs/apk/release/Sportscast-<version>.apk (optimized; use this one on a phone)
+./gradlew assembleDebug        # app/build/outputs/apk/debug/Sportscast-<version>.apk (debuggable; noticeably slower scrolling)
 ```
 
 Each build is versioned by its build time (UTC), e.g. `2026.11.28.1430`, so every new APK installs over

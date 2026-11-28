@@ -8,6 +8,9 @@ import com.scorecheck.app.data.DgEventSummary
 import com.scorecheck.app.data.DgRound
 import com.scorecheck.app.data.DiscGolfRepository
 import com.scorecheck.app.data.PdgaParser
+import com.scorecheck.app.data.PdgaTourParser
+import com.scorecheck.app.data.DgptScheduleParser
+import com.scorecheck.app.data.buildSeason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,12 +26,12 @@ class DiscGolfViewModelTest {
 
     private inner class FixtureRepo : DiscGolfRepository() {
         val roundRequests = mutableListOf<Pair<String, Int>>()
-        var seasonCalls = 0
-        override suspend fun dgptSeason(year: Int): List<DgEventSummary> {
-            seasonCalls++
-            return PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026)
+        val seasonCalls = mutableMapOf<Int, Int>()
+        override suspend fun proSeason(year: Int): List<DgEventSummary> {
+            seasonCalls[year] = (seasonCalls[year] ?: 0) + 1
+            val events = PdgaTourParser.page(fixture("pdga_tour_p0.html")).events + PdgaTourParser.page(fixture("pdga_tour_p1.html")).events
+            return buildSeason(events, DgptScheduleParser.items(fixture("dgpt_schedule.html")))
         }
-        override suspend fun proMajors(year: Int) = PdgaParser.proMajors(fixture("pdga_year.json"), 2026)
         override suspend fun winners(eventId: String) = PdgaParser.winners(fixture("pdga_top_players.json"))
         override suspend fun event(id: String): DgEvent = PdgaParser.event(id, fixture("pdga_event.json"))!!
         override suspend fun round(eventId: String, division: String, round: Int): DgRound {
@@ -86,7 +89,7 @@ class DiscGolfViewModelTest {
         val vm = vmOn("2026-11-28")
         vm.refreshHome(); idle()
         val events = vm.home.value.events
-        assertEquals(11, events.size)                                   // 6 DGPT + 5 pro majors
+        assertEquals(22, events.size)                                   // 18 DGPT + 4 pro majors
         assertTrue(events.all { it.isDgpt || it.isProMajor })
         assertEquals(events.sortedBy { it.startDate }, events)
         // Every event has finished by late November, so each gets its winners.
@@ -99,8 +102,22 @@ class DiscGolfViewModelTest {
         val vm = vmOn("2026-11-28", repo)
         vm.refreshHome(); idle()
         vm.refreshHome(); idle()                 // timer tick shortly after: cached
-        assertEquals(1, repo.seasonCalls)
+        assertEquals(1, repo.seasonCalls[2026])
         vm.refreshHome(manual = true); idle()    // pull-to-refresh
-        assertEquals(2, repo.seasonCalls)
+        assertEquals(2, repo.seasonCalls[2026])
+    }
+
+    @Test fun yearPickerOffersFiveSeasonsAndCachesPastOnes() {
+        val repo = FixtureRepo()
+        val vm = vmOn("2026-11-28", repo)
+        assertEquals(listOf(2026, 2025, 2024, 2023, 2022), vm.years)
+        vm.refreshHome(); idle()
+        vm.setYear(2023); idle()
+        assertEquals(2023, vm.year.value)
+        assertEquals(1, repo.seasonCalls[2023])
+        vm.setYear(2026); idle()                 // back: cached, no refetch
+        vm.setYear(2023); idle()                 // past season: cached for good
+        assertEquals(1, repo.seasonCalls[2023])
+        assertEquals(1, repo.seasonCalls[2026])
     }
 }

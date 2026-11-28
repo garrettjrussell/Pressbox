@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Search
@@ -31,6 +33,8 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +60,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.scorecheck.app.R
+import com.scorecheck.app.ui.components.LogoGradient
+import com.scorecheck.app.ui.components.rememberLogoGradient
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -123,9 +135,10 @@ fun DiscGolfLiveScreen(
     onOpen: (DgEventSummary) -> Unit,
 ) {
     val state by viewModel.home.collectAsStateWithLifecycle()
+    val year by viewModel.year.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val intervalMs = refresh.millis
-    LaunchedEffect(lifecycleOwner, intervalMs, viewModel) {
+    LaunchedEffect(lifecycleOwner, intervalMs, viewModel, year) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.refreshHome()
             if (intervalMs == null) return@repeatOnLifecycle
@@ -160,7 +173,7 @@ fun DiscGolfLiveScreen(
             state.lastUpdated?.let { updated ->
                 item {
                     Text(
-                        "${today.year} DGPT & Majors  ·  Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}  ·  Scores from PDGA Live",
+                        "$year DGPT & Majors  ·  Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}  ·  Scores from PDGA Live",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -186,7 +199,7 @@ fun DiscGolfLiveScreen(
                 item {
                     EmptyState(
                         icon = Icons.Outlined.EventBusy,
-                        title = "No ${today.year} DGPT or Major events posted yet",
+                        title = "No $year DGPT or Major events posted yet",
                         message = "Every other event is on the Events tab.",
                     )
                 }
@@ -206,7 +219,10 @@ private fun LazyListScope.eventSection(
     if (events.isEmpty()) return
     item(key = "h-$title", contentType = "header") { SectionHeader(title) }
     items(events, key = { "$title-${it.id}" }, contentType = { "event" }) { e ->
-        EventRow(e, starred = e.id in favoriteIds, live = e.isLive(today), onClick = { onOpen(e) }, today = today, winners = winners[e.id].orEmpty())
+        EventRow(
+            e, starred = e.id in favoriteIds, live = e.isLive(today), onClick = { onOpen(e) }, today = today,
+            winners = winners[e.id].orEmpty(), gradient = rememberLogoGradient(e.logoUrl),
+        )
     }
 }
 
@@ -289,10 +305,13 @@ fun EventRow(
     onClick: () -> Unit,
     today: LocalDate = LocalDate.now(),
     winners: List<DgWinner> = emptyList(),
+    gradient: LogoGradient? = null,
 ) {
     val finished = !live && event.endDate?.isBefore(today) == true
-    // Same colours as the football cards: blue while live, the finished-game red when over.
+    // With a logo, the card takes its colours from it. Without one, the same status colours as the
+    // football cards: blue while live, the finished-game red when over.
     val container = when {
+        gradient != null -> Color.Transparent
         live -> LocalGameColors.current.liveContainer
         finished -> LocalGameColors.current.finalContainer
         else -> MaterialTheme.colorScheme.surfaceContainerLow
@@ -302,7 +321,24 @@ fun EventRow(
         modifier = Modifier.fillMaxWidth().cardEdge(),
         colors = CardDefaults.elevatedCardColors(containerColor = container, contentColor = MaterialTheme.colorScheme.onSurface),
     ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .then(
+                    if (gradient != null) Modifier.background(Brush.linearGradient(listOf(gradient.start, gradient.end)))
+                    else Modifier
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            event.logoUrl?.let { url ->
+                Box(
+                    Modifier.size(width = 64.dp, height = 48.dp).clip(RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                }
+                Spacer(Modifier.width(12.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (live) {
@@ -342,7 +378,11 @@ fun EventRow(
                 if (finished && winners.isNotEmpty()) WinnersLine(winners.take(2))
             }
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp)) {
-                (if (event.isProMajor) "Major" else if (event.isDgpt) "DGPT" else event.tierLabel)?.let { TierBadge(it) }
+                when {
+                    event.isProMajor -> TourBadge(R.drawable.badge_pdga_major, "PDGA Major", height = 26.dp)
+                    event.isDgpt -> TourBadge(R.drawable.badge_dgpt, "DGPT", height = 22.dp)
+                    else -> event.tierLabel?.let { TierBadge(it) }
+                }
                 event.players?.let {
                     Text(
                         if (it == 1) "1 player" else "$it players",
@@ -357,6 +397,27 @@ fun EventRow(
 }
 
 private val Gold = Color(0xFFFFC94D)
+
+/** "2026 ▾": pick which season the Disc Golf main feed shows (this year and the four before). */
+@Composable
+fun YearPicker(year: Int, years: List<Int>, onYear: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) {
+            Text("$year", style = MaterialTheme.typography.titleSmall)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose season")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            years.forEach { y ->
+                DropdownMenuItem(
+                    text = { Text("$y season") },
+                    onClick = { open = false; onYear(y) },
+                    trailingIcon = if (y == year) { { Icon(Icons.Filled.Check, contentDescription = "Selected") } } else null,
+                )
+            }
+        }
+    }
+}
 
 /** "🏆 MPO G. Buhr −11 · FPO H. Handley −9" on finished event cards, in gold. */
 @Composable
@@ -378,6 +439,17 @@ private fun WinnersLine(winners: List<DgWinner>) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** The tour's own badge artwork (bundled, so it shows offline and for older seasons too). */
+@Composable
+private fun TourBadge(res: Int, description: String, height: androidx.compose.ui.unit.Dp) {
+    Image(
+        painter = painterResource(res),
+        contentDescription = description,
+        contentScale = ContentScale.Fit,
+        modifier = Modifier.height(height),
+    )
 }
 
 @Composable
@@ -458,7 +530,13 @@ internal fun DiscGolfEventCard(
         modifier = modifier.animateContentSize(),
     ) {
         // Header: name, dates, star and close
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.Top) {
+            state.summary.logoUrl?.let { url ->
+                AsyncImage(
+                    model = url, contentDescription = null, contentScale = ContentScale.Fit,
+                    modifier = Modifier.padding(top = 6.dp, end = 12.dp).size(width = 72.dp, height = 56.dp),
+                )
+            }
             Column(Modifier.weight(1f).padding(top = 6.dp)) {
                 Text(
                     ev?.name ?: state.summary.name,
