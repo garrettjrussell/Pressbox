@@ -60,7 +60,10 @@ data class Settings(
     val themeMode: ThemeMode = ThemeMode.DEFAULT,
     val favorites: List<FavoriteTeam> = emptyList(),
     val feedView: FeedView = FeedView.DEFAULT,
+    val favoriteEvents: List<FavoriteEvent> = emptyList(),
 ) {
+    val favoriteEventIds: Set<String> get() = favoriteEvents.mapTo(HashSet()) { it.id }
+
     fun favoriteIds(league: League): Set<String> =
         favorites.filter { it.league == league }.mapTo(HashSet()) { it.id }
 }
@@ -77,6 +80,7 @@ class SettingsStore internal constructor(context: Context) {
             themeMode = prefs.enum(KEY_MODE, ThemeMode.DEFAULT),
             favorites = decodeFavorites(prefs.getString(KEY_FAVORITES, null)),
             feedView = prefs.enum(KEY_FEED_VIEW, FeedView.DEFAULT),
+            favoriteEvents = decodeEvents(prefs.getString(KEY_FAVORITE_EVENTS, null)),
         )
     )
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -96,6 +100,15 @@ class SettingsStore internal constructor(context: Context) {
         _settings.update { it.copy(favorites = updated) }
     }
 
+    /** Star or un-star a disc golf tournament. Newest events first. */
+    fun toggleFavoriteEvent(event: FavoriteEvent) {
+        val current = _settings.value.favoriteEvents
+        val updated = if (current.any { it.id == event.id }) current.filterNot { it.id == event.id }
+        else (current + event).sortedByDescending { it.startDate ?: "" }
+        prefs.edit().putString(KEY_FAVORITE_EVENTS, encodeEvents(updated)).apply()
+        _settings.update { it.copy(favoriteEvents = updated) }
+    }
+
     private fun save(key: String, value: Enum<*>, change: (Settings) -> Settings) {
         prefs.edit().putString(key, value.name).apply()
         _settings.update(change)
@@ -110,6 +123,34 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_MODE = "theme_mode"
         private const val KEY_FAVORITES = "favorites"
         private const val KEY_FEED_VIEW = "feed_view"
+        private const val KEY_FAVORITE_EVENTS = "favorite_events"
+
+        internal fun encodeEvents(list: List<FavoriteEvent>): String = JsonArray(
+            list.map { e ->
+                buildJsonObject {
+                    put("id", e.id)
+                    put("name", e.name)
+                    e.startDate?.let { put("start", it) }
+                    e.endDate?.let { put("end", it) }
+                    e.location?.let { put("location", it) }
+                    e.tierLabel?.let { put("tier", it) }
+                }
+            }
+        ).toString()
+
+        internal fun decodeEvents(raw: String?): List<FavoriteEvent> = runCatching {
+            espnJson.parseToJsonElement(raw ?: return emptyList()).arr.orEmpty().mapNotNull { v ->
+                val o = v.obj ?: return@mapNotNull null
+                FavoriteEvent(
+                    id = o["id"].str ?: return@mapNotNull null,
+                    name = o["name"].str ?: "Tournament",
+                    startDate = o["start"].str,
+                    endDate = o["end"].str,
+                    location = o["location"].str,
+                    tierLabel = o["tier"].str,
+                )
+            }
+        }.getOrDefault(emptyList())
 
         internal fun encodeFavorites(list: List<FavoriteTeam>): String = JsonArray(
             list.map { f ->

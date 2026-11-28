@@ -42,6 +42,13 @@ enum class League(
     val hasConferencePicker: Boolean get() = conferences.size > 1
 }
 
+/** A tab across the top. Football tabs read ESPN ([league]); disc golf reads PDGA Live. */
+enum class Sport(val tabLabel: String, val league: League?) {
+    COLLEGE_FOOTBALL("College", League.COLLEGE_FOOTBALL),
+    NFL("NFL", League.NFL),
+    DISC_GOLF("Disc Golf", null),
+}
+
 /** An ESPN "groups" filter; a null [id] means no filter (the whole league). */
 data class Conference(val id: String?, val name: String)
 

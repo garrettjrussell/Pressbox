@@ -95,6 +95,24 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
             }
         }
 
+        if (settings.favoriteEvents.isNotEmpty()) {
+            item { SectionHeader("Starred disc golf events", Modifier.padding(top = 12.dp)) }
+            items(settings.favoriteEvents, key = { "event-${it.id}" }) { e ->
+                ListItem(
+                    headlineContent = { Text(e.name) },
+                    supportingContent = {
+                        Text(listOfNotNull(e.toSummary().let { s -> s.dateLabel() }, e.location).joinToString("  ·  "))
+                    },
+                    trailingContent = {
+                        IconButton(onClick = { store.toggleFavoriteEvent(e) }) {
+                            Icon(Icons.Filled.Star, contentDescription = "Unstar ${e.name}", tint = MaterialTheme.colorScheme.tertiary)
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+
         item { SectionHeader("Score updates", Modifier.padding(top = 12.dp)) }
         item {
             OutlinedCard(Modifier.fillMaxWidth()) {

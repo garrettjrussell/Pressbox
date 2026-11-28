@@ -1,0 +1,75 @@
+package com.scorecheck.app.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+/** Fixtures are trimmed copies of real PDGA Live responses. */
+class PdgaParserTest {
+    private fun fixture(name: String) = javaClass.classLoader!!.getResource(name)!!.readText()
+
+    @Test fun recentEventsSkipLeaguesAndParseDates() {
+        val events = PdgaParser.recentEvents(fixture("pdga_recent.json"))
+        assertEquals(5, events.size)
+        val e = events.first()
+        assertTrue(e.name.isNotBlank())
+        assertTrue(e.startDate != null && e.endDate != null)
+        assertTrue(events.all { it.tier != "L" })
+    }
+
+    @Test fun liveMeansTodayIsWithinTheEventDates() {
+        val e = DgEventSummary("1", "X", LocalDate.of(2026, 11, 28), LocalDate.of(2026, 11, 29), "B", "B-Tier", null, 10)
+        assertTrue(e.isLive(LocalDate.of(2026, 11, 29)))
+        assertFalse(e.isLive(LocalDate.of(2026, 11, 30)))
+        assertFalse(e.isLive(LocalDate.of(2026, 11, 27)))
+    }
+
+    @Test fun biggerTiersSortFirst() {
+        fun t(tier: String) = DgEventSummary("1", "X", null, null, tier, null, null, null).tierRank
+        assertTrue(t("M") < t("ES"))
+        assertTrue(t("ES") < t("A"))
+        assertTrue(t("A") < t("B"))
+        assertTrue(t("B") < t("C"))
+    }
+
+    @Test fun searchResultsAreDeduplicatedNewestFirst() {
+        val r = PdgaParser.searchResults(fixture("pdga_search.json"))
+        assertEquals(r.map { it.id }.distinct(), r.map { it.id })
+        assertEquals(r.sortedByDescending { it.startDate }, r)
+    }
+
+    @Test fun eventHasDivisionsAndRoundsIncludingPlayoff() {
+        val ev = PdgaParser.event("96402", fixture("pdga_event.json"))!!
+        assertEquals("DGPT - MVP Big Easy Open", ev.name)
+        assertEquals(listOf("MPO", "FPO"), ev.divisions.map { it.code })
+        assertEquals(listOf(1, 2, 3, 13), ev.rounds.map { it.number })
+        assertEquals("Playoff", ev.rounds.last().label)
+        assertEquals(99, ev.divisions.first().players)
+    }
+
+    @Test fun roundLeaderboard() {
+        val rd = PdgaParser.round(fixture("pdga_round.json"), "MPO", 1)!!
+        assertEquals(18, rd.holes.size)
+        assertEquals(4, rd.holes.first().par)
+        val leader = rd.players.first()
+        assertEquals("Ty Love", leader.name)
+        assertEquals(1, leader.place)
+        assertEquals(-9, leader.toPar)
+        assertEquals(-6, leader.roundToPar)
+        assertEquals(63, leader.roundScore)
+        assertTrue(leader.completed)
+        assertEquals(18, leader.holeScores.count { it != null })
+        assertEquals(3, leader.holeScores.first())
+    }
+
+    @Test fun playerStillOnCourseShowsHolesPlayed() {
+        val rd = PdgaParser.round(fixture("pdga_round.json"), "MPO", 1)!!
+        val mid = rd.players.first { !it.completed }
+        assertEquals(12, mid.played)
+        assertEquals(12, mid.holeScores.count { it != null })
+        assertNull(mid.holeScores.last())
+    }
+}

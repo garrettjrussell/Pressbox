@@ -1,6 +1,6 @@
 # Scorecheck
 
-A simple Android sports score app for college football (FBS) and the NFL, each in its own tab at the top.
+A simple Android sports score app for college football (FBS), the NFL and PDGA disc golf, each in its own tab at the top.
 
 - **Live** tab: games in progress (auto-refreshes every 30s while visible), plus "Up next" and this week's finals.
 - **Scores** tab: pick any week of the season (including bowls/playoffs) to see results.
@@ -14,7 +14,9 @@ A simple Android sports score app for college football (FBS) and the NFL, each i
 - **Settings** tab: refresh intervals (default 30s for the Live tab and open live games; 15s to 5 min or manual),
   and theme: Dark (deep charcoal), Black (OLED), or Midnight (midnight black, electric blue, sunset orange, with a subtle glow-and-grain texture).
 
-Data comes from ESPN's public scoreboard endpoint (unofficial, no API key).
+Football data comes from ESPN's public scoreboard endpoint (unofficial, no API key). Disc golf comes from
+PDGA Live's public feeds (`www.pdga.com/apps/tournament/live-api/...`): this week's events, event search,
+event details and round leaderboards with hole-by-hole scores.
 Sports are entries in the `League` enum in `data/Models.kt` (college football, NFL); add more there.
 
 ## Build

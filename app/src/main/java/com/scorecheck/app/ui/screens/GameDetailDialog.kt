@@ -145,6 +145,30 @@ fun GameDetailDialog(
         }
     }
 
+    SwipeAwayCardDialog(onDismiss = onDismiss, onVisibility = onVisibility) { dismiss, modifier ->
+        GameDetailCard(
+            state = state,
+            onDismiss = dismiss,
+            onRefresh = onRefresh,
+            favoriteIds = favoriteIds,
+            onToggleFavorite = onToggleFavorite,
+            modifier = modifier,
+        )
+    }
+}
+
+/**
+ * A pop-up card over the current screen: full-screen dialog window with its own fading scrim, a
+ * pop-in animation, and fling-away-in-any-direction dismissal. [card] receives the animated
+ * dismiss action and the modifier that sizes, moves and fades the card; apply it to the card root.
+ * [onVisibility] reports 0..1 so the screen behind can blur in step.
+ */
+@Composable
+internal fun SwipeAwayCardDialog(
+    onDismiss: () -> Unit,
+    onVisibility: (Float) -> Unit = {},
+    card: @Composable (dismiss: () -> Unit, modifier: Modifier) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val swipe = remember { SwipeToDismissState() }
     val appear = remember { Animatable(0f) }
@@ -196,13 +220,9 @@ fun GameDetailDialog(
                 .systemBarsPadding(),
             contentAlignment = Alignment.Center,
         ) {
-            GameDetailCard(
-                state = state,
-                onDismiss = dismiss,
-                onRefresh = onRefresh,
-                favoriteIds = favoriteIds,
-                onToggleFavorite = onToggleFavorite,
-                modifier = Modifier
+            card(
+                dismiss,
+                Modifier
                     .padding(16.dp)
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()

@@ -47,6 +47,8 @@ import com.scorecheck.app.ui.components.FeedGameCard
 import com.scorecheck.app.ui.components.columns
 import com.scorecheck.app.ui.components.fullWidthItem
 import coil3.asImage
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -146,7 +148,7 @@ class ScreenshotTest {
                         containerColor = Color.Transparent,
                         topBar = {
                             com.scorecheck.app.SportTabs(
-                                selected = com.scorecheck.app.data.League.COLLEGE_FOOTBALL,
+                                selected = com.scorecheck.app.data.Sport.COLLEGE_FOOTBALL,
                                 onSelect = {}, feedView = FeedView.STANDARD, onFeedView = {},
                             )
                         },
@@ -166,12 +168,54 @@ class ScreenshotTest {
         save("midnight_home")
     }
 
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun discGolfWeek() {
+        val events = com.scorecheck.app.data.PdgaParser.recentEvents(fixture("pdga_recent.json"))
+        val today = events.first().startDate!!
+        compose.setContent {
+            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
+                com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader("Happening now · ${events.size}")
+                        events.forEach { e ->
+                            com.scorecheck.app.ui.screens.EventRow(e, starred = e == events[1], live = e.isLive(today), onClick = {})
+                        }
+                    }
+                }
+            }
+        }
+        save("discgolf_week")
+    }
+
+    @Config(qualifiers = "w400dp-h1000dp-xhdpi")
+    @Test fun discGolfLeaderboard() {
+        val ev = com.scorecheck.app.data.PdgaParser.event("96402", fixture("pdga_event.json"))!!
+        val rd = com.scorecheck.app.data.PdgaParser.round(fixture("pdga_round.json"), "MPO", 3)!!
+        val summary = com.scorecheck.app.data.DgEventSummary("96402", ev.name, ev.startDate, ev.endDate, "ES", ev.tierLabel, ev.location, 136)
+        compose.setContent {
+            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF222222)), contentAlignment = Alignment.Center) {
+                    com.scorecheck.app.ui.screens.DiscGolfEventCard(
+                        state = com.scorecheck.app.ui.DgEventState(summary, ev, "MPO", 3, rd, loading = false),
+                        live = true, starred = true,
+                        onToggleStar = {}, onDivision = {}, onRound = {}, onRetry = {}, onClose = {},
+                        modifier = Modifier.padding(16.dp).fillMaxWidth().heightIn(max = 940.dp),
+                    )
+                }
+            }
+        }
+        // Open the leader's scorecard.
+        compose.onNodeWithText("Ty Love").performClick()
+        compose.waitForIdle()
+        save("discgolf_leaderboard")
+    }
+
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun sportTabs() {
         compose.setContent {
             ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.SportTabs(
-                    selected = com.scorecheck.app.data.League.NFL,
+                    selected = com.scorecheck.app.data.Sport.NFL,
                     onSelect = {}, feedView = FeedView.STANDARD, onFeedView = {},
                 )
             }

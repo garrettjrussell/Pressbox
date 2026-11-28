@@ -71,6 +71,17 @@ class SettingsStoreTest {
         assertEquals(League.COLLEGE_FOOTBALL, SettingsStore.decodeFavorites(old).single().league)
     }
 
+    @Test fun starredEventsToggleAndPersist() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = SettingsStore(context)
+        val event = FavoriteEvent("96402", "MVP Big Easy Open", "2026-03-13", "2026-03-15", "New Orleans, LA", "Elite")
+        store.toggleFavoriteEvent(event)
+        assertEquals(setOf("96402"), store.settings.value.favoriteEventIds)
+        assertEquals(listOf(event), SettingsStore(context).settings.value.favoriteEvents)
+        store.toggleFavoriteEvent(event)
+        assertEquals(emptySet<String>(), store.settings.value.favoriteEventIds)
+    }
+
     @Test fun corruptFavoritesDataIsIgnored() {
         assertEquals(emptyList<FavoriteTeam>(), SettingsStore.decodeFavorites("not json"))
         assertEquals(emptyList<FavoriteTeam>(), SettingsStore.decodeFavorites(null))
