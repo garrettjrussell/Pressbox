@@ -12,7 +12,7 @@ A simple Android sports score app for college football (FBS) and the NFL, each i
 - **Favorites**: star teams from a game's details card; the star chip on the Live and Scores tabs
   shows only their games (across all of FBS). Manage favorites in Settings.
 - **Settings** tab: refresh intervals (default 30s for the Live tab and open live games; 15s to 5 min or manual),
-  and theme: Dark (deep charcoal), Black (OLED), or Midnight (midnight black, electric blue, sunset orange).
+  and theme: Dark (deep charcoal), Black (OLED), or Midnight (midnight black, electric blue, sunset orange, with a subtle glow-and-grain texture).
 
 Data comes from ESPN's public scoreboard endpoint (unofficial, no API key).
 Sports are entries in the `League` enum in `data/Models.kt` (college football, NFL); add more there.
@@ -22,8 +22,14 @@ Sports are entries in the `League` enum in `data/Models.kt` (college football, N
 Requires JDK 17+ and the Android SDK (API 35).
 
 ```
-./gradlew assembleRelease      # app/build/outputs/apk/release/Scorecheck-0.1.0.apk (optimized; use this one on a phone)
-./gradlew assembleDebug        # app/build/outputs/apk/debug/Scorecheck-0.1.0.apk (debuggable; noticeably slower scrolling)
+./gradlew assembleRelease      # app/build/outputs/apk/release/Scorecheck-<version>.apk (optimized; use this one on a phone)
+./gradlew assembleDebug        # app/build/outputs/apk/debug/Scorecheck-<version>.apk (debuggable; noticeably slower scrolling)
+```
+
+Each build is versioned by its build time (UTC), e.g. `2026.11.28.1430`, so every new APK installs over
+the last one. Settings → About shows the version, the git commit and when it was built.
+
+```
 ./gradlew testDebugUnitTest    # parser tests + screenshot renders in app/build/screenshots
 ```
 

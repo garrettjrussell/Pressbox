@@ -5,7 +5,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +57,7 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
     val container = gameContainerColor(game)
     ElevatedCard(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().cardEdge(),
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
         CardRow(game, favoriteIds)
@@ -80,6 +82,13 @@ private fun CardRow(game: Game, favoriteIds: Set<String>) {
         )
         StatusColumn(game, Modifier.width(84.dp))
     }
+}
+
+/** Midnight's glassy top edge on game cards; no-op in the other themes. */
+@Composable
+internal fun Modifier.cardEdge(): Modifier {
+    val edge = LocalGameColors.current.cardEdge ?: return this
+    return border(BorderStroke(1.dp, edge), CardDefaults.elevatedShape)
 }
 
 /** Card background by game state: blue when live, red when final. */

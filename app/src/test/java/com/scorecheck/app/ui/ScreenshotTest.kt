@@ -134,6 +134,38 @@ class ScreenshotTest {
         save(name)
     }
 
+    /** Full Midnight screen: textured backdrop, transparent tabs, glass-edged cards, bottom bar. */
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun midnightHome() {
+        val board = ScoreboardParser.parse(fixture("scoreboard.json"))
+        val games = board.games + board.games.map { it.copy(id = it.id + "b") }
+        compose.setContent {
+            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
+                com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        topBar = {
+                            com.scorecheck.app.SportTabs(
+                                selected = com.scorecheck.app.data.League.COLLEGE_FOOTBALL,
+                                onSelect = {}, feedView = FeedView.STANDARD, onFeedView = {},
+                            )
+                        },
+                        bottomBar = { SampleNavBar(selected = 0) },
+                    ) { padding ->
+                        Column(
+                            Modifier.padding(padding).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SectionHeader("Live now · 2")
+                            games.forEach { GameCard(it, setOf("194"), onClick = {}) }
+                        }
+                    }
+                }
+            }
+        }
+        save("midnight_home")
+    }
+
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun sportTabs() {
         compose.setContent {

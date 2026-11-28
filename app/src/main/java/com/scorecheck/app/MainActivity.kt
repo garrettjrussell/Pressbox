@@ -64,7 +64,9 @@ import com.scorecheck.app.ui.screens.GameDetailDialog
 import com.scorecheck.app.ui.screens.LiveScreen
 import com.scorecheck.app.ui.screens.ResultsScreen
 import com.scorecheck.app.ui.screens.SettingsScreen
+import com.scorecheck.app.ui.theme.AppBackdrop
 import com.scorecheck.app.ui.theme.ScorecheckTheme
+import androidx.compose.material3.TopAppBarDefaults
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,7 +84,7 @@ class MainActivity : ComponentActivity() {
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
                 ScorecheckTheme(mode = settings.themeMode) {
-                    HomeScreen(settings, store)
+                    AppBackdrop(settings.themeMode) { HomeScreen(settings, store) }
                 }
             }
         }
@@ -118,9 +120,14 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
             val radius = MAX_BLUR.toPx() * blur.floatValue
             renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
         },
+        // The backdrop (flat, or Midnight's textured one) shows through.
+        containerColor = Color.Transparent,
         topBar = {
             if (tab == NavTab.SETTINGS) {
-                TopAppBar(title = { Text("Settings") })
+                TopAppBar(
+                    title = { Text("Settings") },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                )
             } else {
                 SportTabs(
                     selected = sport,
@@ -172,7 +179,7 @@ internal fun SportTabs(
     feedView: FeedView,
     onFeedView: (FeedView) -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

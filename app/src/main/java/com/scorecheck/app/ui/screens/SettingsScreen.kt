@@ -148,8 +148,17 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         item { SectionHeader("About", Modifier.padding(top = 12.dp)) }
         item {
             ListItem(
-                headlineContent = { Text("Scorecheck ${BuildConfig.VERSION_NAME}") },
-                supportingContent = { Text("Scores and stats from ESPN's public scoreboard.") },
+                headlineContent = { Text("Scorecheck") },
+                supportingContent = {
+                    val built = java.time.Instant.ofEpochMilli(BuildConfig.BUILD_TIME)
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a"))
+                    Text(
+                        "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_SHA})\n" +
+                            "Built $built\n" +
+                            "Scores and stats from ESPN's public scoreboard.",
+                    )
+                },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
         }

@@ -1,4 +1,16 @@
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Properties
+
+// Every build gets its own version from the build time (UTC), so updates always install over the
+// previous build: versionCode = minutes since 2025-01-01, versionName = yyyy.MM.dd.HHmm.
+val buildTime: ZonedDateTime = ZonedDateTime.now(ZoneOffset.UTC)
+val buildVersionCode = ((buildTime.toEpochSecond() - 1_735_689_600L) / 60L).toInt()
+val buildVersionName: String = buildTime.format(DateTimeFormatter.ofPattern("yyyy.MM.dd.HHmm"))
+val gitSha: String = runCatching {
+    providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }.standardOutput.asText.get().trim()
+}.getOrDefault("dev")
 
 plugins {
     alias(libs.plugins.android.application)
@@ -14,8 +26,10 @@ android {
         applicationId = "com.scorecheck.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = buildVersionCode
+        versionName = buildVersionName
+        buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
+        buildConfigField("long", "BUILD_TIME", "${buildTime.toInstant().toEpochMilli()}L")
     }
 
     // Release signing comes from keystore.properties (not in git). Without it, release builds fall

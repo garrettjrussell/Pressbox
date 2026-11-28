@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import com.materialkolor.dynamicColorScheme
@@ -44,9 +45,9 @@ fun ScorecheckTheme(
 }
 
 // Midnight palette (60 / 30 / 10).
-private val MidnightBlack = Color(0xFF090A10)
-private val ElectricBlue = Color(0xFF2F6BFF)
-private val SunsetOrange = Color(0xFFFF7A1A)
+internal val MidnightBlack = Color(0xFF090A10)
+internal val ElectricBlue = Color(0xFF2F6BFF)
+internal val SunsetOrange = Color(0xFFFF7A1A)
 
 /** Lift the midnight base slightly with a touch of the blue so cards and bars stay visible. */
 private fun midnightLift(amount: Float) = ElectricBlue.copy(alpha = amount).compositeOver(MidnightBlack)
@@ -115,7 +116,13 @@ private fun ColorScheme.toBlack(): ColorScheme = copy(
  * clock, finished games are red.
  */
 @Immutable
-data class GameColors(val liveContainer: Color, val liveText: Color, val finalContainer: Color)
+data class GameColors(
+    val liveContainer: Color,
+    val liveText: Color,
+    val finalContainer: Color,
+    /** Optional glassy top edge for game cards (Midnight only). */
+    val cardEdge: Brush? = null,
+)
 
 /** Bright green for the live clock/quarter and live dot. */
 val LiveGreen = Color(0xFF4ADE80)
@@ -142,5 +149,11 @@ private fun gameColorsFor(mode: ThemeMode) = when (mode) {
         liveContainer = ElectricBlue.copy(alpha = 0.38f).compositeOver(MidnightBlack),
         liveText = LiveGreen,
         finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(MidnightBlack),
+        // A light rim along the top that fades out: reads like frosted glass.
+        cardEdge = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.16f),
+            0.5f to Color.White.copy(alpha = 0.04f),
+            1f to Color.White.copy(alpha = 0.02f),
+        ),
     )
 }
