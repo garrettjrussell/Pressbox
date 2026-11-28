@@ -1,54 +1,74 @@
 # Scorecast
 
-A simple Android sports score app for college football (FBS), the NFL and PDGA disc golf, each in its own tab at the top.
+A native Android scores app with three sports, each a tab across the top: **College**
+football (FBS), the **NFL** and **Disc Golf** (PDGA). Live games refresh on their own,
+and any week of the last five seasons is a dropdown away. Tap a game or tournament for a
+pop-up card with the details; fling it away in any direction to close it.
 
-- **Scores** tab (one per sport): week and season dropdowns (this season and the four before, from ESPN's
-  history); live games first, then upcoming and final games by day. Only the week in progress auto-refreshes.
-- **Filters** on both tabs: pick a conference (or all of FBS) and/or Top 25 only. Remembered between launches.
-- **Game details**: tap any game for a pop-up card (background blurs on Android 12+; fling it away in any direction or tap X to close) with the score header, line score, scoring summary, game leaders,
-  team stats and game info (stadium, attendance, TV, betting line). Live games refresh every 30s.
-- **Feed views** (top-bar toggle on Live and Scores): Standard (default) or Grid (small tiles in as
-  many columns as fit the screen: 3 on most phones).
-- **Favorites**: star teams from a game's details card; the star chip on the Live and Scores tabs
-  shows only their games (across all of FBS). Manage favorites in Settings.
-- **Settings** tab: refresh intervals (default 30s for the Live tab and open live games; 15s to 5 min or manual),
-  and theme: Dark (deep charcoal), Black (OLED), or Midnight (midnight black, electric blue, sunset orange, with a subtle glow-and-grain texture).
+Football scores come from ESPN's public scoreboard and disc golf from PDGA Live, with
+event logos from DGPT.com. None of these need an account or an API key.
 
-Football data comes from ESPN's public scoreboard endpoint (unofficial, no API key). Disc golf comes from
-PDGA Live's public feeds (`www.pdga.com/apps/tournament/live-api/...`). The main Disc Golf feed is the
-current year's Disc Golf Pro Tour season (PDGA tier "Disc Golf Pro Tour") plus the pro Majors (Champions
-Cup, European Open, US Women's, Pro Worlds, USDGC), with MPO/FPO winners on finished events; every other
-event is searchable on the Events tab. Seasons come from PDGA's tournament search (any year; the app offers
-the current season and the four before it), with event logos and titles from DGPT.com's schedule (2024 on).
-Cards take a gradient from each event's logo and show the DGPT or PDGA Major badge. Event pop-ups show round leaderboards with hole-by-hole scores.
-Sports are entries in the `League` enum in `data/Models.kt` (college football, NFL); add more there.
+## What's in it
+
+- **Scores** (football): week and season dropdowns (this season and the four before), a
+  button back to the current week, live games first, then upcoming and final games by
+  day. Upcoming games are light grey, finished games dark grey with the winner in yellow,
+  live games blue with a green clock. Filters: favorites, conference and Top 25. Standard
+  list or grid view.
+- **Game details**: score header, line score, scoring summary, leaders, team stats and
+  game info. Live games keep refreshing.
+- **Disc Golf**: the Disc Golf Pro Tour season plus the pro Majors, with a season picker,
+  event logos, background gradients taken from each logo, DGPT / PDGA Major badges and
+  winners on finished events. Search covers every PDGA event. Tournament pop-ups show
+  leaderboards by division and round, hole-by-hole scorecards and a winner banner.
+- **Favorites** for teams and tournaments, kept per sport.
+- **Settings**: refresh intervals (30 seconds by default) and three dark themes: Dark,
+  Black (OLED) and Midnight (with a subtle glow-and-grain texture).
+
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `app/src/main/java/com/scorecheck/app/MainActivity.kt` | Sport tabs, bottom bar, pop-up cards |
+| `app/src/main/java/.../data/` | ESPN, PDGA Live and DGPT.com feeds and their parsers; settings and on-phone caches |
+| `app/src/main/java/.../ui/screens/` | Scores, Disc Golf, game and tournament pop-ups, Settings |
+| `app/src/main/java/.../ui/components/` | Game cards, grid tiles, filters, navigation bar, logo colours |
+| `app/src/main/java/.../ui/theme/` | Dark / Black / Midnight themes and game colours |
+| `app/src/main/res/` | Launcher icon (lightbulb scoreboard), DGPT and PDGA badges |
+| `app/src/test/` | Unit and screenshot tests with trimmed copies of real ESPN, PDGA and DGPT responses |
+| `gradle/libs.versions.toml` | Library versions |
+
+The code package is still `com.scorecheck.app`, the app's original name. Changing it would
+make Android treat new builds as a different app, so it stays.
 
 ## Build
 
-Requires JDK 17+ and the Android SDK (API 35).
+Needs JDK 17+ and the Android SDK (API 35). Or open the folder in Android Studio.
 
 ```
-./gradlew assembleRelease      # app/build/outputs/apk/release/Scorecast-<version>.apk (optimized; use this one on a phone)
-./gradlew assembleDebug        # app/build/outputs/apk/debug/Scorecast-<version>.apk (debuggable; noticeably slower scrolling)
+./gradlew assembleRelease     # app/build/outputs/apk/release/Scorecast-<version>.apk
+./gradlew testDebugUnitTest   # tests; screenshots land in app/build/screenshots
 ```
 
-Each build is versioned by its build time (UTC), e.g. `2026.11.28.1430`, so every new APK installs over
-the last one. Settings → About shows the version, the git commit and when it was built.
+Each build is versioned by its build time (UTC), e.g. `2026.11.28.1430`, so every new APK
+installs over the last one. Settings → About shows the version, commit and build time.
 
-```
-./gradlew testDebugUnitTest    # parser tests + screenshot renders in app/build/screenshots
-```
+Release builds are signed with the key named in `keystore.properties`. That file and the
+`.jks` key are kept out of git: put them in the project folder to sign builds. Without
+them, release builds fall back to the debug key, and Android won't install those over a
+copy signed with the real key.
 
-Or open this folder in Android Studio.
+## Install
 
-Release builds are signed with the key named in `keystore.properties` (gitignored, along with the
-`.jks` file). Without that file, release builds fall back to the debug key. Keep the key backed up:
-updates to an installed app must be signed with the same key.
+Download the APK on the phone and open it. New versions install over the old one and keep
+favorites and settings.
 
-## Smooth scrolling
+## Notes
 
-- The app asks the display for its highest refresh rate (90/120 Hz where supported).
-- Game models are marked stable (`compose-stability.conf`) so unchanged cards skip recomposition on refresh;
-  check with `./gradlew assembleRelease -PcomposeReports` (reports in `app/build/compose-reports`).
-- A baseline profile (`app/src/main/baseline-prof.txt` + Compose's own) is installed by `profileinstaller`,
-  so scrolling code is precompiled instead of running interpreted on first launch.
+- **Data sources:** these are the same unofficial feeds the ESPN, PDGA Live and DGPT
+  websites use, so they can change without notice. Each has its own parser in `data/`.
+- **Disc golf caching:** seasons, logos and winners are saved on the phone, so the page
+  opens instantly; past seasons are never downloaded again.
+- **Smooth scrolling:** the app requests the display's highest refresh rate, and stable
+  game models (`compose-stability.conf`) let unchanged cards skip redrawing. A baseline
+  profile precompiles the scrolling code.
