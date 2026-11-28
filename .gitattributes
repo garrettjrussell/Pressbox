@@ -1,0 +1,4 @@
+# Binary build outputs: never diff or display as text.
+*.apk binary
+*.png binary
+*.jar binary
