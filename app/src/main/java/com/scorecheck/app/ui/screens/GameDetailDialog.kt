@@ -503,7 +503,7 @@ private fun HeaderTeam(team: TeamScore, isFavorite: Boolean, onToggleFavorite: (
             Icon(
                 if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
                 contentDescription = if (isFavorite) "Remove ${team.shortName} from favorites" else "Add ${team.shortName} to favorites",
-                tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

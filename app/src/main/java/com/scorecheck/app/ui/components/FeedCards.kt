@@ -109,7 +109,7 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit) {
                 }
                 // Favorite marker lives up here so team abbreviations keep their room.
                 if (game.involvesAny(favoriteIds)) {
-                    Icon(Icons.Filled.Star, "Favorite team playing", Modifier.padding(start = 2.dp).size(10.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.Star, "Favorite team playing", Modifier.padding(start = 2.dp).size(10.dp), tint = MaterialTheme.colorScheme.tertiary)
                 }
             }
             Spacer(Modifier.height(2.dp))

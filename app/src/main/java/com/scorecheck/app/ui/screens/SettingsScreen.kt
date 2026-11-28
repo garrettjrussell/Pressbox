@@ -87,7 +87,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     supportingContent = { Text(team.league.displayName) },
                     trailingContent = {
                         IconButton(onClick = { store.toggleFavorite(team) }) {
-                            Icon(Icons.Filled.Star, contentDescription = "Remove ${team.name} from favorites", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Filled.Star, contentDescription = "Remove ${team.name} from favorites", tint = MaterialTheme.colorScheme.tertiary)
                         }
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -128,13 +128,17 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                         selected = settings.themeMode == mode,
                         onClick = { store.setThemeMode(mode) },
                         shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
+                        icon = {},
                         label = { Text(mode.label, maxLines = 1) },
                     )
                 }
             }
             Text(
-                if (settings.themeMode == ThemeMode.BLACK) "Pure black backgrounds save power on OLED screens."
-                else "Deep charcoal backgrounds.",
+                when (settings.themeMode) {
+                    ThemeMode.DARK -> "Deep charcoal backgrounds."
+                    ThemeMode.BLACK -> "Pure black backgrounds save power on OLED screens."
+                    ThemeMode.MIDNIGHT -> "Midnight black with electric blue and sunset orange accents."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),

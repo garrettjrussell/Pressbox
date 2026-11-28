@@ -80,6 +80,8 @@ class ScreenshotTest {
 
     @Test fun gameCardsDark() = gameCards(ThemeMode.DARK, "game_cards_dark")
 
+    @Test fun gameCardsMidnight() = gameCards(ThemeMode.MIDNIGHT, "game_cards_midnight")
+
     private fun gameCards(mode: ThemeMode, name: String) {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         // Team logos come from the network, which tests can't reach; stand in a local image so the
@@ -135,7 +137,7 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun sportTabs() {
         compose.setContent {
-            ScorecheckTheme(mode = ThemeMode.BLACK) {
+            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.SportTabs(
                     selected = com.scorecheck.app.data.League.NFL,
                     onSelect = {}, feedView = FeedView.STANDARD, onFeedView = {},
@@ -150,9 +152,9 @@ class ScreenshotTest {
         val store = SettingsStore(compose.activity)
         compose.setContent {
             val settings by store.settings.collectAsState()
-            ScorecheckTheme(mode = settings.themeMode) {
+            ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 2) }) { padding ->
-                    SettingsScreen(settings.copy(favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
+                    SettingsScreen(settings.copy(themeMode = ThemeMode.MIDNIGHT, favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
                 }
             }
         }

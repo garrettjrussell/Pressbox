@@ -25,7 +25,8 @@ enum class RefreshInterval(val label: String, val millis: Long?) {
 
 enum class ThemeMode(val label: String) {
     DARK("Dark"),
-    BLACK("Black (OLED)");
+    BLACK("Black (OLED)"),
+    MIDNIGHT("Midnight");
 
     companion object {
         val DEFAULT = DARK

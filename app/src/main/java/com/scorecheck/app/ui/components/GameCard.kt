@@ -133,7 +133,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
                     Icons.Filled.Star,
                     contentDescription = "Favorite",
                     modifier = Modifier.padding(start = 4.dp).size(12.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.tertiary,
                 )
             }
             if (team.hasPossession) {

@@ -16,9 +16,10 @@ import com.scorecheck.app.data.ThemeMode
 private val AccentSeed = Color(0xFF0021A5)
 
 /**
- * The app's Material 3 theme. Two modes, both dark:
+ * The app's Material 3 theme. Three modes, all dark:
  *  - [ThemeMode.DARK]: deep neutral charcoal.
  *  - [ThemeMode.BLACK]: true black for OLED screens.
+ *  - [ThemeMode.MIDNIGHT]: 60/30/10 Midnight Black / Electric Blue / Sunset Orange.
  * Main text is pure white and secondary text neutral gray; only accents carry color.
  */
 @Composable
@@ -30,8 +31,10 @@ fun ScorecheckTheme(
         val base = dynamicColorScheme(seedColor = AccentSeed, isDark = true, isAmoled = false)
             .copy(onBackground = Color.White, onSurface = Color.White, onSurfaceVariant = Color(0xFFC2C2C2))
         when (mode) {
-            ThemeMode.DARK -> base.toDark()
-            ThemeMode.BLACK -> base.toBlack()
+            // Favorite stars use `tertiary`; in Dark/Black they stay the accent blue.
+            ThemeMode.DARK -> base.toDark().copy(tertiary = base.primary)
+            ThemeMode.BLACK -> base.toBlack().copy(tertiary = base.primary)
+            ThemeMode.MIDNIGHT -> midnightScheme(base)
         }
     }
     val gameColors = remember(mode) { gameColorsFor(mode) }
@@ -39,6 +42,43 @@ fun ScorecheckTheme(
         CompositionLocalProvider(LocalGameColors provides gameColors, content = content)
     }
 }
+
+// Midnight palette (60 / 30 / 10).
+private val MidnightBlack = Color(0xFF090A10)
+private val ElectricBlue = Color(0xFF2F6BFF)
+private val SunsetOrange = Color(0xFFFF7A1A)
+
+/** Lift the midnight base slightly with a touch of the blue so cards and bars stay visible. */
+private fun midnightLift(amount: Float) = ElectricBlue.copy(alpha = amount).compositeOver(MidnightBlack)
+
+/** Midnight: Midnight Black surfaces, Electric Blue as the main accent, Sunset Orange for highlights. */
+private fun midnightScheme(base: ColorScheme): ColorScheme = base.copy(
+    primary = ElectricBlue,
+    onPrimary = Color.White,
+    primaryContainer = midnightLift(0.35f),
+    onPrimaryContainer = Color.White,
+    secondary = ElectricBlue,
+    onSecondary = Color.White,
+    secondaryContainer = midnightLift(0.30f),   // selected chips, nav-bar pill
+    onSecondaryContainer = Color.White,
+    tertiary = SunsetOrange,                    // favorite stars and small highlights
+    onTertiary = Color.Black,
+    tertiaryContainer = SunsetOrange.copy(alpha = 0.30f).compositeOver(MidnightBlack),
+    onTertiaryContainer = Color.White,
+    background = MidnightBlack,
+    surface = MidnightBlack,
+    surfaceDim = MidnightBlack,
+    surfaceContainerLowest = Color(0xFF05060A),
+    surfaceContainerLow = midnightLift(0.06f),  // game cards
+    surfaceContainer = midnightLift(0.08f),     // top and bottom bars
+    surfaceContainerHigh = midnightLift(0.11f),
+    surfaceContainerHighest = midnightLift(0.14f),
+    surfaceBright = midnightLift(0.18f),
+    surfaceVariant = midnightLift(0.14f),
+    outline = Color(0xFF4A5170),
+    outlineVariant = Color(0xFF262B40),
+    inverseOnSurface = MidnightBlack,
+)
 
 /** Dark: neutral (untinted) charcoal surfaces, darker than Material's default dark gray. */
 private fun ColorScheme.toDark(): ColorScheme = copy(
@@ -97,5 +137,10 @@ private fun gameColorsFor(mode: ThemeMode) = when (mode) {
         liveContainer = Color(0xFF133A6B),
         liveText = LiveGreen,
         finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color(0xFF101010)),
+    )
+    ThemeMode.MIDNIGHT -> GameColors(
+        liveContainer = ElectricBlue.copy(alpha = 0.38f).compositeOver(MidnightBlack),
+        liveText = LiveGreen,
+        finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(MidnightBlack),
     )
 }

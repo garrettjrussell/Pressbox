@@ -50,6 +50,16 @@ class ThemeTest {
         assertEquals(Color.White, dark.onSurface)
     }
 
+    @Test fun midnightUsesTheThreePaletteColorsWithWhiteText() {
+        lateinit var m: ColorScheme
+        compose.setContent { ScorecheckTheme(ThemeMode.MIDNIGHT) { m = MaterialTheme.colorScheme } }
+        compose.waitForIdle()
+        assertEquals(Color(0xFF090A10), m.background)   // 60% Midnight Black
+        assertEquals(Color(0xFF2F6BFF), m.primary)      // 30% Electric Blue
+        assertEquals(Color(0xFFFF7A1A), m.tertiary)     // 10% Sunset Orange
+        assertEquals(Color.White, m.onSurface)
+    }
+
     @Test fun liveClockIsBrightGreenInBothModes() {
         render()
         assertEquals(LiveGreen, darkGame.liveText)
