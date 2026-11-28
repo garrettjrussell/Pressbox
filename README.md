@@ -64,7 +64,7 @@ copy signed with the real key.
 
 ## Install
 
-On the phone, open the [download link](https://github.com/garrettjrussell/Scorecast/raw/main/Scorecast.apk) in a web browser such as Chrome . Use the browser rather than the GitHub app,
+On the phone, open the [download link](https://github.com/garrettjrussell/Scorecast/raw/main/Scorecast.apk) in a web browser such as Chrome. Use the browser rather than the GitHub app,
 which shows the file instead of downloading it. Then open the downloaded file. Android may
 ask once to allow installs from your browser, and Play Protect may offer to scan it.
 
