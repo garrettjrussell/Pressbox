@@ -18,7 +18,7 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
         conference: Conference = league.defaultConference,
         season: Int? = null,
     ): Scoreboard = withContext(Dispatchers.IO) {
-        ScoreboardParser.parse(get(scoreboardUrl(week, conference, season)))
+        ScoreboardParser.parse(get(scoreboardUrl(week, conference, season)), fillDays = league.fillCalendar)
     }
 
     internal fun scoreboardUrl(week: Week?, conference: Conference, season: Int? = null): String {

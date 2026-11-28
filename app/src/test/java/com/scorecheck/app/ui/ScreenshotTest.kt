@@ -267,12 +267,23 @@ class ScreenshotTest {
 
     /** The CBB tab: same cards as football, a game-day dropdown and a "2026–27" season. */
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
-    @Test fun basketballScores() {
+    @Test fun basketballScores() = dailyScores(com.scorecheck.app.data.Sport.COLLEGE_BASKETBALL, "cbb_scoreboard.json", "cbb_scores")
+
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun nbaScores() = dailyScores(com.scorecheck.app.data.Sport.NBA, "nba_scoreboard.json", "nba_scores")
+
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun mlbScores() = dailyScores(com.scorecheck.app.data.Sport.MLB, "mlb_scoreboard.json", "mlb_scores")
+
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    @Test fun mlsScores() = dailyScores(com.scorecheck.app.data.Sport.MLS, "mls_scoreboard.json", "mls_scores")
+
+    private fun dailyScores(sport: com.scorecheck.app.data.Sport, fixtureName: String, out: String) {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
-        val league = com.scorecheck.app.data.League.COLLEGE_BASKETBALL
+        val league = sport.league!!
         val repo = object : com.scorecheck.app.data.ScoresRepository(league) {
             override suspend fun scoreboard(week: com.scorecheck.app.data.Week?, conference: com.scorecheck.app.data.Conference, season: Int?) =
-                ScoreboardParser.parse(fixture("cbb_scoreboard.json"))
+                ScoreboardParser.parse(fixture(fixtureName), league.fillCalendar)
         }
         val vm = ScoresViewModel(app, repo, league)
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -280,7 +291,7 @@ class ScreenshotTest {
             ScorecheckThemeAlias {
                 Scaffold(
                     containerColor = Color.Transparent,
-                    topBar = { com.scorecheck.app.SportTabs(selected = com.scorecheck.app.data.Sport.COLLEGE_BASKETBALL, onSelect = {}) },
+                    topBar = { com.scorecheck.app.SportTabs(selected = sport, onSelect = {}) },
                     bottomBar = { SampleNavBar(selected = 0) },
                 ) { padding ->
                     com.scorecheck.app.ui.screens.ScoresScreen(
@@ -290,7 +301,7 @@ class ScreenshotTest {
             }
         }
         compose.waitForIdle()
-        save("cbb_scores")
+        save(out)
     }
 
     /** The Disc Golf page: search box, season chip, then the season's events. */

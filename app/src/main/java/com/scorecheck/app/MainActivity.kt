@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.ui.Alignment
@@ -225,10 +225,12 @@ internal fun SportTabs(
             Modifier.fillMaxWidth().statusBarsPadding().padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PrimaryTabRow(
+            // Seven sports don't fit at full width: the row scrolls, the selected tab kept in view.
+            PrimaryScrollableTabRow(
                 selectedTabIndex = order.indexOf(selected).coerceAtLeast(0),
                 containerColor = Color.Transparent,
                 divider = {},
+                edgePadding = 0.dp,
                 modifier = Modifier.weight(1f),
             ) {
                 order.forEach { sport ->

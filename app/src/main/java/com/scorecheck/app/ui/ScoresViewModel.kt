@@ -262,7 +262,7 @@ class ScoresViewModel(
      * December 1 of that season (a busy day that also brings in the season's game days).
      */
     private fun firstWeekOf(season: Int): Week =
-        if (league.byDay) ScoreboardParser.dayEntry(java.time.LocalDate.of(season - 1, 12, 1))
+        if (league.byDay) ScoreboardParser.dayEntry(league.pastSeasonOpener(season))
         else FIRST_WEEK
 
     private companion object {

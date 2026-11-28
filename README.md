@@ -1,24 +1,25 @@
 # Scorecast
 
-A native Android scores app with four sports, each a tab across the top: **CFB** (college
-football, FBS), the **NFL**, **CBB** (men's college basketball, Division I) and **Disc
-Golf** (PDGA). Live games refresh on their own, and any week (or, for basketball, any
-game day) of the last five seasons is a dropdown away. You can reorder the tabs in Settings. Tap a game or tournament for a
+A native Android scores app with seven sports, each a tab across the top: **CFB** (college
+football, FBS), the **NFL**, **CBB** (men's college basketball, Division I), the **NBA**,
+**MLB**, **MLS** and **Disc Golf** (PDGA). Live games refresh on their own, and any week
+(or, for the daily sports, any game day) of the last five seasons is a dropdown away. You can reorder the tabs in Settings. Tap a game or tournament for a
 pop-up card with the details; fling it away in any direction to close it.
 
-Football and basketball scores come from ESPN's public scoreboard and disc golf from PDGA Live, with
+Football, basketball, baseball and soccer scores come from ESPN's public scoreboard and disc golf from PDGA Live, with
 event logos from DGPT.com. None of these need an account or an API key.
 
 **[Download Scorecast.apk](https://github.com/garrettjrussell/Scorecast/raw/main/Scorecast.apk)** (signed release build; see [Install](#install))
 
 ## What's in it
 
-- **Scores** (CFB, NFL, CBB): week and season dropdowns (this season and the four before), a
+- **Scores** (CFB, NFL, CBB, NBA, MLB, MLS): week and season dropdowns (this season and the four before), a
   button back to the current week, live games first, then upcoming and final games by
   day. Upcoming games are light grey, finished games dark grey with the winner in yellow,
   live games blue with a green clock. Filters: favorites, conference and Top 25. Standard
-  list or grid view. CBB looks the same, with a game-day dropdown in place of weeks,
-  "2026–27" style seasons and halves in the line score.
+  list or grid view. CBB, NBA, MLB and MLS look the same, with a game-day dropdown in
+  place of weeks; basketball seasons read "2026–27". Line scores show quarters, halves or
+  innings, and MLB and MLS pop-ups list scoring plays and goals.
 - **Game details**: score header, line score, scoring summary, leaders, team stats and
   game info. Live games keep refreshing.
 - **Disc Golf**: the Disc Golf Pro Tour season plus the pro Majors, with a season picker,

@@ -12,7 +12,8 @@ object ScoreboardParser {
     /** ESPN's calendar includes an "Off Season" period (type 4) with no games; leave it out. */
     private const val OFF_SEASON = 4
 
-    fun parse(body: String): Scoreboard {
+    /** [fillDays]: the calendar only lists landmark days (MLB); list every day between them. */
+    fun parse(body: String, fillDays: Boolean = false): Scoreboard {
         val root = espnJson.parseToJsonElement(body).obj ?: return Scoreboard(null, null, emptyList(), emptyList())
         val league = root["leagues"].arr?.firstOrNull()?.obj
         val seasonType = root["season"].obj?.get("type").int ?: league?.get("season").obj?.get("type").obj?.get("type").int
@@ -34,6 +35,10 @@ object ScoreboardParser {
         if (calendar.firstOrNull() is JsonPrimitive) {
             val days = calendar.mapNotNull { it.str?.take(10)?.let { d -> runCatching { LocalDate.parse(d) }.getOrNull() } }
                 .distinct()
+                .let { listed ->
+                    if (!fillDays || listed.isEmpty()) listed
+                    else generateSequence(listed.min()) { it.plusDays(1) }.takeWhile { it <= listed.max() }.toList()
+                }
                 .map(::dayEntry)
             // ESPN dates games by US Eastern time; the scoreboard's day is the one its games are on.
             val day = root["day"].obj?.get("date").str?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -122,7 +127,11 @@ object ScoreboardParser {
             home = home,
             broadcast = broadcast,
             venue = venueOverride ?: comp["venue"].obj?.get("fullName").str,
-            situation = if (state == GameState.LIVE) situation?.get("downDistanceText").str else null,
+            situation = if (state == GameState.LIVE) {
+                situation?.get("downDistanceText").str
+                    // Baseball: "1 out" / "2 outs".
+                    ?: situation?.get("outs").int?.let { if (it == 1) "1 out" else "$it outs" }
+            } else null,
         )
     }
 

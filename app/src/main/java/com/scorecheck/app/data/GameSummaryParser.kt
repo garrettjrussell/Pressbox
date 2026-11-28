@@ -23,13 +23,39 @@ object GameSummaryParser {
 
         return GameDetail(
             game = game,
-            scoringPlays = root["scoringPlays"].arr.orEmpty().mapNotNull { parseScoringPlay(it.obj) },
+            scoringPlays = root["scoringPlays"].arr.orEmpty().mapNotNull { parseScoringPlay(it.obj) }
+                .ifEmpty { otherScoring(root) },
             teamStats = parseTeamStats(root["boxscore"].obj, game),
             leaders = parseLeaders(root, game),
             location = location,
             attendance = gameInfo?.get("attendance").int?.takeIf { it > 0 },
             odds = parseOdds(root),
         )
+    }
+
+    /**
+     * Soccer and baseball summaries have no "scoringPlays": goals are the scoring key events,
+     * and baseball's play-by-play marks its scoring plays (only baseball has "atBats").
+     */
+    private fun otherScoring(root: JsonObject): List<ScoringPlay> {
+        root["keyEvents"].arr?.let { events ->
+            return events.mapNotNull { it.obj }.filter { it["scoringPlay"].bool == true }.mapNotNull(::parseScoringPlay)
+        }
+        if (root["atBats"] == null) return emptyList()
+        return root["plays"].arr.orEmpty().mapNotNull { it.obj }.filter { it["scoringPlay"].bool == true }.mapNotNull { p ->
+            val period = p["period"].obj
+            // "Top 3rd": which half of the inning, in place of the unhelpful "Play Result".
+            val half = listOfNotNull(period?.get("type").str, period?.get("number").int?.let(::ordinal)).joinToString(" ")
+            parseScoringPlay(p)?.copy(type = half.ifBlank { null }, clock = null)
+        }
+    }
+
+    private fun ordinal(n: Int): String = n.toString() + when {
+        n % 100 in 11..13 -> "th"
+        n % 10 == 1 -> "st"
+        n % 10 == 2 -> "nd"
+        n % 10 == 3 -> "rd"
+        else -> "th"
     }
 
     private fun parseScoringPlay(p: JsonObject?): ScoringPlay? {

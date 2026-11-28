@@ -253,13 +253,38 @@ internal fun SwipeAwayCardDialog(
 
 private const val SCRIM_ALPHA = 0.32f
 
-/** How a sport splits a game: 4 quarters (football) or 2 halves (basketball). */
-data class Periods(val regulation: Int, val name: String) {
-    fun label(n: Int) = if (name == "Half") (if (n == 1) "1st Half" else "2nd Half") else "$name $n"
+/** How a sport splits a game: 4 quarters, 2 halves or 9 innings. */
+data class Periods(val regulation: Int, val name: String, val soccer: Boolean = false) {
+    private val innings get() = name == "Inning"
+
+    /** Heading over a period's scoring plays ("Quarter 2", "1st Half", "7th Inning", "Overtime"). */
+    fun label(n: Int): String = when {
+        innings -> "${ordinal(n)} Inning"
+        n > regulation -> if (soccer) "Extra time" else "Overtime"
+        name == "Half" -> "${ordinal(n)} Half"
+        else -> "$name $n"
+    }
+
+    /** Line-score column [i] (0-based) of [count]: 1–4 then OT, 2OT…; innings just count on. */
+    fun column(i: Int, count: Int): String = when {
+        innings || i < regulation -> "${i + 1}"
+        soccer -> if (count == regulation + 1) "ET" else "ET${i - regulation + 1}"
+        count == regulation + 1 -> "OT"
+        else -> "${i - regulation + 1}OT"
+    }
+
+    private fun ordinal(n: Int) = "$n" + when {
+        n % 100 in 11..13 -> "th"
+        n % 10 == 1 -> "st"
+        n % 10 == 2 -> "nd"
+        n % 10 == 3 -> "rd"
+        else -> "th"
+    }
 
     companion object {
         val FOOTBALL = Periods(4, "Quarter")
-        fun of(league: com.scorecheck.app.data.League) = Periods(league.regulationPeriods, league.periodName)
+        fun of(league: com.scorecheck.app.data.League) =
+            Periods(league.regulationPeriods, league.periodName, soccer = league.sportPath.startsWith("soccer"))
     }
 }
 
@@ -558,9 +583,9 @@ private fun HeaderScore(team: TeamScore, game: Game) {
 @Composable
 private fun LineScore(game: Game, rules: Periods) {
     val periods = maxOf(game.away.lineScores.size, game.home.lineScores.size)
-    val reg = rules.regulation
-    fun label(i: Int) = if (i < reg) "${i + 1}" else if (periods == reg + 1) "OT" else "${i - reg + 1}OT"
-    val cell = Modifier.width(32.dp)
+    fun label(i: Int) = rules.column(i, periods)
+    // Nine-plus innings need narrower columns to fit beside the team names.
+    val cell = Modifier.width(if (periods > 6) 22.dp else 32.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
             Spacer(Modifier.weight(1f))
@@ -588,11 +613,7 @@ private fun ScoringSummary(plays: List<ScoringPlay>, game: Game, rules: Periods)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         plays.groupBy { it.period }.forEach { (period, inPeriod) ->
             Text(
-                when {
-                    period == null -> "Scoring"
-                    period <= rules.regulation -> rules.label(period)
-                    else -> "Overtime"
-                },
+                if (period == null) "Scoring" else rules.label(period),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

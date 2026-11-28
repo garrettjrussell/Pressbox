@@ -10,11 +10,18 @@ enum class League(
     val conferences: List<Conference>,
     /** Whether games carry AP/CFP rankings (enables the Top 25 filter). */
     val hasRankings: Boolean,
-    /** Games most days (basketball): ESPN's calendar lists days, not weeks. */
+    /** Games most days (basketball, baseball, soccer): ESPN's calendar lists days, not weeks. */
     val byDay: Boolean = false,
-    /** Periods in regulation (4 quarters, or 2 halves), and what one is called. */
+    /** Periods in regulation (4 quarters, 2 halves, 9 innings), and what one is called. */
     val regulationPeriods: Int = 4,
     val periodName: String = "Quarter",
+    /** Season runs over New Year (basketball): ESPN's 2027 season is "2026–27". */
+    val spansYears: Boolean = false,
+    /** ESPN's calendar only lists a few landmark days (MLB): show every day between them. */
+    val fillCalendar: Boolean = false,
+    /** Daily leagues: a past season opens on the first Saturday on or after this month/day. */
+    val pastSeasonMonth: Int = 12,
+    val pastSeasonDay: Int = 1,
 ) {
     COLLEGE_FOOTBALL(
         "College Football",
@@ -85,11 +92,48 @@ enum class League(
         byDay = true,
         regulationPeriods = 2,
         periodName = "Half",
+        spansYears = true,
+    ),
+    NBA(
+        "NBA",
+        "basketball/nba",
+        listOf(Conference(null, "All NBA")),
+        hasRankings = false,
+        byDay = true,
+        spansYears = true,
+    ),
+    MLB(
+        "MLB",
+        "baseball/mlb",
+        listOf(Conference(null, "All MLB")),
+        hasRankings = false,
+        byDay = true,
+        regulationPeriods = 9,
+        periodName = "Inning",
+        fillCalendar = true,
+        pastSeasonMonth = 6,
+        pastSeasonDay = 1,
+    ),
+    MLS(
+        "MLS",
+        "soccer/usa.1",
+        listOf(Conference(null, "All MLS")),
+        hasRankings = false,
+        byDay = true,
+        regulationPeriods = 2,
+        periodName = "Half",
+        pastSeasonMonth = 5,
+        pastSeasonDay = 1,
     );
+
+    /** The game day a past season opens on (Saturdays reliably have games). */
+    fun pastSeasonOpener(season: Int): java.time.LocalDate =
+        java.time.LocalDate.of(if (spansYears) season - 1 else season, pastSeasonMonth, pastSeasonDay)
+            .with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SATURDAY))
 
     /** How a season reads: "2026" for football, "2026–27" for basketball (ESPN calls that 2027). */
     fun seasonLabel(year: Int): String =
-        if (byDay) "${year - 1}–${(year % 100).toString().padStart(2, '0')}" else year.toString()
+        if (spansYears) "${year - 1}–${(year % 100).toString().padStart(2, '0')}" else year.toString()
 
     val defaultConference: Conference get() = conferences.first()
     val hasConferencePicker: Boolean get() = conferences.size > 1
@@ -100,6 +144,9 @@ enum class Sport(val tabLabel: String, val league: League?) {
     COLLEGE_FOOTBALL("CFB", League.COLLEGE_FOOTBALL),
     NFL("NFL", League.NFL),
     COLLEGE_BASKETBALL("CBB", League.COLLEGE_BASKETBALL),
+    NBA("NBA", League.NBA),
+    MLB("MLB", League.MLB),
+    MLS("MLS", League.MLS),
     DISC_GOLF("Disc Golf", null);
 
     val fullName: String get() = league?.displayName ?: "Disc Golf (PDGA)"
