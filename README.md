@@ -8,6 +8,8 @@ pop-up card with the details; fling it away in any direction to close it.
 Football scores come from ESPN's public scoreboard and disc golf from PDGA Live, with
 event logos from DGPT.com. None of these need an account or an API key.
 
+**[Download Scorecast.apk](Scorecast.apk)** (signed release build; see [Install](#install))
+
 ## What's in it
 
 - **Scores** (football): week and season dropdowns (this season and the four before), a
@@ -60,8 +62,15 @@ copy signed with the real key.
 
 ## Install
 
-Download the APK on the phone and open it. New versions install over the old one and keep
-favorites and settings.
+On the phone, open [`Scorecast.apk`](Scorecast.apk) in this repository (signed in to GitHub,
+since the repository is private), tap the download button, then open the file. Android may
+ask once to allow installs from your browser, and Play Protect may offer to scan it.
+
+New versions install over the old one and keep favorites and settings. The file is
+replaced with each update; Settings → About shows which version you have.
+
+To publish a new build: `./gradlew assembleRelease`, then copy
+`app/build/outputs/apk/release/Scorecast-<version>.apk` over `Scorecast.apk` and commit it.
 
 ## Notes
 
