@@ -35,12 +35,25 @@ data class DgEventSummary(
             else -> 6
         }
 
+    /**
+     * A pro Major: PDGA tier "M"/"Major", minus the amateur, junior, college and masters
+     * championships (those share the tier but aren't the pro majors).
+     */
+    val isProMajor: Boolean
+        get() = (tier.equals("M", ignoreCase = true) || tierLabel.equals("Major", ignoreCase = true)) &&
+            NON_PRO_MAJOR.none { name.contains(it, ignoreCase = true) }
+
     /** PDGA marks official Disc Golf Pro Tour events with tier "ES" / "Disc Golf Pro Tour". */
     val isDgpt: Boolean
         get() = tier.equals("ES", ignoreCase = true) || tierLabel.equals("Disc Golf Pro Tour", ignoreCase = true)
 
     fun toFavorite() = FavoriteEvent(id, name, startDate?.toString(), endDate?.toString(), location, tierLabel ?: tier)
 }
+
+private val NON_PRO_MAJOR = listOf("Amateur", "Junior", "College", "Masters")
+
+/** A division winner, as shown on finished event cards. */
+data class DgWinner(val division: String, val name: String, val shortName: String, val toPar: Int?, val prize: String?)
 
 data class DgDivision(val code: String, val name: String, val players: Int?, val latestRound: Int?)
 
@@ -135,6 +148,33 @@ object PdgaParser {
             .filter { it.isDgpt && it.startDate?.year == year }
             .sortedBy { it.startDate }
 
+    /** The pro Majors for [year], from a search on the year. */
+    fun proMajors(body: String, year: Int): List<DgEventSummary> =
+        searchResults(body)
+            .filter { it.isProMajor && it.startDate?.year == year }
+            .sortedBy { it.startDate }
+
+    /**
+     * Division winners from the "top players" feed: 1st place in each division's final standings.
+     * MPO and FPO come first. Only meaningful once the event is over.
+     */
+    fun winners(body: String): List<DgWinner> {
+        val standings = root(body)?.get("DivisionStandings").arr.orEmpty().mapNotNull { it.obj }
+        return standings.mapNotNull { s ->
+            val division = s["division"].str ?: return@mapNotNull null
+            val first = s["scores"].arr.orEmpty().mapNotNull { it.obj }
+                .minByOrNull { it["RunningPlace"].int ?: Int.MAX_VALUE } ?: return@mapNotNull null
+            val name = first["Name"].str ?: return@mapNotNull null
+            DgWinner(
+                division = division,
+                name = name,
+                shortName = first["ShortName"].str ?: name,
+                toPar = first["ParThruRound"].int ?: first["ToPar"].int,
+                prize = first["Prize"].str?.ifBlank { null },
+            )
+        }.sortedBy { listOf("MPO", "FPO").indexOf(it.division).let { i -> if (i < 0) 99 else i } }
+    }
+
     /** Search results come one row per matching player too, so de-duplicate by tournament. */
     fun searchResults(body: String): List<DgEventSummary> =
         espnJson.parseToJsonElement(body).obj?.get("data").arr.orEmpty()
@@ -211,6 +251,20 @@ open class DiscGolfRepository {
     /** This year's Disc Golf Pro Tour schedule (past, live and upcoming events). */
     open suspend fun dgptSeason(year: Int): List<DgEventSummary> = withContext(Dispatchers.IO) {
         PdgaParser.dgptSeason(get("$BASE/live_results_fetch_events_by_query?Query=DGPT"), year)
+    }
+
+    /** This year's pro Majors (Champions Cup, European Open, Worlds, USDGC, ...). */
+    open suspend fun proMajors(year: Int): List<DgEventSummary> = withContext(Dispatchers.IO) {
+        PdgaParser.proMajors(get("$BASE/live_results_fetch_events_by_query?Query=$year"), year)
+    }
+
+    /** The main feed: DGPT events and pro Majors for the year, in date order. */
+    open suspend fun proSeason(year: Int): List<DgEventSummary> =
+        (dgptSeason(year) + proMajors(year)).distinctBy { it.id }.sortedBy { it.startDate }
+
+    /** Division winners of a finished event (small "top players" feed). */
+    open suspend fun winners(eventId: String): List<DgWinner> = withContext(Dispatchers.IO) {
+        PdgaParser.winners(get("$BASE/live_results_fetch_event_top_players?TournID=$eventId"))
     }
 
     open suspend fun search(query: String): List<DgEventSummary> = withContext(Dispatchers.IO) {

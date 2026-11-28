@@ -122,17 +122,12 @@ data class GameColors(
     val finalContainer: Color,
     /** Optional glassy top edge for game cards (Midnight only). */
     val cardEdge: Brush? = null,
-    /** Finished disc golf tournaments (green, softened like the finished-game red). */
-    val finishedEventContainer: Color = Color.Unspecified,
 )
 
 /** Bright green for the live clock/quarter and live dot. */
 val LiveGreen = Color(0xFF4ADE80)
 
 val LocalGameColors = staticCompositionLocalOf { gameColorsFor(ThemeMode.DEFAULT) }
-
-/** Finished tournaments: a green at the same softened strength as the finished-game red. */
-private val FinishedGreen = Color(0xFF2E7D32)
 
 /** The finished-game red, softened by blending ~55% of it into the background (kept solid, not
  *  translucent, so card elevation shadows don't show through). */
@@ -144,19 +139,16 @@ private fun gameColorsFor(mode: ThemeMode) = when (mode) {
         liveContainer = Color(0xFF0B2A52),
         liveText = LiveGreen,
         finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color.Black),
-        finishedEventContainer = FinishedGreen.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color.Black),
     )
     ThemeMode.DARK -> GameColors(
         liveContainer = Color(0xFF133A6B),
         liveText = LiveGreen,
         finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color(0xFF101010)),
-        finishedEventContainer = FinishedGreen.copy(alpha = FINAL_RED_STRENGTH).compositeOver(Color(0xFF101010)),
     )
     ThemeMode.MIDNIGHT -> GameColors(
         liveContainer = ElectricBlue.copy(alpha = 0.38f).compositeOver(MidnightBlack),
         liveText = LiveGreen,
         finalContainer = FinalRed.copy(alpha = FINAL_RED_STRENGTH).compositeOver(MidnightBlack),
-        finishedEventContainer = FinishedGreen.copy(alpha = FINAL_RED_STRENGTH).compositeOver(MidnightBlack),
         // A light rim along the top that fades out: reads like frosted glass.
         cardEdge = Brush.verticalGradient(
             0f to Color.White.copy(alpha = 0.16f),

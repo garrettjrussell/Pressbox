@@ -170,15 +170,17 @@ class ScreenshotTest {
 
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun discGolfWeek() {
-        val events = com.scorecheck.app.data.PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026)
-        val today = events[2].startDate!!   // so the list shows finished, live and upcoming events
+        val events = (com.scorecheck.app.data.PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026) +
+            com.scorecheck.app.data.PdgaParser.proMajors(fixture("pdga_year.json"), 2026)).sortedBy { it.startDate }.takeLast(7)
+        val today = events[3].startDate!!   // so the list shows finished, live and upcoming events
+        val winners = com.scorecheck.app.data.PdgaParser.winners(fixture("pdga_top_players.json"))
         compose.setContent {
             ScorecheckTheme(mode = ThemeMode.MIDNIGHT) {
                 com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionHeader("2026 DGPT season")
+                        SectionHeader("2026 DGPT & Majors")
                         events.forEach { e ->
-                            com.scorecheck.app.ui.screens.EventRow(e, starred = e == events[1], live = e.isLive(today), onClick = {}, today = today)
+                            com.scorecheck.app.ui.screens.EventRow(e, starred = e == events[1], live = e.isLive(today), onClick = {}, today = today, winners = winners)
                         }
                     }
                 }

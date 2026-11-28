@@ -58,7 +58,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,6 +72,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.scorecheck.app.data.DgEventSummary
 import com.scorecheck.app.data.DgHole
 import com.scorecheck.app.data.DgPlayer
+import com.scorecheck.app.data.DgWinner
 import com.scorecheck.app.data.FavoriteEvent
 import com.scorecheck.app.data.RefreshInterval
 import com.scorecheck.app.ui.DgEventState
@@ -156,7 +160,7 @@ fun DiscGolfLiveScreen(
             state.lastUpdated?.let { updated ->
                 item {
                     Text(
-                        "${today.year} DGPT season  ·  Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}  ·  Scores from PDGA Live",
+                        "${today.year} DGPT & Majors  ·  Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}  ·  Scores from PDGA Live",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -174,15 +178,15 @@ fun DiscGolfLiveScreen(
                 }
                 return@LazyColumn
             }
-            eventSection("Starred", starred, favoriteIds, today, onOpen)
-            eventSection("Live now", live, favoriteIds, today, onOpen)
-            eventSection("Upcoming · ${upcoming.size}", upcoming, favoriteIds, today, onOpen)
-            eventSection("Completed · ${completed.size}", completed, favoriteIds, today, onOpen)
+            eventSection("Starred", starred, favoriteIds, today, onOpen, state.winners)
+            eventSection("Live now", live, favoriteIds, today, onOpen, state.winners)
+            eventSection("Upcoming · ${upcoming.size}", upcoming, favoriteIds, today, onOpen, state.winners)
+            eventSection("Completed · ${completed.size}", completed, favoriteIds, today, onOpen, state.winners)
             if (state.lastUpdated != null && season.isEmpty()) {
                 item {
                     EmptyState(
                         icon = Icons.Outlined.EventBusy,
-                        title = "No ${today.year} DGPT events posted yet",
+                        title = "No ${today.year} DGPT or Major events posted yet",
                         message = "Every other event is on the Events tab.",
                     )
                 }
@@ -197,11 +201,12 @@ private fun LazyListScope.eventSection(
     favoriteIds: Set<String>,
     today: LocalDate,
     onOpen: (DgEventSummary) -> Unit,
+    winners: Map<String, List<DgWinner>> = emptyMap(),
 ) {
     if (events.isEmpty()) return
     item(key = "h-$title", contentType = "header") { SectionHeader(title) }
     items(events, key = { "$title-${it.id}" }, contentType = { "event" }) { e ->
-        EventRow(e, starred = e.id in favoriteIds, live = e.isLive(today), onClick = { onOpen(e) })
+        EventRow(e, starred = e.id in favoriteIds, live = e.isLive(today), onClick = { onOpen(e) }, today = today, winners = winners[e.id].orEmpty())
     }
 }
 
@@ -277,11 +282,19 @@ fun DiscGolfSearchScreen(
 // ---------------------------------------------------------------- Event row
 
 @Composable
-fun EventRow(event: DgEventSummary, starred: Boolean, live: Boolean, onClick: () -> Unit, today: LocalDate = LocalDate.now()) {
+fun EventRow(
+    event: DgEventSummary,
+    starred: Boolean,
+    live: Boolean,
+    onClick: () -> Unit,
+    today: LocalDate = LocalDate.now(),
+    winners: List<DgWinner> = emptyList(),
+) {
     val finished = !live && event.endDate?.isBefore(today) == true
+    // Same colours as the football cards: blue while live, the finished-game red when over.
     val container = when {
         live -> LocalGameColors.current.liveContainer
-        finished -> LocalGameColors.current.finishedEventContainer
+        finished -> LocalGameColors.current.finalContainer
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
     ElevatedCard(
@@ -326,9 +339,10 @@ fun EventRow(event: DgEventSummary, starred: Boolean, live: Boolean, onClick: ()
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (finished && winners.isNotEmpty()) WinnersLine(winners.take(2))
             }
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp)) {
-                (if (event.isDgpt) "DGPT" else event.tierLabel)?.let { TierBadge(it) }
+                (if (event.isProMajor) "Major" else if (event.isDgpt) "DGPT" else event.tierLabel)?.let { TierBadge(it) }
                 event.players?.let {
                     Text(
                         if (it == 1) "1 player" else "$it players",
@@ -342,17 +356,41 @@ fun EventRow(event: DgEventSummary, starred: Boolean, live: Boolean, onClick: ()
     }
 }
 
+private val Gold = Color(0xFFFFC94D)
+
+/** "🏆 MPO G. Buhr −11 · FPO H. Handley −9" on finished event cards, in gold. */
+@Composable
+private fun WinnersLine(winners: List<DgWinner>) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+        Icon(Icons.Filled.EmojiEvents, contentDescription = "Winners", tint = Gold, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            buildAnnotatedString {
+                winners.forEachIndexed { i, w ->
+                    if (i > 0) withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f))) { append("  ·  ") }
+                    withStyle(SpanStyle(color = Color.White.copy(alpha = 0.6f), fontWeight = FontWeight.Medium)) { append("${w.division} ") }
+                    withStyle(SpanStyle(color = Gold, fontWeight = FontWeight.SemiBold)) { append(w.shortName) }
+                    w.toPar?.let { withStyle(SpanStyle(color = Gold.copy(alpha = 0.85f))) { append(" ${it.toParLabel()}") } }
+                }
+            },
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 private fun TierBadge(label: String) {
     Text(
         label,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .background(Color.Black.copy(alpha = 0.25f))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
@@ -538,11 +576,11 @@ private fun WinnerBanner(winner: DgPlayer, division: String?) {
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(LocalGameColors.current.finishedEventContainer)
+            .background(LocalGameColors.current.finalContainer)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = Color(0xFFFFC94D), modifier = Modifier.size(32.dp))
+        Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = Gold, modifier = Modifier.size(32.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -550,7 +588,7 @@ private fun WinnerBanner(winner: DgPlayer, division: String?) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(winner.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(winner.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Gold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val detail = listOfNotNull(winner.total?.let { "$it strokes" }, winner.prize).joinToString("  ·  ")
             if (detail.isNotEmpty()) {
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -609,11 +647,19 @@ private fun PlayerRow(player: DgPlayer, holes: List<DgHole>, expanded: Boolean, 
                     Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Text(player.toPar.toParLabel(), Modifier.width(numWidth), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+            Text(
+                player.toPar.toParLabel(),
+                Modifier.width(numWidth),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = parColor(player.toPar),
+                textAlign = TextAlign.End,
+            )
             Text(
                 player.roundToPar.toParLabel().takeIf { player.played > 0 || player.completed } ?: "–",
                 Modifier.width(numWidth),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End,
             )
             Text(
@@ -621,12 +667,20 @@ private fun PlayerRow(player: DgPlayer, holes: List<DgHole>, expanded: Boolean, 
                 Modifier.width(numWidth),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (onCourse) FontWeight.Bold else FontWeight.Normal,
-                color = if (onCourse) LocalGameColors.current.liveText else MaterialTheme.colorScheme.onSurface,
+                color = if (onCourse) LocalGameColors.current.liveText else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End,
             )
         }
         if (expanded) Scorecard(player, holes)
     }
+}
+
+/** Under par in green, over par in soft red, even in the normal text colour. */
+@Composable
+private fun parColor(toPar: Int?): Color = when {
+    toPar == null || toPar == 0 -> MaterialTheme.colorScheme.onSurface
+    toPar < 0 -> Color(0xFF7EE2A0)
+    else -> Color(0xFFFF9C94)
 }
 
 /** Hole-by-hole card: hole numbers, par and the player's score, coloured by result. */
@@ -693,6 +747,8 @@ private fun ScoreCell(score: Int?, par: Int?, modifier: Modifier) {
             score?.toString() ?: "",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
+            // Pars stay muted so birdies and bogeys stand out.
+            color = if (diff == 0) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()

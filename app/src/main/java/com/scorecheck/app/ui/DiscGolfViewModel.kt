@@ -7,6 +7,7 @@ import com.scorecheck.app.data.DgEvent
 import com.scorecheck.app.data.DgEventSummary
 import com.scorecheck.app.data.DgPlayer
 import com.scorecheck.app.data.DgRound
+import com.scorecheck.app.data.DgWinner
 import com.scorecheck.app.data.DiscGolfRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,6 +25,8 @@ data class DgHomeState(
     val lastUpdated: Instant? = null,
     val error: String? = null,
     val refreshing: Boolean = false,
+    /** Winners of finished events in the list, by event id. */
+    val winners: Map<String, List<DgWinner>> = emptyMap(),
 )
 
 data class DgSearchState(
@@ -70,19 +73,38 @@ class DiscGolfViewModel(
     private var searchJob: Job? = null
     private var eventJob: Job? = null
 
-    /** This year's DGPT season. Called on the Live tab's refresh timer and on pull-to-refresh. */
+    /**
+     * This year's DGPT events and pro Majors. The schedule rarely changes, so the Live tab's timer
+     * only re-fetches it every [SEASON_MAX_AGE_MS]; a pull-to-refresh always does. Live scores are
+     * refreshed separately inside the event card.
+     */
     fun refreshHome(manual: Boolean = false) {
+        val last = _home.value.lastUpdated
+        if (!manual && last != null && Instant.now().toEpochMilli() - last.toEpochMilli() < SEASON_MAX_AGE_MS) return
         if (manual) _home.update { it.copy(refreshing = true) }
         if (homeJob?.isActive == true) return
         homeJob = viewModelScope.launch {
             _home.update { it.copy(loading = true) }
-            runCatching { repo.dgptSeason(today().year) }
+            runCatching { repo.proSeason(today().year) }
                 .onSuccess { list ->
                     _home.update {
                         it.copy(loading = false, refreshing = false, events = list, lastUpdated = Instant.now(), error = null)
                     }
+                    loadWinners(list)
                 }
                 .onFailure { e -> _home.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
+        }
+    }
+
+    /** Fetch winners for finished events we don't know yet (they never change once known). */
+    private fun loadWinners(events: List<DgEventSummary>) {
+        val now = today()
+        events.filter { e -> e.endDate?.isBefore(now) == true && e.id !in _home.value.winners }.forEach { e ->
+            viewModelScope.launch {
+                runCatching { repo.winners(e.id) }.onSuccess { w ->
+                    if (w.isNotEmpty()) _home.update { it.copy(winners = it.winners + (e.id to w)) }
+                }
+            }
         }
     }
 
@@ -189,5 +211,6 @@ class DiscGolfViewModel(
 
     private companion object {
         const val SEARCH_DEBOUNCE_MS = 400L
+        const val SEASON_MAX_AGE_MS = 15 * 60 * 1000L
     }
 }

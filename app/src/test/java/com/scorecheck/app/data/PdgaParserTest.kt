@@ -50,6 +50,24 @@ class PdgaParserTest {
         assertTrue(PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2025).single().name.contains("Last Season"))
     }
 
+    @Test fun proMajorsAreTheFivePlayerMajorsNotAmateurOrJunior() {
+        val majors = PdgaParser.proMajors(fixture("pdga_year.json"), 2026)
+        val names = majors.map { it.name }
+        assertEquals(5, majors.size)
+        listOf("Champions Cup", "European Open", "Women's", "Professional Disc Golf World", "United States Disc Golf Championship")
+            .forEach { want -> assertTrue("missing $want in $names", names.any { it.contains(want) }) }
+        listOf("Amateur", "Junior", "College", "Masters").forEach { no -> assertTrue(names.none { it.contains(no) }) }
+    }
+
+    @Test fun winnersFromTopPlayersMpoFirst() {
+        val w = PdgaParser.winners(fixture("pdga_top_players.json"))
+        assertEquals(listOf("MPO", "FPO"), w.map { it.division })
+        assertEquals("Gannon Buhr", w[0].name)
+        assertEquals("G. Buhr", w[0].shortName)
+        assertEquals(-11, w[0].toPar)
+        assertEquals("H. Handley", w[1].shortName)
+    }
+
     @Test fun eventHasDivisionsAndRoundsIncludingPlayoff() {
         val ev = PdgaParser.event("96402", fixture("pdga_event.json"))!!
         assertEquals("DGPT - MVP Big Easy Open", ev.name)

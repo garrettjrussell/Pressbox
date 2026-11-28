@@ -16,8 +16,9 @@ A simple Android sports score app for college football (FBS), the NFL and PDGA d
 
 Football data comes from ESPN's public scoreboard endpoint (unofficial, no API key). Disc golf comes from
 PDGA Live's public feeds (`www.pdga.com/apps/tournament/live-api/...`). The main Disc Golf feed is the
-current year's Disc Golf Pro Tour season (events with PDGA's official "Disc Golf Pro Tour" tier); every
-other event is searchable on the Events tab. Event pop-ups show round leaderboards with hole-by-hole scores.
+current year's Disc Golf Pro Tour season (PDGA tier "Disc Golf Pro Tour") plus the pro Majors (Champions
+Cup, European Open, US Women's, Pro Worlds, USDGC), with MPO/FPO winners on finished events; every other
+event is searchable on the Events tab. Event pop-ups show round leaderboards with hole-by-hole scores.
 Sports are entries in the `League` enum in `data/Models.kt` (college football, NFL); add more there.
 
 ## Build

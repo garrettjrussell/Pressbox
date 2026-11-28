@@ -23,7 +23,13 @@ class DiscGolfViewModelTest {
 
     private inner class FixtureRepo : DiscGolfRepository() {
         val roundRequests = mutableListOf<Pair<String, Int>>()
-        override suspend fun dgptSeason(year: Int) = PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026)
+        var seasonCalls = 0
+        override suspend fun dgptSeason(year: Int): List<DgEventSummary> {
+            seasonCalls++
+            return PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026)
+        }
+        override suspend fun proMajors(year: Int) = PdgaParser.proMajors(fixture("pdga_year.json"), 2026)
+        override suspend fun winners(eventId: String) = PdgaParser.winners(fixture("pdga_top_players.json"))
         override suspend fun event(id: String): DgEvent = PdgaParser.event(id, fixture("pdga_event.json"))!!
         override suspend fun round(eventId: String, division: String, round: Int): DgRound {
             roundRequests += division to round
@@ -76,10 +82,25 @@ class DiscGolfViewModelTest {
         assertEquals(null, vm.event.value!!.winner)
     }
 
-    @Test fun mainFeedIsTheDgptSeason() {
-        val vm = DiscGolfViewModel(ApplicationProvider.getApplicationContext<Application>(), FixtureRepo())
+    @Test fun mainFeedIsDgptPlusProMajorsWithWinnersForFinishedEvents() {
+        val vm = vmOn("2026-11-28")
         vm.refreshHome(); idle()
-        assertEquals(6, vm.home.value.events.size)
-        assertTrue(vm.home.value.events.all { it.isDgpt })
+        val events = vm.home.value.events
+        assertEquals(11, events.size)                                   // 6 DGPT + 5 pro majors
+        assertTrue(events.all { it.isDgpt || it.isProMajor })
+        assertEquals(events.sortedBy { it.startDate }, events)
+        // Every event has finished by late November, so each gets its winners.
+        assertEquals(events.map { it.id }.toSet(), vm.home.value.winners.keys)
+        assertEquals("G. Buhr", vm.home.value.winners.values.first().first().shortName)
+    }
+
+    @Test fun seasonIsNotRefetchedOnEveryTimerTickButPullAlwaysRefetches() {
+        val repo = FixtureRepo()
+        val vm = vmOn("2026-11-28", repo)
+        vm.refreshHome(); idle()
+        vm.refreshHome(); idle()                 // timer tick shortly after: cached
+        assertEquals(1, repo.seasonCalls)
+        vm.refreshHome(manual = true); idle()    // pull-to-refresh
+        assertEquals(2, repo.seasonCalls)
     }
 }
