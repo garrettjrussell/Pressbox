@@ -15,8 +15,9 @@ A simple Android sports score app for college football (FBS), the NFL and PDGA d
   and theme: Dark (deep charcoal), Black (OLED), or Midnight (midnight black, electric blue, sunset orange, with a subtle glow-and-grain texture).
 
 Football data comes from ESPN's public scoreboard endpoint (unofficial, no API key). Disc golf comes from
-PDGA Live's public feeds (`www.pdga.com/apps/tournament/live-api/...`): this week's events, event search,
-event details and round leaderboards with hole-by-hole scores.
+PDGA Live's public feeds (`www.pdga.com/apps/tournament/live-api/...`). The main Disc Golf feed is the
+current year's Disc Golf Pro Tour season (events with PDGA's official "Disc Golf Pro Tour" tier); every
+other event is searchable on the Events tab. Event pop-ups show round leaderboards with hole-by-hole scores.
 Sports are entries in the `League` enum in `data/Models.kt` (college football, NFL); add more there.
 
 ## Build

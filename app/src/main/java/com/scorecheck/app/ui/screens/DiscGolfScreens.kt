@@ -104,9 +104,9 @@ private fun Int?.toParLabel(): String = when {
     else -> "$this"
 }
 
-// ---------------------------------------------------------------- Live tab: this week
+// ---------------------------------------------------------------- Live tab: DGPT season
 
-/** This week's tournaments: starred first, then happening now, coming up, and finished this week. */
+/** This year's Disc Golf Pro Tour season: starred, live now, upcoming, then completed (latest first). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscGolfLiveScreen(
@@ -132,13 +132,13 @@ fun DiscGolfLiveScreen(
 
     val today = LocalDate.now()
     val favoriteIds = remember(favorites) { favorites.mapTo(HashSet()) { it.id } }
-    val sorted = remember(state.events) { state.events.sortedWith(compareBy({ it.tierRank }, { -(it.players ?: 0) })) }
-    val live = sorted.filter { it.isLive(today) }
-    val upcoming = sorted.filter { it.startDate?.isAfter(today) == true }
-    val finished = sorted.filter { it.endDate?.isBefore(today) == true }
-    // Starred events from this week's list get live data; others come from what was saved.
-    val starred = remember(favorites, state.events) {
-        favorites.map { f -> state.events.firstOrNull { it.id == f.id } ?: f.toSummary() }
+    val season = state.events
+    val live = season.filter { it.isLive(today) }
+    val upcoming = season.filter { it.startDate?.isAfter(today) == true }
+    val completed = season.filter { it.endDate?.isBefore(today) == true }.reversed()
+    // Starred events: use the season's fresh copy when it's a DGPT event, else what was saved.
+    val starred = remember(favorites, season) {
+        favorites.map { f -> season.firstOrNull { it.id == f.id } ?: f.toSummary() }
     }
 
     PullToRefreshBox(
@@ -154,7 +154,7 @@ fun DiscGolfLiveScreen(
             state.lastUpdated?.let { updated ->
                 item {
                     Text(
-                        "This week  ·  Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}  ·  Scores from PDGA Live",
+                        "${today.year} DGPT season  ·  Updated ${updated.atZone(ZoneId.systemDefault()).format(updatedFormat)}  ·  Scores from PDGA Live",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -164,7 +164,7 @@ fun DiscGolfLiveScreen(
                 item {
                     EmptyState(
                         icon = Icons.Outlined.CloudOff,
-                        title = "Couldn't load tournaments",
+                        title = "Couldn't load the DGPT schedule",
                         message = state.error,
                         actionLabel = "Try again",
                         onAction = { viewModel.refreshHome(manual = true) },
@@ -173,11 +173,17 @@ fun DiscGolfLiveScreen(
                 return@LazyColumn
             }
             eventSection("Starred", starred, favoriteIds, today, onOpen)
-            eventSection("Happening now · ${live.size}", live, favoriteIds, today, onOpen)
-            eventSection("Coming up", upcoming, favoriteIds, today, onOpen)
-            eventSection("Finished this week", finished, favoriteIds, today, onOpen)
-            if (state.lastUpdated != null && sorted.isEmpty() && starred.isEmpty()) {
-                item { EmptyState(icon = Icons.Outlined.EventBusy, title = "No tournaments this week") }
+            eventSection("Live now", live, favoriteIds, today, onOpen)
+            eventSection("Upcoming · ${upcoming.size}", upcoming, favoriteIds, today, onOpen)
+            eventSection("Completed · ${completed.size}", completed, favoriteIds, today, onOpen)
+            if (state.lastUpdated != null && season.isEmpty()) {
+                item {
+                    EmptyState(
+                        icon = Icons.Outlined.EventBusy,
+                        title = "No ${today.year} DGPT events posted yet",
+                        message = "Every other event is on the Events tab.",
+                    )
+                }
             }
         }
     }
@@ -315,7 +321,7 @@ fun EventRow(event: DgEventSummary, starred: Boolean, live: Boolean, onClick: ()
                 )
             }
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp)) {
-                event.tierLabel?.let { TierBadge(it) }
+                (if (event.isDgpt) "DGPT" else event.tierLabel)?.let { TierBadge(it) }
                 event.players?.let {
                     Text(
                         if (it == 1) "1 player" else "$it players",

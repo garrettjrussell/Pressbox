@@ -41,6 +41,15 @@ class PdgaParserTest {
         assertEquals(r.sortedByDescending { it.startDate }, r)
     }
 
+    @Test fun dgptSeasonKeepsOnlyOfficialTourEventsForTheYear() {
+        val season = PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026)
+        assertEquals(6, season.size)                                  // duplicates and lookalikes removed
+        assertTrue(season.all { it.isDgpt })                          // no Q-Series, qualifiers, etc.
+        assertTrue(season.none { it.name.contains("Last Season") })   // other years left out
+        assertEquals(season.sortedBy { it.startDate }, season)        // in date order
+        assertTrue(PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2025).single().name.contains("Last Season"))
+    }
+
     @Test fun eventHasDivisionsAndRoundsIncludingPlayoff() {
         val ev = PdgaParser.event("96402", fixture("pdga_event.json"))!!
         assertEquals("DGPT - MVP Big Easy Open", ev.name)

@@ -35,6 +35,10 @@ data class DgEventSummary(
             else -> 6
         }
 
+    /** PDGA marks official Disc Golf Pro Tour events with tier "ES" / "Disc Golf Pro Tour". */
+    val isDgpt: Boolean
+        get() = tier.equals("ES", ignoreCase = true) || tierLabel.equals("Disc Golf Pro Tour", ignoreCase = true)
+
     fun toFavorite() = FavoriteEvent(id, name, startDate?.toString(), endDate?.toString(), location, tierLabel ?: tier)
 }
 
@@ -120,6 +124,15 @@ object PdgaParser {
     fun recentEvents(body: String): List<DgEventSummary> =
         root(body)?.get("Tournaments").arr.orEmpty().mapNotNull { summary(it.obj) }
 
+    /**
+     * The Disc Golf Pro Tour season for [year], from a "DGPT" search: only events carrying PDGA's
+     * official Pro Tour tier (not Q-Series, qualifiers or other events that mention DGPT), by date.
+     */
+    fun dgptSeason(body: String, year: Int): List<DgEventSummary> =
+        searchResults(body)
+            .filter { it.isDgpt && it.startDate?.year == year }
+            .sortedBy { it.startDate }
+
     /** Search results come one row per matching player too, so de-duplicate by tournament. */
     fun searchResults(body: String): List<DgEventSummary> =
         espnJson.parseToJsonElement(body).obj?.get("data").arr.orEmpty()
@@ -188,6 +201,11 @@ object PdgaParser {
 open class DiscGolfRepository {
     open suspend fun recentEvents(): List<DgEventSummary> = withContext(Dispatchers.IO) {
         PdgaParser.recentEvents(get("$BASE/live_results_fetch_recent_events"))
+    }
+
+    /** This year's Disc Golf Pro Tour schedule (past, live and upcoming events). */
+    open suspend fun dgptSeason(year: Int): List<DgEventSummary> = withContext(Dispatchers.IO) {
+        PdgaParser.dgptSeason(get("$BASE/live_results_fetch_events_by_query?Query=DGPT"), year)
     }
 
     open suspend fun search(query: String): List<DgEventSummary> = withContext(Dispatchers.IO) {

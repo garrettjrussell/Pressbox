@@ -63,13 +63,13 @@ class DiscGolfViewModel(
     private var searchJob: Job? = null
     private var eventJob: Job? = null
 
-    /** This week's tournaments. Called on the Live tab's refresh timer and on pull-to-refresh. */
+    /** This year's DGPT season. Called on the Live tab's refresh timer and on pull-to-refresh. */
     fun refreshHome(manual: Boolean = false) {
         if (manual) _home.update { it.copy(refreshing = true) }
         if (homeJob?.isActive == true) return
         homeJob = viewModelScope.launch {
             _home.update { it.copy(loading = true) }
-            runCatching { repo.recentEvents() }
+            runCatching { repo.dgptSeason(java.time.LocalDate.now().year) }
                 .onSuccess { list ->
                     _home.update {
                         it.copy(loading = false, refreshing = false, events = list, lastUpdated = Instant.now(), error = null)

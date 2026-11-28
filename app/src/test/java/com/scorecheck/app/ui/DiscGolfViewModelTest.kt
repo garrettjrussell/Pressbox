@@ -9,6 +9,7 @@ import com.scorecheck.app.data.DgRound
 import com.scorecheck.app.data.DiscGolfRepository
 import com.scorecheck.app.data.PdgaParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,7 +23,7 @@ class DiscGolfViewModelTest {
 
     private inner class FixtureRepo : DiscGolfRepository() {
         val roundRequests = mutableListOf<Pair<String, Int>>()
-        override suspend fun recentEvents() = PdgaParser.recentEvents(fixture("pdga_recent.json"))
+        override suspend fun dgptSeason(year: Int) = PdgaParser.dgptSeason(fixture("pdga_dgpt.json"), 2026)
         override suspend fun event(id: String): DgEvent = PdgaParser.event(id, fixture("pdga_event.json"))!!
         override suspend fun round(eventId: String, division: String, round: Int): DgRound {
             roundRequests += division to round
@@ -55,9 +56,10 @@ class DiscGolfViewModelTest {
         assertEquals("FPO" to 1, repo.roundRequests.last())
     }
 
-    @Test fun thisWeeksEventsLoad() {
+    @Test fun mainFeedIsTheDgptSeason() {
         val vm = DiscGolfViewModel(ApplicationProvider.getApplicationContext<Application>(), FixtureRepo())
         vm.refreshHome(); idle()
-        assertEquals(5, vm.home.value.events.size)
+        assertEquals(6, vm.home.value.events.size)
+        assertTrue(vm.home.value.events.all { it.isDgpt })
     }
 }
