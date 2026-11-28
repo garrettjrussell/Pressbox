@@ -69,6 +69,14 @@ data class DetailUiState(
     } ?: game
 }
 
+/** The small schedule pop-up opened from a team's logo in the game pop-up. */
+data class ScheduleUiState(
+    val team: com.scorecheck.app.data.TeamScore,
+    val schedule: com.scorecheck.app.data.TeamSchedule? = null,
+    val loading: Boolean = true,
+    val error: String? = null,
+)
+
 /** Scores for one league; one instance per sport tab. */
 class ScoresViewModel(
     application: Application,
@@ -241,6 +249,25 @@ class ScoresViewModel(
         }
     }
 
+    private val _schedule = MutableStateFlow<ScheduleUiState?>(null)
+    val schedule: StateFlow<ScheduleUiState?> = _schedule.asStateFlow()
+    private var scheduleJob: Job? = null
+
+    fun openSchedule(team: com.scorecheck.app.data.TeamScore) {
+        scheduleJob?.cancel()
+        _schedule.value = ScheduleUiState(team)
+        scheduleJob = viewModelScope.launch {
+            runCatching { repo.teamSchedule(team.id) }
+                .onSuccess { s -> _schedule.update { it?.copy(schedule = s, loading = false, error = null) } }
+                .onFailure { e -> _schedule.update { it?.copy(loading = false, error = e.friendlyMessage()) } }
+        }
+    }
+
+    fun closeSchedule() {
+        scheduleJob?.cancel()
+        _schedule.value = null
+    }
+
     fun openGame(game: Game) {
         detailJob?.cancel()
         _detail.value = DetailUiState(game)
@@ -250,6 +277,7 @@ class ScoresViewModel(
     fun closeGame() {
         detailJob?.cancel()
         _detail.value = null
+        closeSchedule()
     }
 
     /** The pop-up's refresh: the game's details plus the scoreboard, where live field position comes from. */

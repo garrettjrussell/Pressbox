@@ -26,6 +26,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import com.scorecheck.app.ui.components.icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,6 +78,7 @@ fun ScoresScreen(
     refresh: RefreshInterval,
     favoriteIds: Set<String>,
     view: FeedView,
+    onViewChange: (FeedView) -> Unit = {},
     onGameClick: (Game) -> Unit,
 ) {
     val state by viewModel.scores.collectAsStateWithLifecycle()
@@ -104,6 +106,21 @@ fun ScoresScreen(
             onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
             onFavorites = viewModel::setFavoritesOnly,
             showTopTwentyFive = viewModel.league.hasRankings,
+            leading = {
+                // Grid / standard toggle; shows the layout you'll switch to.
+                val next = if (view == FeedView.GRID) FeedView.STANDARD else FeedView.GRID
+                androidx.compose.material3.FilterChip(
+                    selected = false,
+                    onClick = { onViewChange(next) },
+                    label = {
+                        Icon(
+                            next.icon,
+                            contentDescription = "Switch to ${next.label.lowercase()} view",
+                            modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
+                        )
+                    },
+                )
+            },
         )
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),

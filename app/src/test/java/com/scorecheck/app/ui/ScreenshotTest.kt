@@ -424,6 +424,24 @@ class ScreenshotTest {
         save("game_detail_live")
     }
 
+    /** The small team schedule pop-up opened from a logo in the game pop-up. */
+    @Config(qualifiers = "w400dp-h700dp-xhdpi")
+    @Test fun teamSchedule() {
+        val schedule = com.scorecheck.app.data.TeamScheduleParser.parse("194", fixture("team_schedule.json"))!!
+        val team = ScoreboardParser.parse(fixture("scoreboard.json")).games.first().home
+        val current = schedule.games[schedule.focusIndex].id
+        compose.setContent {
+            ScorecastTheme() {
+                Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                    com.scorecheck.app.ui.screens.TeamScheduleCard(
+                        com.scorecheck.app.ui.ScheduleUiState(team, schedule, loading = false), current, onDismiss = {},
+                    )
+                }
+            }
+        }
+        save("team_schedule")
+    }
+
     @Test fun gameDetailPopup() {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!

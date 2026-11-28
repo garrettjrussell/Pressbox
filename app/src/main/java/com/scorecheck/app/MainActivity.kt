@@ -118,6 +118,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
         DiscGolfViewModel(this[APPLICATION_KEY]!!, DiscGolfRepository())
     }
     val detail by viewModel.detail.collectAsStateWithLifecycle()
+    val scheduleState by viewModel.schedule.collectAsStateWithLifecycle()
     val dgEvent by discGolf.event.collectAsStateWithLifecycle()
     val onGameClick: (Game) -> Unit = viewModel::openGame
     // 0..1, driven by the pop-up cards; read only in the draw phase so blurring doesn't recompose.
@@ -144,11 +145,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
                     order = settings.tabOrder,
                     selected = sport,
                     onSelect = { sport = it },
-                    trailing = {
-                        // Football: grid/list toggle. Disc golf keeps its season picker on its own page.
-                        if (isDiscGolf) Spacer(Modifier.size(48.dp))
-                        else ViewPicker(settings.feedViewFor(league)) { store.setFeedView(league, it) }
-                    },
+
                 )
             }
         },
@@ -168,7 +165,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
         when {
             tab == NavTab.SETTINGS -> SettingsScreen(settings, store, padding)
             isDiscGolf -> DiscGolfLiveScreen(discGolf, padding, settings.liveRefresh, settings.favoriteEvents, discGolf::openEvent)
-            else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), onGameClick)
+            else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), { store.setFeedView(league, it) }, onGameClick)
         }
     }
 
@@ -182,7 +179,11 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
             onToggleFavorite = { team -> store.toggleFavorite(team.toFavorite(league)) },
             onVisibility = { v -> blur.floatValue = v },
             periods = Periods.of(league),
+            onTeamClick = viewModel::openSchedule,
         )
+    }
+    scheduleState?.let { s ->
+        com.scorecheck.app.ui.screens.TeamScheduleDialog(s, currentGameId = detail?.game?.id, onDismiss = viewModel::closeSchedule)
     }
     dgEvent?.let { ev ->
         DiscGolfEventDialog(
@@ -248,11 +249,3 @@ internal fun SportTabs(
     }
 }
 
-/** Top-bar toggle between the standard list and the grid. Shows the layout you'll switch to. */
-@Composable
-private fun ViewPicker(current: FeedView, onPick: (FeedView) -> Unit) {
-    val next = if (current == FeedView.GRID) FeedView.STANDARD else FeedView.GRID
-    IconButton(onClick = { onPick(next) }) {
-        Icon(next.icon, contentDescription = "Switch to ${next.label.lowercase()} view")
-    }
-}

@@ -40,6 +40,12 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
         return "$BASE/${league.sportPath}/scoreboard?$params"
     }
 
+    /** A team's season schedule and results. */
+    open suspend fun teamSchedule(teamId: String): TeamSchedule = withContext(Dispatchers.IO) {
+        TeamScheduleParser.parse(teamId, get("$BASE/${league.sportPath}/teams/$teamId/schedule"))
+            ?: throw IOException("Schedule unavailable")
+    }
+
     open suspend fun gameDetail(eventId: String): GameDetail = withContext(Dispatchers.IO) {
         GameSummaryParser.parse(eventId, get("$BASE/${league.sportPath}/summary?event=$eventId"))
             ?: throw IOException("Game details unavailable")

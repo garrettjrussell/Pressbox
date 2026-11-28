@@ -74,6 +74,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SportsFootball
 import androidx.compose.material.icons.outlined.CloudOff
@@ -138,6 +139,8 @@ fun GameDetailDialog(
     onToggleFavorite: (TeamScore) -> Unit = {},
     onVisibility: (Float) -> Unit = {},
     periods: Periods = Periods.FOOTBALL,
+    /** Tapping a team's logo: open its schedule. */
+    onTeamClick: ((TeamScore) -> Unit)? = null,
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -154,7 +157,7 @@ fun GameDetailDialog(
     }
 
     SwipeAwayCardDialog(onDismiss = onDismiss, onVisibility = onVisibility) { dismiss, modifier ->
-        GameDetailCard(
+        androidx.compose.runtime.CompositionLocalProvider(LocalTeamClick provides onTeamClick) { GameDetailCard(
             state = state,
             onDismiss = dismiss,
             onRefresh = onRefresh,
@@ -162,9 +165,12 @@ fun GameDetailDialog(
             onToggleFavorite = onToggleFavorite,
             modifier = modifier,
             periods = periods,
-        )
+        ) }
     }
 }
+
+/** Set by [GameDetailDialog] so the header's team logos can open a schedule without threading it through every layer. */
+internal val LocalTeamClick = androidx.compose.runtime.staticCompositionLocalOf<((TeamScore) -> Unit)?> { null }
 
 /**
  * A pop-up card over the current screen: full-screen dialog window with its own fading scrim, a
@@ -232,8 +238,9 @@ internal fun SwipeAwayCardDialog(
             card(
                 dismiss,
                 Modifier
-                    .padding(16.dp)
-                    .widthIn(max = 560.dp)
+                    // Narrow side margins so the card uses nearly the full width of a phone.
+                    .padding(horizontal = 8.dp, vertical = 16.dp)
+                    .widthIn(max = 600.dp)
                     .fillMaxWidth()
                     // Shrink to fit short content (e.g. upcoming games), up to 90% of the screen.
                     .heightIn(max = maxHeight * 0.9f)
@@ -611,7 +618,13 @@ private fun HeaderTeam(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box {
+        val onTeamClick = LocalTeamClick.current
+        Box(
+            Modifier
+                .clip(CircleShape)
+                .then(if (onTeamClick != null) Modifier.clickable(onClickLabel = "${team.shortName} schedule") { onTeamClick(team) } else Modifier)
+                .padding(4.dp),
+        ) {
             TeamLogo(team.logoUrl, 44.dp)
             if (team.hasPossession) {
                 Icon(

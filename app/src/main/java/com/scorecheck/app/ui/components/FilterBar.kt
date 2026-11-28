@@ -36,8 +36,11 @@ fun FilterBar(
     onFavorites: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     showTopTwentyFive: Boolean = true,
+    /** Shown before the favorites star (the grid/standard toggle). */
+    leading: @Composable () -> Unit = {},
 ) {
     Row(modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        leading()
         FilterChip(
             selected = filters.favoritesOnly,
             onClick = { onFavorites(!filters.favoritesOnly) },

@@ -17,7 +17,7 @@ event logos from DGPT.com. None of these need an account or an API key.
   button back to the current week, live games first, then upcoming and final games by
   day. Upcoming games are light grey, finished games dark grey with the winner in yellow,
   live games blue with a green clock. Filters: favorites, conference and Top 25. Standard
-  list or grid view, chosen separately for each sport. CBB, NBA, MLB and MLS look the same, with a game-day dropdown in
+  list or grid view (the toggle left of the favorites star), chosen separately for each sport. CBB, NBA, MLB and MLS look the same, with a game-day dropdown in
   place of weeks; basketball seasons read "2026–27". Line scores show quarters, halves or
   innings, and MLB and MLS pop-ups list scoring plays and goals.
 - **Live football gamecast**: a mini field on each live game's card (ball spot, drive,
@@ -33,6 +33,8 @@ event logos from DGPT.com. None of these need an account or an API key.
   event logos, background gradients taken from each logo, DGPT / PDGA Major badges and
   winners on finished events. Search covers every PDGA event. Tournament pop-ups show
   leaderboards by division and round, hole-by-hole scorecards and a winner banner.
+- **Team schedules**: tap a team's logo in a game pop-up for a small card with its season,
+  results and upcoming games.
 - **Favorites** for teams and tournaments, kept per sport.
 - **Settings**: tab order (up/down arrows), refresh intervals (30 seconds by default) and three dark themes: Dark,
   Black (OLED) and Midnight (with a subtle glow-and-grain texture).
