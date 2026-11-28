@@ -74,7 +74,7 @@ private fun TeamScore.isDimmed(game: Game) = game.state == GameState.FINAL && !i
 
 @Composable
 private fun teamColor(team: TeamScore, game: Game): Color = when {
-    game.state == GameState.FINAL && team.isWinner -> com.scorecheck.app.ui.theme.WinnerGold
+    game.state == GameState.FINAL && team.isWinner -> com.scorecheck.app.ui.theme.WinnerYellow
     team.isDimmed(game) -> MaterialTheme.colorScheme.onSurfaceVariant
     else -> MaterialTheme.colorScheme.onSurface
 }

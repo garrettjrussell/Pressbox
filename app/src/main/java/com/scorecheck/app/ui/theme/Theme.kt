@@ -130,8 +130,8 @@ data class GameColors(
 /** Bright green for the live clock/quarter and live dot. */
 val LiveGreen = Color(0xFF4ADE80)
 
-/** Bold yellow for the winning team and its score in finished games (and disc golf winners). */
-val WinnerGold = Color(0xFFFFC94D)
+/** Bright yellow for the winning team and its score in finished football games. */
+val WinnerYellow = Color(0xFFFFEB3B)
 
 val LocalGameColors = staticCompositionLocalOf { gameColorsFor(ThemeMode.DEFAULT) }
 

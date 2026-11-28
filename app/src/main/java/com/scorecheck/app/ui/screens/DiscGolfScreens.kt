@@ -362,7 +362,11 @@ fun EventRow(
     }
 }
 
-private val Gold = com.scorecheck.app.ui.theme.WinnerGold
+/** Gold for the trophy and winner name in an event's winner banner. */
+private val Gold = Color(0xFFFFC94D)
+
+/** Green for the winners line on event cards in the lists. */
+private val ListingWinnerGreen = Color(0xFF6EE7A0)
 
 /** Winner banner inside an event. */
 private val WinnerGreen = Color(0xFF1E5C36)
@@ -390,19 +394,19 @@ fun YearPicker(year: Int, years: List<Int>, onYear: (Int) -> Unit) {
     }
 }
 
-/** "🏆 MPO G. Buhr −11 · FPO H. Handley −9" on finished event cards, in gold. */
+/** "🏆 MPO G. Buhr −11 · FPO H. Handley −9" on finished event cards, in green. */
 @Composable
 private fun WinnersLine(winners: List<DgWinner>) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-        Icon(Icons.Filled.EmojiEvents, contentDescription = "Winners", tint = Gold, modifier = Modifier.size(14.dp))
+        Icon(Icons.Filled.EmojiEvents, contentDescription = "Winners", tint = ListingWinnerGreen, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
         Text(
             buildAnnotatedString {
                 winners.forEachIndexed { i, w ->
                     if (i > 0) withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f))) { append("  ·  ") }
                     withStyle(SpanStyle(color = Color.White.copy(alpha = 0.6f), fontWeight = FontWeight.Medium)) { append("${w.division} ") }
-                    withStyle(SpanStyle(color = Gold, fontWeight = FontWeight.SemiBold)) { append(w.shortName) }
-                    w.toPar?.let { withStyle(SpanStyle(color = Gold.copy(alpha = 0.85f))) { append(" ${it.toParLabel()}") } }
+                    withStyle(SpanStyle(color = ListingWinnerGreen, fontWeight = FontWeight.SemiBold)) { append(w.shortName) }
+                    w.toPar?.let { withStyle(SpanStyle(color = ListingWinnerGreen.copy(alpha = 0.85f))) { append(" ${it.toParLabel()}") } }
                 }
             },
             style = MaterialTheme.typography.labelMedium,

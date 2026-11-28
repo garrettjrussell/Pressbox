@@ -45,7 +45,7 @@ import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.GameState
 import com.scorecheck.app.data.TeamScore
 import com.scorecheck.app.ui.theme.LocalGameColors
-import com.scorecheck.app.ui.theme.WinnerGold
+import com.scorecheck.app.ui.theme.WinnerYellow
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -108,9 +108,9 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
     // In a final, dim the losing side so the winner stands out.
     val dimmed = game.state == GameState.FINAL && !team.isWinner
     val won = game.state == GameState.FINAL && team.isWinner
-    // Finished games: the winner (name and score) in bold yellow, the loser dimmed.
+    // Finished games: the winner (name and score) in bold bright yellow, the loser dimmed.
     val color = when {
-        won -> WinnerGold
+        won -> WinnerYellow
         dimmed -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.onSurface
     }
