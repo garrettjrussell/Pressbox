@@ -379,8 +379,8 @@ fun EventRow(
             }
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp)) {
                 when {
-                    event.isProMajor -> TourBadge(R.drawable.badge_pdga_major, "PDGA Major", height = 26.dp)
-                    event.isDgpt -> TourBadge(R.drawable.badge_dgpt, "DGPT", height = 22.dp)
+                    event.isProMajor -> TourBadge(R.drawable.badge_pdga_major, "PDGA Major")
+                    event.isDgpt -> TourBadge(R.drawable.badge_dgpt, "DGPT")
                     else -> event.tierLabel?.let { TierBadge(it) }
                 }
                 event.players?.let {
@@ -441,15 +441,21 @@ private fun WinnersLine(winners: List<DgWinner>) {
     }
 }
 
-/** The tour's own badge artwork (bundled, so it shows offline and for older seasons too). */
+/**
+ * The tour's own badge artwork (bundled, so it shows offline and for older seasons too). Every
+ * badge gets the same box and is scaled to fit it, so wide and tall logos read as the same size.
+ */
 @Composable
-private fun TourBadge(res: Int, description: String, height: androidx.compose.ui.unit.Dp) {
-    Image(
-        painter = painterResource(res),
-        contentDescription = description,
-        contentScale = ContentScale.Fit,
-        modifier = Modifier.height(height),
-    )
+private fun TourBadge(res: Int, description: String) {
+    Box(Modifier.size(width = 72.dp, height = 28.dp), contentAlignment = Alignment.CenterEnd) {
+        Image(
+            painter = painterResource(res),
+            contentDescription = description,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize(),
+            alignment = Alignment.CenterEnd,
+        )
+    }
 }
 
 @Composable
