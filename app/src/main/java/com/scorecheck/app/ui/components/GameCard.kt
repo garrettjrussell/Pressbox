@@ -63,7 +63,6 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
         CardRow(game, favoriteIds)
-        game.field?.let { MiniFieldCast(game, it, Modifier.padding(start = 10.dp, end = 10.dp, bottom = 5.dp)) }
     }
 }
 
@@ -78,6 +77,9 @@ private fun CardRow(game: Game, favoriteIds: Set<String>) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             TeamLine(game.away, game, game.away.id in favoriteIds)
             TeamLine(game.home, game, game.home.id in favoriteIds)
+            // Live football: a mini field under the teams only, lined up with their names
+            // (past the logos) and ending before the status column.
+            game.field?.let { MiniFieldCast(game, it, Modifier.padding(start = 28.dp, end = 2.dp)) }
         }
         VerticalDivider(
             Modifier.fillMaxHeight().padding(horizontal = 8.dp),
