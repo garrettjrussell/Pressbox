@@ -80,9 +80,6 @@ class ScreenshotTest {
 
     @Test fun gameCardsBlack() = gameCards(ThemeMode.BLACK, "game_cards")
 
-    @Test fun gameCardsDark() = gameCards(ThemeMode.DARK, "game_cards_dark")
-
-    @Test fun gameCardsMidnight() = gameCards(ThemeMode.MIDNIGHT, "game_cards_midnight")
 
     @Config(qualifiers = "w400dp-h2400dp-xhdpi")
     @Test fun pressBoxSettings() {
@@ -182,7 +179,7 @@ class ScreenshotTest {
         // Repeat the fixture games so the grid shows several rows.
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.DARK) {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
                 LazyVerticalGrid(
                     columns = view.columns,
                     contentPadding = PaddingValues(16.dp),
@@ -204,8 +201,8 @@ class ScreenshotTest {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
-                com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+                com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.PRESS_BOX) {
                     Scaffold(
                         containerColor = Color.Transparent,
                         topBar = {
@@ -227,7 +224,7 @@ class ScreenshotTest {
                 }
             }
         }
-        save("midnight_home")
+        save("press_box_home")
     }
 
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
@@ -247,8 +244,8 @@ class ScreenshotTest {
         )
         val winners = com.scorecheck.app.data.PdgaParser.winners(fixture("pdga_top_players.json"))
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
-                com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+                com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.PRESS_BOX) {
                     androidx.compose.runtime.CompositionLocalProvider(
                         androidx.compose.ui.platform.LocalInspectionMode provides true,
                         coil3.compose.LocalAsyncImagePreviewHandler provides coil3.compose.AsyncImagePreviewHandler { logo().asImage() },
@@ -283,7 +280,7 @@ class ScreenshotTest {
         val rd = com.scorecheck.app.data.PdgaParser.round(fixture("pdga_round_final.json"), "MPO", 3)!!
         val summary = com.scorecheck.app.data.DgEventSummary("96402", ev.name, ev.startDate, ev.endDate, "ES", ev.tierLabel, ev.location, 136)
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF222222)), contentAlignment = Alignment.Center) {
                     com.scorecheck.app.ui.screens.DiscGolfEventCard(
                         state = com.scorecheck.app.ui.DgEventState(summary, ev, "MPO", 3, rd, loading = false, winners = mapOf("MPO" to rd.players.first())),
@@ -411,7 +408,7 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun sportTabs() {
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
                 com.scorecheck.app.SportTabs(
                     selected = com.scorecheck.app.data.Sport.DISC_GOLF,
                     onSelect = {},
@@ -427,9 +424,9 @@ class ScreenshotTest {
         val store = SettingsStore(compose.activity)
         compose.setContent {
             val settings by store.settings.collectAsState()
-            ScorecastTheme(mode = ThemeMode.MIDNIGHT) {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 2) }) { padding ->
-                    SettingsScreen(settings.copy(themeMode = ThemeMode.MIDNIGHT, favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
+                    SettingsScreen(settings.copy(themeMode = ThemeMode.PRESS_BOX, favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
                 }
             }
         }
@@ -531,7 +528,7 @@ class ScreenshotTest {
     @Test fun gameDetailPopupPregame() {
         val pre = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.id == "403" }
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.DARK) {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF333333)), contentAlignment = Alignment.Center) {
                     GameDetailCard(
                         state = DetailUiState(

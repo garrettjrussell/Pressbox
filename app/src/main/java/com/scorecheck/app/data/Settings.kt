@@ -23,14 +23,13 @@ enum class RefreshInterval(val label: String, val millis: Long?) {
     }
 }
 
+/** Press Box in graphite, or the same theme on true black. Older saved themes fall back to Press Box. */
 enum class ThemeMode(val label: String) {
-    DARK("Dark"),
-    BLACK("Black (OLED)"),
-    MIDNIGHT("Midnight"),
-    PRESS_BOX("Press Box");
+    PRESS_BOX("Press Box"),
+    BLACK("OLED Black");
 
     companion object {
-        val DEFAULT = DARK
+        val DEFAULT = PRESS_BOX
     }
 }
 

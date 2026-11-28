@@ -92,7 +92,6 @@ import com.scorecheck.app.ui.DiscGolfViewModel
 import com.scorecheck.app.ui.components.EmptyState
 import com.scorecheck.app.ui.components.LiveDot
 import com.scorecheck.app.ui.components.SectionHeader
-import com.scorecheck.app.ui.components.cardEdge
 import com.scorecheck.app.ui.theme.LocalGameColors
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -284,7 +283,7 @@ fun EventRow(
     }
     ElevatedCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().cardEdge(),
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(containerColor = container, contentColor = MaterialTheme.colorScheme.onSurface),
     ) {
         Row(

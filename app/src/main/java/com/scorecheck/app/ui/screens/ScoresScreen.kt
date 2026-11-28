@@ -238,11 +238,13 @@ private fun LazyGridScope.gameSection(
 @Composable
 private fun WeekDropdown(selected: Week?, weeks: List<Week>, currentKey: String?, currentLabel: String, onPick: (Week) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    // Latest first, back to the start of the season; the menu opens on the selected entry.
+    val listed = remember(weeks) { weeks.asReversed() }
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     LaunchedEffect(open) {
         if (open) {
-            val index = weeks.indexOfFirst { it.key == selected?.key }.coerceAtLeast(0)
+            val index = listed.indexOfFirst { it.key == selected?.key }.coerceAtLeast(0)
             // Roughly one menu row per entry; leave two rows above the selection visible.
             scroll.scrollTo(with(density) { ((index - 2).coerceAtLeast(0) * 52).dp.roundToPx() })
         }
@@ -255,7 +257,7 @@ private fun WeekDropdown(selected: Week?, weeks: List<Week>, currentKey: String?
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose week") },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, scrollState = scroll, modifier = Modifier.heightIn(max = 420.dp)) {
-            weeks.forEach { w ->
+            listed.forEach { w ->
                 DropdownMenuItem(
                     text = {
                         Column {

@@ -784,7 +784,8 @@ private fun ScoringSummary(plays: List<ScoringPlay>, game: Game, rules: Periods)
             Spacer(Modifier.width(6.dp))
             TeamLogo(game.home.logoUrl, 18.dp)
         }
-        plays.groupBy { it.period }.forEach { (period, inPeriod) ->
+        // Newest first: the latest period on top, and its latest play first.
+        plays.asReversed().groupBy { it.period }.forEach { (period, inPeriod) ->
             Text(
                 if (period == null) "Scoring" else rules.label(period),
                 style = MaterialTheme.typography.labelLarge,

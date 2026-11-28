@@ -132,7 +132,7 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
             val radius = MAX_BLUR.toPx() * blur.floatValue
             renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
         },
-        // The backdrop (flat, or Midnight's textured one) shows through.
+        // The flat theme backdrop shows through.
         containerColor = Color.Transparent,
         topBar = {
             if (tab == NavTab.SETTINGS) {

@@ -58,7 +58,7 @@ fun GameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, modifier
     val container = gameContainerColor(game)
     ElevatedCard(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().cardEdge(),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(containerColor = container),
     ) {
         CardRow(game, favoriteIds, showField)
@@ -88,12 +88,6 @@ private fun CardRow(game: Game, favoriteIds: Set<String>, showField: Boolean) {
     }
 }
 
-/** Midnight's glassy top edge on game cards; no-op in the other themes. */
-@Composable
-internal fun Modifier.cardEdge(): Modifier {
-    val edge = LocalGameColors.current.cardEdge ?: return this
-    return border(BorderStroke(1.dp, edge), CardDefaults.elevatedShape)
-}
 
 /** Card background by game state: blue when live, dark grey when final, lighter grey before. */
 @Composable

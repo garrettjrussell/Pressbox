@@ -3,7 +3,6 @@ package com.scorecheck.app.ui
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.scorecheck.app.data.ThemeMode
 import com.scorecheck.app.ui.theme.GameColors
@@ -12,57 +11,54 @@ import com.scorecheck.app.ui.theme.LocalGameColors
 import com.scorecheck.app.ui.theme.ScorecastTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/** Two themes: Press Box in graphite, and the same theme on true black. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ThemeTest {
     @get:Rule val compose = createComposeRule()
 
-    private lateinit var dark: ColorScheme
+    private lateinit var pressBox: ColorScheme
     private lateinit var black: ColorScheme
-    private lateinit var darkGame: GameColors
+    private lateinit var pressBoxGame: GameColors
     private lateinit var blackGame: GameColors
 
     private fun render() {
         compose.setContent {
-            ScorecastTheme(ThemeMode.DARK) { dark = MaterialTheme.colorScheme; darkGame = LocalGameColors.current }
+            ScorecastTheme(ThemeMode.PRESS_BOX) { pressBox = MaterialTheme.colorScheme; pressBoxGame = LocalGameColors.current }
             ScorecastTheme(ThemeMode.BLACK) { black = MaterialTheme.colorScheme; blackGame = LocalGameColors.current }
         }
         compose.waitForIdle()
     }
 
-    @Test fun blackIsPureBlackWithWhiteText() {
+    @Test fun pressBoxIsGraphite() {
+        render()
+        assertEquals(Color(0xFF141415), pressBox.background)
+        assertEquals(Color(0xFFEDEDED), pressBox.onSurface)
+    }
+
+    @Test fun oledBlackIsPressBoxOnTrueBlack() {
         render()
         assertEquals(Color.Black, black.background)
-        assertEquals(Color.White, black.onSurface)
+        assertEquals(Color.Black, black.surface)
+        // Everything but the surfaces matches Press Box.
+        assertEquals(pressBox.primary, black.primary)
+        assertEquals(pressBox.tertiary, black.tertiary)
+        assertEquals(pressBox.onSurface, black.onSurface)
+        assertEquals(pressBox.onSurfaceVariant, black.onSurfaceVariant)
+        assertEquals(pressBoxGame.winnerText, blackGame.winnerText)
+        assertNotEquals(Color.Black, black.surfaceContainerLow)   // cards still lift off the page
     }
 
-    @Test fun darkIsDeepCharcoalNotBlack() {
+    @Test fun liveClockGreenAndWinnerAmberInBoth() {
         render()
-        assertNotEquals(Color.Black, dark.background)
-        assertTrue("dark background is very dark", dark.background.luminance() < 0.01f)
-        assertEquals(Color.White, dark.onSurface)
-    }
-
-    @Test fun midnightUsesTheThreePaletteColorsWithWhiteText() {
-        lateinit var m: ColorScheme
-        compose.setContent { ScorecastTheme(ThemeMode.MIDNIGHT) { m = MaterialTheme.colorScheme } }
-        compose.waitForIdle()
-        assertEquals(Color(0xFF090A10), m.background)   // 60% Midnight Black
-        assertEquals(Color(0xFF2F6BFF), m.primary)      // 30% Electric Blue
-        assertEquals(Color(0xFFFF7A1A), m.tertiary)     // 10% Sunset Orange
-        assertEquals(Color.White, m.onSurface)
-    }
-
-    @Test fun liveClockIsBrightGreenInBothModes() {
-        render()
-        assertEquals(LiveGreen, darkGame.liveText)
+        assertEquals(LiveGreen, pressBoxGame.liveText)
         assertEquals(LiveGreen, blackGame.liveText)
+        assertEquals(Color(0xFFF2B33D), pressBoxGame.winnerText)
     }
 }

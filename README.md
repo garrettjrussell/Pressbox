@@ -37,9 +37,9 @@ event logos from DGPT.com. None of these need an account or an API key.
 - **Team schedules**: tap a team's logo in a game pop-up for a small card with its season,
   results and upcoming games.
 - **Favorites** for teams and tournaments, kept per sport.
-- **Settings**: tab order (up/down arrows), refresh intervals (30 seconds by default) and four dark themes: Dark,
-  Black (OLED), Midnight (with a subtle glow-and-grain texture) and Press Box: graphite greys with one
-  scoreboard-amber accent for winners and favorites (live games stay blue), designed with
+- **Settings**: tab order (up/down arrows), refresh intervals (30 seconds by default) and two themes:
+  Press Box (graphite greys with one scoreboard-amber accent for winners and favorites; live
+  games stay blue) and OLED Black, the same theme on true black. Press Box was designed with
   [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
 
 ## Repository layout
@@ -50,7 +50,7 @@ event logos from DGPT.com. None of these need an account or an API key.
 | `app/src/main/java/.../data/` | ESPN, PDGA Live and DGPT.com feeds and their parsers; settings and on-phone caches |
 | `app/src/main/java/.../ui/screens/` | Scores, Disc Golf, game and tournament pop-ups, Settings |
 | `app/src/main/java/.../ui/components/` | Game cards, grid tiles, filters, navigation bar, logo colours |
-| `app/src/main/java/.../ui/theme/` | Dark / Black / Midnight themes and game colours |
+| `app/src/main/java/.../ui/theme/` | Press Box and OLED Black themes and game colours |
 | `app/src/main/res/` | Launcher icon (lightbulb scoreboard), DGPT and PDGA badges |
 | `app/src/test/` | Unit and screenshot tests with trimmed copies of real ESPN, PDGA and DGPT responses |
 | `gradle/libs.versions.toml` | Library versions |

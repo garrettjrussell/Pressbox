@@ -17,7 +17,7 @@ class SettingsStoreTest {
         val s = Settings()
         assertEquals(RefreshInterval.SEC_30, s.liveRefresh)
         assertEquals(RefreshInterval.SEC_30, s.detailRefresh)
-        assertEquals(ThemeMode.DARK, s.themeMode)
+        assertEquals(ThemeMode.PRESS_BOX, s.themeMode)
         assertEquals(FeedView.STANDARD, s.feedView)
     }
 
@@ -49,10 +49,16 @@ class SettingsStoreTest {
         assertEquals(setOf("8"), store.settings.value.favoriteIds(League.COLLEGE_FOOTBALL))
     }
 
-    @Test fun removedThemeModesFallBackToDark() {
+    @Test fun removedThemeModesFallBackToPressBox() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString("theme_mode", "LIGHT").commit()
-        assertEquals(ThemeMode.DARK, SettingsStore(context).settings.value.themeMode)
+        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        for (old in listOf("LIGHT", "DARK", "MIDNIGHT")) {
+            prefs.edit().putString("theme_mode", old).commit()
+            assertEquals(old, ThemeMode.PRESS_BOX, SettingsStore(context).settings.value.themeMode)
+        }
+        // Black (OLED) users keep a black theme: it's now Press Box on true black.
+        prefs.edit().putString("theme_mode", "BLACK").commit()
+        assertEquals(ThemeMode.BLACK, SettingsStore(context).settings.value.themeMode)
     }
 
     @Test fun favoritesAreSeparatePerSportEvenWithTheSameEspnId() {

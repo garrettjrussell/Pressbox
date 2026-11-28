@@ -178,10 +178,8 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
             }
             Text(
                 when (settings.themeMode) {
-                    ThemeMode.DARK -> "Deep charcoal backgrounds."
-                    ThemeMode.BLACK -> "Pure black backgrounds save power on OLED screens."
-                    ThemeMode.MIDNIGHT -> "Midnight black with electric blue and sunset orange accents."
                     ThemeMode.PRESS_BOX -> "Graphite greys with one scoreboard-amber accent for winners and favorites."
+                    ThemeMode.BLACK -> "Press Box on true black, which saves power on OLED screens."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -93,7 +93,7 @@ private fun teamColor(team: TeamScore, game: Game): Color = when {
 private fun FeedCard(game: Game, onClick: () -> Unit, content: @Composable () -> Unit) {
     ElevatedCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().cardEdge(),
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(containerColor = gameContainerColor(game)),
     ) { content() }
 }
