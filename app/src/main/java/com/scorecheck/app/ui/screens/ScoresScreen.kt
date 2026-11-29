@@ -98,10 +98,10 @@ fun ScoresScreen(
                 ?.let { g.id to it }
         }.toMap()
     }
-    // Upset alerts: live games where the favorite is losing (shown with the hot tags).
+    // Upsets: live games where the favorite is losing, finished ones the underdog won.
     val upsetIds = remember(state.games, hotSensitivity) {
         if (hotSensitivity == null) emptySet()
-        else state.games.filter { com.scorecheck.app.data.Hotness.upsetAlert(it, viewModel.league) }.map { it.id }.toSet()
+        else state.games.filter { com.scorecheck.app.data.Hotness.upset(it, viewModel.league) }.map { it.id }.toSet()
     }
     // "Divisional" / "Conference" on every game it applies to, finished ones included.
     val matchupLabels = remember(state.games, divisions) {

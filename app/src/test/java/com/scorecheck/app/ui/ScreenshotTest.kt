@@ -162,7 +162,7 @@ class ScreenshotTest {
             PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id, games.last().id),
-                    com.scorecheck.app.ui.components.LocalUpsetIds provides setOf(live.id),
+                    com.scorecheck.app.ui.components.LocalUpsetIds provides setOf(live.id, games.first { it.state == com.scorecheck.app.data.GameState.FINAL }.id),
                     com.scorecheck.app.ui.components.LocalMatchupLabels provides games.associate { it.id to (if (it === live) "Divisional" else "Conference") },
                 ) {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

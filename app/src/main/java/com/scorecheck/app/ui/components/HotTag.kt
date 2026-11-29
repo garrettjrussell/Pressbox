@@ -38,15 +38,15 @@ fun MatchupLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Ids of live games where the favorite is losing. */
+/** Ids of games where the favorite is losing (live) or lost (finished). */
 val LocalUpsetIds = staticCompositionLocalOf { emptySet<String>() }
 
 /** Upset red-pink: distinct from the Hot orange, the winner amber and the live green. */
 val UpsetRed = Color(0xFFFF5C7A)
 
-/** A small "Upset alert" pill with a bolt (or just the bolt on grid tiles). */
+/** A small "Upset alert" pill with a bolt, "Upset" once the game is over (or just the bolt on grid tiles). */
 @Composable
-fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false) {
+fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false, finished: Boolean = false) {
     if (compact) {
         Icon(Icons.Filled.Bolt, contentDescription = "Upset alert", tint = UpsetRed, modifier = modifier.size(11.dp))
         return
@@ -59,7 +59,7 @@ fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false) {
     ) {
         Icon(Icons.Filled.Bolt, contentDescription = null, tint = UpsetRed, modifier = Modifier.size(12.dp))
         Spacer(Modifier.width(2.dp))
-        Text("Upset alert", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
+        Text(if (finished) "Upset" else "Upset alert", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
     }
 }
 

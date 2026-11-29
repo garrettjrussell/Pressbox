@@ -136,4 +136,13 @@ class HotnessTest {
         // The favorite leading: no upset.
         assertFalse(Hotness.upsetAlert(game(3, 14, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
     }
+
+    @Test fun finishedUpsets() {
+        // The 2-8 team beat the 9-1 team: an upset. The favorite winning isn't.
+        assertTrue(Hotness.upsetResult(game(24, 20, 4, 0.0, state = GameState.FINAL, awayRecord = "3-8", homeRecord = "9-2"), nfl))
+        assertFalse(Hotness.upsetResult(game(20, 24, 4, 0.0, state = GameState.FINAL, awayRecord = "3-8", homeRecord = "10-1"), nfl))
+        // Unranked beat #5 in college.
+        assertTrue(Hotness.upsetResult(game(31, 28, 4, 0.0, state = GameState.FINAL, homeRank = 5), League.COLLEGE_FOOTBALL))
+        assertFalse(Hotness.upsetAlert(game(31, 28, 4, 0.0, state = GameState.FINAL, homeRank = 5), League.COLLEGE_FOOTBALL))
+    }
 }

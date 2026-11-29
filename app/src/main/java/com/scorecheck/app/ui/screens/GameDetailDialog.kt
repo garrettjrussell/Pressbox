@@ -203,7 +203,13 @@ fun GameDetailDialog(
 }
 
 /** What the game card's header shows under the score besides the status: Hot (with why) and Divisional/Conference. */
-data class DetailBadges(val heat: com.scorecheck.app.data.Heat? = null, val matchupLabel: String? = null)
+data class DetailBadges(
+    val heat: com.scorecheck.app.data.Heat? = null,
+    val matchupLabel: String? = null,
+    /** Upset alert (live) or upset (finished). */
+    val upset: Boolean = false,
+    val finished: Boolean = false,
+)
 
 internal val LocalDetailBadges = androidx.compose.runtime.staticCompositionLocalOf { DetailBadges() }
 
@@ -696,15 +702,21 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
         }
         // Hot (and why) and the matchup type, between the status and the venue.
         val badges = LocalDetailBadges.current
-        if (badges.heat != null || badges.matchupLabel != null) {
+        if (badges.heat != null || badges.matchupLabel != null || badges.upset) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                 if (badges.heat != null) {
                     com.scorecheck.app.ui.components.HotTag()
                     Spacer(Modifier.width(6.dp))
                 }
+                if (badges.upset) {
+                    com.scorecheck.app.ui.components.UpsetTag(finished = badges.finished)
+                    Spacer(Modifier.width(6.dp))
+                }
+                // The tags say Hot and Upset; the text adds the matchup and the other reasons.
+                val shown = setOf("Division rivals", "Conference game", "Conference rivals", "Upset alert")
                 val why = listOfNotNull(
                     badges.matchupLabel,
-                    *(badges.heat?.reasons.orEmpty().filter { it != "Division rivals" && it != "Conference game" && it != "Conference rivals" }.take(2).toTypedArray()),
+                    *(badges.heat?.reasons.orEmpty().filter { it !in shown }.take(2).toTypedArray()),
                 )
                 if (why.isNotEmpty()) {
                     Text(why.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

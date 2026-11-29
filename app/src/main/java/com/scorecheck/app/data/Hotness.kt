@@ -165,6 +165,17 @@ object Hotness {
 
     private const val UPSET_FROM = 0.4
 
+    /** A finished game the underdog won (by ranking or record, as for live upset alerts). */
+    fun upsetResult(game: Game, league: League): Boolean {
+        if (game.state != GameState.FINAL) return false
+        val away = game.away.score?.toIntOrNull() ?: return false
+        val home = game.home.score?.toIntOrNull() ?: return false
+        return upsetBrewing(game, league, away, home)
+    }
+
+    /** Live upset alert or finished upset: whichever applies. */
+    fun upset(game: Game, league: League): Boolean = upsetAlert(game, league) || upsetResult(game, league)
+
     /** One "score" of margin in each sport. */
     private fun closeUnit(league: League): Double = when (league) {
         League.COLLEGE_FOOTBALL, League.NFL -> 8.0

@@ -265,7 +265,13 @@ private fun HomeScreen(
                 val heat = (com.scorecheck.app.data.Hotness.of(g, league, divisions, favoriteIds, settings.hotBoostFavorites)
                     ?: com.scorecheck.app.data.Hotness.preview(g, league, divisions, favoriteIds, settings.hotBoostFavorites))
                     ?.takeIf { h -> settings.hotTags && league in settings.hotLeagues && h.isHot(settings.hotSensitivity) }
-                com.scorecheck.app.ui.screens.DetailBadges(heat, com.scorecheck.app.data.Hotness.matchupLabel(g, league, divisions))
+                val showTags = settings.hotTags && league in settings.hotLeagues
+                com.scorecheck.app.ui.screens.DetailBadges(
+                    heat = heat,
+                    matchupLabel = com.scorecheck.app.data.Hotness.matchupLabel(g, league, divisions),
+                    upset = showTags && com.scorecheck.app.data.Hotness.upset(g, league),
+                    finished = g.state == com.scorecheck.app.data.GameState.FINAL,
+                )
             },
             onFieldRefresh = { viewModel.refresh() },
         )
