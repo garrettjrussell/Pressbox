@@ -105,7 +105,7 @@ object Hotness {
             }
             ra != null || rh != null -> importance += 4
         }
-        if (progress >= 0.5 && upsetBrewing(game, league, away, home)) { importance += 12; reasons += 35 to "Upset alert" }
+        if (upsetAlert(game, league)) { importance += 12; reasons += 35 to "Upset alert" }
         if (boostFavorites && game.involvesAny(favoriteIds)) { importance += 10; reasons += 10 to "Your team" }
 
         val score = state + bonus + importance * (0.4 + 0.6 * closeness)
@@ -150,6 +150,20 @@ object Hotness {
         if (score == 0) return null
         return Heat(score.coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
     }
+
+    /**
+     * The favorite is losing: a ranked team trailing an unranked or much lower-ranked one, or a team
+     * with a clearly better record trailing, from late in the first half on (40% of the game).
+     * Shown as its own tag on live cards, and counts toward the heat.
+     */
+    fun upsetAlert(game: Game, league: League): Boolean {
+        if (game.state != GameState.LIVE) return false
+        val away = game.away.score?.toIntOrNull() ?: return false
+        val home = game.home.score?.toIntOrNull() ?: return false
+        return progress(game, league) >= UPSET_FROM && upsetBrewing(game, league, away, home)
+    }
+
+    private const val UPSET_FROM = 0.4
 
     /** One "score" of margin in each sport. */
     private fun closeUnit(league: League): Double = when (league) {

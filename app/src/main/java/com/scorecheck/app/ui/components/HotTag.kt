@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,31 @@ fun MatchupLabel(text: String, modifier: Modifier = Modifier) {
         maxLines = 1,
         modifier = modifier,
     )
+}
+
+/** Ids of live games where the favorite is losing. */
+val LocalUpsetIds = staticCompositionLocalOf { emptySet<String>() }
+
+/** Upset red-pink: distinct from the Hot orange, the winner amber and the live green. */
+val UpsetRed = Color(0xFFFF5C7A)
+
+/** A small "Upset alert" pill with a bolt (or just the bolt on grid tiles). */
+@Composable
+fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false) {
+    if (compact) {
+        Icon(Icons.Filled.Bolt, contentDescription = "Upset alert", tint = UpsetRed, modifier = modifier.size(11.dp))
+        return
+    }
+    Row(
+        modifier
+            .background(UpsetRed.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Bolt, contentDescription = null, tint = UpsetRed, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(2.dp))
+        Text("Upset alert", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
+    }
 }
 
 /** Flame orange: warmer than the winner amber so the two never get confused. */

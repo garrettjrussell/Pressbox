@@ -123,4 +123,17 @@ class HotnessTest {
         assertNull(Hotness.preview(game(1, 0, 2, 100.0), nfl))
         assertNull(Hotness.preview(game(1, 0, 4, 0.0, state = GameState.FINAL), nfl))
     }
+
+    @Test fun upsetAlertFromLateFirstHalf() {
+        // Seahawks (6-4) up 14-3 on the 49ers (9-1) with 2:00 left in the 2nd: upset alert, not yet hot.
+        val g = game(14, 3, 2, 120.0, awayRecord = "6-4", homeRecord = "9-1")
+        assertTrue(Hotness.upsetAlert(g, nfl))
+        val h = Hotness.of(g, nfl, sameDivision)!!
+        assertTrue(h.reasons.contains("Upset alert"))
+        assertFalse("${h.score}", h.isHot(HotSensitivity.NORMAL))
+        // Early in the game: too soon to call.
+        assertFalse(Hotness.upsetAlert(game(7, 0, 1, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        // The favorite leading: no upset.
+        assertFalse(Hotness.upsetAlert(game(3, 14, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+    }
 }

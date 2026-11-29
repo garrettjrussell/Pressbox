@@ -119,6 +119,10 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, larg
                         HotTag(compact = true)
                         Spacer(Modifier.width(2.dp))
                     }
+                    if (game.id in LocalUpsetIds.current) {
+                        UpsetTag(compact = true)
+                        Spacer(Modifier.width(2.dp))
+                    }
                     if (game.state == GameState.LIVE) {
                         LiveDot()
                         Spacer(Modifier.width(if (large) 5.dp else 3.dp))
