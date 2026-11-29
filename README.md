@@ -41,9 +41,10 @@ event logos from DGPT.com. None of these need an account or an API key.
   Press Box (graphite greys with one scoreboard-amber accent for winners and favorites; live
   games stay blue) and OLED Black, the same theme on true black. Press Box was designed with
   [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
-  A font picker offers Roboto, Barlow Semi Condensed, Chakra Petch (blocky), Oswald and Bebas
-  Neue (all capitals), bundled under the SIL Open Font License (licenses in
-  `app/src/main/assets/font-licenses`), plus a text size slider from 85% to 130%.
+  Text options: eight fonts (Roboto, Barlow Semi Condensed, Chakra Petch, Oswald, Kanit, Exo 2,
+  Titillium Web and the all-capitals Bebas Neue), bundled under the SIL Open Font License
+  (licenses in `app/src/main/assets/font-licenses`); an all-capitals switch for any font; and a
+  text size slider from 85% to 130%. Each Settings section sits in its own card.
 
 ## Repository layout
 

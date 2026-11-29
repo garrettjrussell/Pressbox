@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 
 /*
  * Press Box, designed with unslop by Damir Sokolovsky (@heydamir, CC BY 4.0).
@@ -41,16 +42,23 @@ fun ScorecastTheme(
     font: AppFont = AppFont.DEFAULT,
     /** Multiplies the phone's font size: every sp in the app, cards and gamecast included. */
     textScale: Float = 1f,
+    /** Show all text in capitals. */
+    allCaps: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = remember(mode) { pressBoxScheme(surfacesFor(mode)) }
     val gameColors = remember(mode) { gameColorsFor(mode) }
     // The chosen typeface, with every score in tabular figures so numbers don't shift.
-    val typography = remember(font) { tabularTypography(fontFamilyOf(font)) }
+    val typography = remember(font) { tabularTypography(fontFamilyOf(font), letterSpacingAdjust(font)) }
     val density = LocalDensity.current
     val scaled = remember(density, textScale) { Density(density.density, density.fontScale * textScale) }
     MaterialTheme(colorScheme = colorScheme, typography = typography) {
-        CompositionLocalProvider(LocalGameColors provides gameColors, LocalDensity provides scaled, content = content)
+        CompositionLocalProvider(
+            LocalGameColors provides gameColors,
+            LocalDensity provides scaled,
+            com.scorecheck.app.ui.components.LocalAllCaps provides allCaps,
+            content = content,
+        )
     }
 }
 
@@ -157,15 +165,40 @@ fun fontFamilyOf(font: AppFont): FontFamily? {
             Font(R.font.chakra_petch_600, FontWeight.SemiBold),
             Font(R.font.chakra_petch_700, FontWeight.Bold),
         )
+        AppFont.EXO -> variable(R.font.exo2)
+        AppFont.KANIT -> FontFamily(
+            Font(R.font.kanit_400, FontWeight.Normal),
+            Font(R.font.kanit_500, FontWeight.Medium),
+            Font(R.font.kanit_600, FontWeight.SemiBold),
+            Font(R.font.kanit_700, FontWeight.Bold),
+        )
+        // No medium weight: 500 uses the semibold file.
+        AppFont.TITILLIUM -> FontFamily(
+            Font(R.font.titillium_web_400, FontWeight.Normal),
+            Font(R.font.titillium_web_600, FontWeight.Medium),
+            Font(R.font.titillium_web_600, FontWeight.SemiBold),
+            Font(R.font.titillium_web_700, FontWeight.Bold),
+        )
         // Capitals only, in one weight; heavier styles use the same file.
         AppFont.BEBAS -> FontFamily(Font(R.font.bebas_neue, FontWeight.Normal))
     }
 }
 
+/** Per-font tracking tweak, in sp, added to every style's letter spacing. */
+private fun letterSpacingAdjust(font: AppFont): Float = when (font) {
+    AppFont.CHAKRA -> -0.45f        // Chakra Petch sets wide; pull it in a little
+    else -> 0f
+}
+
 /** Every text style in [family] (or the default), with tabular figures ("tnum"). */
-private fun tabularTypography(family: FontFamily?): Typography {
+private fun tabularTypography(family: FontFamily?, trackingSp: Float = 0f): Typography {
     val t = Typography()
-    fun TextStyle.tnum() = copy(fontFeatureSettings = "tnum", fontFamily = family ?: fontFamily)
+    fun TextStyle.tnum() = copy(
+        fontFeatureSettings = "tnum",
+        fontFamily = family ?: fontFamily,
+        letterSpacing = if (trackingSp == 0f || letterSpacing == androidx.compose.ui.unit.TextUnit.Unspecified) letterSpacing
+            else (letterSpacing.value + trackingSp).sp,
+    )
     return t.copy(
         displayLarge = t.displayLarge.tnum(), displayMedium = t.displayMedium.tnum(), displaySmall = t.displaySmall.tnum(),
         headlineLarge = t.headlineLarge.tnum(), headlineMedium = t.headlineMedium.tnum(), headlineSmall = t.headlineSmall.tnum(),

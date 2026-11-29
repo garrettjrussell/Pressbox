@@ -40,6 +40,9 @@ enum class AppFont(val label: String, val note: String) {
     BARLOW("Barlow Semi Condensed", "Sporty, narrow"),
     CHAKRA("Chakra Petch", "Blocky, squared"),
     OSWALD("Oswald", "Tall, athletic"),
+    KANIT("Kanit", "Bold, broadcast"),
+    EXO("Exo 2", "Sleek, futuristic"),
+    TITILLIUM("Titillium Web", "Clean, motorsport"),
     BEBAS("Bebas Neue", "All capitals");
 
     companion object {
@@ -86,6 +89,8 @@ data class Settings(
     val font: AppFont = AppFont.DEFAULT,
     /** Text size relative to the phone's own setting: 1 = as is. */
     val textScale: Float = 1f,
+    /** Show every label in capital letters, whatever the font. */
+    val allCaps: Boolean = false,
 ) {
     fun feedViewFor(league: League): FeedView = feedViews[league] ?: feedView
 
@@ -111,6 +116,7 @@ class SettingsStore internal constructor(context: Context) {
             tabOrder = decodeTabOrder(prefs.getString(KEY_TAB_ORDER, null)),
             font = prefs.enum(KEY_FONT, AppFont.DEFAULT),
             textScale = prefs.getFloat(KEY_TEXT_SCALE, 1f).coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
+            allCaps = prefs.getBoolean(KEY_ALL_CAPS, false),
             feedViews = League.entries.mapNotNull { l ->
                 prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
                     ?.let { n -> FeedView.entries.firstOrNull { it.name == n } }
@@ -124,6 +130,11 @@ class SettingsStore internal constructor(context: Context) {
     fun setDetailRefresh(v: RefreshInterval) = save(KEY_DETAIL, v) { it.copy(detailRefresh = v) }
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
     fun setFont(v: AppFont) = save(KEY_FONT, v) { it.copy(font = v) }
+
+    fun setAllCaps(v: Boolean) {
+        prefs.edit().putBoolean(KEY_ALL_CAPS, v).apply()
+        _settings.update { it.copy(allCaps = v) }
+    }
 
     fun setTextScale(v: Float) {
         val scale = v.coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX)
@@ -184,6 +195,7 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_TAB_ORDER = "tab_order"
         private const val KEY_FONT = "font"
         private const val KEY_TEXT_SCALE = "text_scale"
+        private const val KEY_ALL_CAPS = "all_caps"
         const val TEXT_SCALE_MIN = 0.85f
         const val TEXT_SCALE_MAX = 1.3f
 

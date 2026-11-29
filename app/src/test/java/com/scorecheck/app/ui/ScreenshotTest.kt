@@ -108,20 +108,21 @@ class ScreenshotTest {
     }
 
     /** The new fonts and the biggest text size, on real cards. */
-    @Config(qualifiers = "w400dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w400dp-h1700dp-xhdpi")
     @Test fun fontSamples() {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         compose.setContent {
             Column(Modifier.background(Color.Black)) {
                 listOf(
-                    com.scorecheck.app.data.AppFont.CHAKRA to 1f,
-                    com.scorecheck.app.data.AppFont.OSWALD to 1f,
-                    com.scorecheck.app.data.AppFont.BEBAS to 1f,
-                    com.scorecheck.app.data.AppFont.ROBOTO to 1.3f,
-                ).forEach { (font, scale) ->
-                    ScorecastTheme(mode = ThemeMode.PRESS_BOX, font = font, textScale = scale) {
+                    Triple(com.scorecheck.app.data.AppFont.CHAKRA, 1f, false),
+                    Triple(com.scorecheck.app.data.AppFont.KANIT, 1f, false),
+                    Triple(com.scorecheck.app.data.AppFont.EXO, 1f, false),
+                    Triple(com.scorecheck.app.data.AppFont.TITILLIUM, 1f, false),
+                    Triple(com.scorecheck.app.data.AppFont.BARLOW, 1f, true),
+                ).forEach { (font, scale, caps) ->
+                    ScorecastTheme(mode = ThemeMode.PRESS_BOX, font = font, textScale = scale, allCaps = caps) {
                         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SectionHeader("${font.label} · ${(scale * 100).toInt()}%")
+                            SectionHeader("${font.label}" + if (caps) " · all capitals" else "")
                             games.take(2).forEach { GameCard(it, setOf("194"), onClick = {}) }
                         }
                     }

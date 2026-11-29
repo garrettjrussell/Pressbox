@@ -156,4 +156,11 @@ class SettingsStoreTest {
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString("font", "GEIST").commit()
         assertEquals(AppFont.ROBOTO, SettingsStore(context).settings.value.font)
     }
+
+    @Test fun allCapsPersists() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(false, SettingsStore(context).settings.value.allCaps)
+        SettingsStore(context).setAllCaps(true)
+        assertEquals(true, SettingsStore(context).settings.value.allCaps)
+    }
 }

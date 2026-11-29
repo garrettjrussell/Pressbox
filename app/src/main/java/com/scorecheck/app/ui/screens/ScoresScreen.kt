@@ -29,7 +29,7 @@ import androidx.compose.material3.Icon
 import com.scorecheck.app.ui.components.icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.scorecheck.app.ui.components.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
