@@ -253,7 +253,7 @@ internal fun SwipeAwayCardDialog(
             Modifier
                 .fillMaxSize()
                 .onSizeChanged {
-                    swipe.dismissDistance = min(it.width, it.height) * 0.6f   // drag this far to close
+                    swipe.dismissDistance = min(it.width, it.height) * 0.4f   // card travel to close (finger ~73% of the card, with resistance)
                     swipe.flyDistance = max(it.width, it.height) * 1.2f
                 }
                 .drawBehind { drawRect(Color.Black, alpha = SCRIM_ALPHA * visibility()) }
@@ -292,6 +292,12 @@ internal fun SwipeAwayCardDialog(
 }
 
 private const val SCRIM_ALPHA = 0.32f
+
+/** Pop-up cards follow a pull away from centre at this fraction of the finger's travel. */
+private const val DRAG_RESISTANCE = 0.55f
+
+/** Overscroll from a list must add up to this before it starts moving the card. */
+private val OVERSCROLL_SLOP = 32.dp
 
 /** How often the open gamecast re-reads the ball's position during a live game. */
 internal const val GAMECAST_REFRESH_MS = 8_000L
@@ -370,9 +376,15 @@ private class SwipeToDismissState {
 
     val progress: Float get() = (offset.getDistance() / (dismissDistance * 1.6f)).coerceIn(0f, 1f)
 
+    /** Pulling away from the centre meets resistance; moving back toward it doesn't. */
     fun dragBy(delta: Offset) {
-        if (!dismissing) offset += delta
+        if (dismissing) return
+        val outward = delta.x * offset.x + delta.y * offset.y >= 0f
+        offset += if (outward) delta * DRAG_RESISTANCE else delta
     }
+
+    /** Scroll left over at the top or bottom of a list, held back until it passes the slop. */
+    private var pendingOverscroll = 0f
 
     /**
      * Release: fly off along the fling direction if flung away from center, or along the drag
@@ -426,11 +438,20 @@ private class SwipeToDismissState {
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             if (source != NestedScrollSource.UserInput || available.y == 0f) return Offset.Zero
+            // A list that just hit its end only starts pulling the card after a deliberate extra pull,
+            // so scrolling quickly to the top of standings or details doesn't drag the card along.
+            if (offset == Offset.Zero) {
+                pendingOverscroll += available.y
+                val slop = with(density) { OVERSCROLL_SLOP.toPx() }
+                if (kotlin.math.abs(pendingOverscroll) < slop) return Offset(0f, available.y)
+                pendingOverscroll = 0f
+            }
             dragBy(Offset(0f, available.y))
             return Offset(0f, available.y)
         }
 
         override suspend fun onPreFling(available: Velocity): Velocity {
+            pendingOverscroll = 0f
             if (offset == Offset.Zero) return Velocity.Zero
             scope.launch { settle(Offset(available.x, available.y), density, onDismiss) }
             return available
