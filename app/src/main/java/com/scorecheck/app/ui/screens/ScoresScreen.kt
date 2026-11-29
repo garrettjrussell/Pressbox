@@ -85,8 +85,13 @@ fun ScoresScreen(
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val shown = remember(state.games, filters, favoriteIds) { filters.apply(state.games, favoriteIds) }
 
-    // Poll only while the week in progress is on screen and the app is in the foreground.
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Every time the app comes to the foreground (or this tab appears), refresh right away.
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.onForeground() }
+    }
+
+    // Poll only while the week in progress is on screen and the app is in the foreground.
     val intervalMs = refresh.millis
     LaunchedEffect(lifecycleOwner, intervalMs, viewModel, state.isCurrentWeek) {
         if (intervalMs == null || !state.isCurrentWeek) return@LaunchedEffect

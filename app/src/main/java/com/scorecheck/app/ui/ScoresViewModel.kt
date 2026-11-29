@@ -154,6 +154,22 @@ class ScoresViewModel(
         if (_scores.value.isCurrentWeek) refresh()
     }
 
+    /**
+     * The app came to the foreground (opened, or back from the background): refresh the current
+     * week right away instead of waiting for the next timer tick, unless it just loaded.
+     * This runs whatever the refresh setting is, Manual included.
+     */
+    /** For tests: what time it is now. */
+    internal var clock: () -> Instant = { Instant.now() }
+
+    fun onForeground() {
+        val s = _scores.value
+        if (!s.isCurrentWeek || s.loading) return
+        val last = s.lastUpdated ?: return            // first load still on its way
+        if (java.time.Duration.between(last, clock()).seconds < FOREGROUND_FRESH_SECONDS) return
+        refresh()
+    }
+
     /** Re-fetch the shown season and week. */
     fun refresh(manual: Boolean = false) {
         // Show the pull spinner even if a refresh is already in flight; it clears when that ends.
@@ -223,6 +239,11 @@ class ScoresViewModel(
                 .onSuccess { board ->
                     _scores.update { cur ->
                         val first = cur.currentSeason == null
+                        // The live scoreboard (no week asked for) says what "now" is. While the
+                        // current week is on screen, follow it: after a night in the background,
+                        // today moves on to the new day and this week to the next week.
+                        val live = week == null && pastSeason == null && openFirstWeekOf == null
+                        val followNow = live && (first || cur.isCurrentWeek)
                         val weeks = board.weeks.ifEmpty { cur.weeks }
                         cur.copy(
                             loading = false,
@@ -234,10 +255,11 @@ class ScoresViewModel(
                             },
                             lastUpdated = Instant.now(),
                             weeks = weeks,
-                            season = cur.season ?: board.season,
-                            currentSeason = cur.currentSeason ?: board.season,
-                            currentWeekKey = if (first) board.currentWeek?.key else cur.currentWeekKey,
+                            season = if (followNow) board.season ?: cur.season else cur.season ?: board.season,
+                            currentSeason = if (followNow) board.season ?: cur.currentSeason else cur.currentSeason ?: board.season,
+                            currentWeekKey = if (followNow) board.currentWeek?.key ?: cur.currentWeekKey else cur.currentWeekKey,
                             selectedWeek = when {
+                                followNow && board.currentWeek != null -> board.currentWeek
                                 cur.selectedWeek != null -> cur.selectedWeek
                                 week != null -> weeks.firstOrNull { it.key == week.key } ?: week
                                 else -> board.currentWeek
@@ -319,3 +341,6 @@ internal fun Throwable.friendlyMessage(): String = when (this) {
     is java.net.SocketTimeoutException -> "The score service timed out"
     else -> message ?: "Something went wrong"
 }
+
+/** Coming back within this many seconds of the last load doesn't fetch again. */
+private const val FOREGROUND_FRESH_SECONDS = 10L

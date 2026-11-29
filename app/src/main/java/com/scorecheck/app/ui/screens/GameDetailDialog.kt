@@ -150,7 +150,11 @@ fun GameDetailDialog(
     val latestRefresh by rememberUpdatedState(onRefresh)
     LaunchedEffect(lifecycleOwner, isLive, refreshMillis) {
         if (!isLive || refreshMillis == null) return@LaunchedEffect
+        var first = true
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            // Back from the background with a live game open: refresh at once, then on the timer.
+            if (!first) latestRefresh()
+            first = false
             while (true) {
                 delay(refreshMillis)
                 latestRefresh()
@@ -164,7 +168,10 @@ fun GameDetailDialog(
     val latestFieldRefresh by rememberUpdatedState(onFieldRefresh)
     LaunchedEffect(lifecycleOwner, isLive, hasField) {
         if (!isLive || !hasField) return@LaunchedEffect
+        var first = true
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (!first) latestFieldRefresh()
+            first = false
             while (true) {
                 delay(GAMECAST_REFRESH_MS)
                 latestFieldRefresh()
