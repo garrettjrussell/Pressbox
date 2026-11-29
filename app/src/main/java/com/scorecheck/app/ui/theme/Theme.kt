@@ -41,7 +41,7 @@ fun ScorecastTheme(
     mode: ThemeMode = ThemeMode.DEFAULT,
     font: AppFont = AppFont.DEFAULT,
     /** Multiplies the phone's font size: every sp in the app, cards and gamecast included. */
-    textScale: Float = 1f,
+    textScale: Float = com.scorecheck.app.data.SettingsStore.TEXT_SCALE_DEFAULT,
     /** Show all text in capitals. */
     allCaps: Boolean = false,
     content: @Composable () -> Unit,

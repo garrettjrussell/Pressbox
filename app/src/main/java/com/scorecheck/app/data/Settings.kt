@@ -46,7 +46,7 @@ enum class AppFont(val label: String, val note: String) {
     BEBAS("Bebas Neue", "All capitals");
 
     companion object {
-        val DEFAULT = ROBOTO
+        val DEFAULT = CHAKRA
     }
 }
 
@@ -88,7 +88,7 @@ data class Settings(
     val feedViews: Map<League, FeedView> = emptyMap(),
     val font: AppFont = AppFont.DEFAULT,
     /** Text size relative to the phone's own setting: 1 = as is. */
-    val textScale: Float = 1f,
+    val textScale: Float = SettingsStore.TEXT_SCALE_DEFAULT,
     /** Show every label in capital letters, whatever the font. */
     val allCaps: Boolean = false,
 ) {
@@ -115,7 +115,7 @@ class SettingsStore internal constructor(context: Context) {
             favoriteEvents = decodeEvents(prefs.getString(KEY_FAVORITE_EVENTS, null)),
             tabOrder = decodeTabOrder(prefs.getString(KEY_TAB_ORDER, null)),
             font = prefs.enum(KEY_FONT, AppFont.DEFAULT),
-            textScale = prefs.getFloat(KEY_TEXT_SCALE, 1f).coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
+            textScale = prefs.getFloat(KEY_TEXT_SCALE, TEXT_SCALE_DEFAULT).coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
             allCaps = prefs.getBoolean(KEY_ALL_CAPS, false),
             feedViews = League.entries.mapNotNull { l ->
                 prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
@@ -197,6 +197,8 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_TEXT_SCALE = "text_scale"
         private const val KEY_ALL_CAPS = "all_caps"
         const val TEXT_SCALE_MIN = 0.85f
+        /** New installs start compact: 85% of the phone's text size. */
+        const val TEXT_SCALE_DEFAULT = 0.85f
         const val TEXT_SCALE_MAX = 1.3f
 
         /** Saved order, minus unknown names; sports added in later versions go on the end. */

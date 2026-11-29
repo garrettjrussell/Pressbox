@@ -44,7 +44,8 @@ event logos from DGPT.com. None of these need an account or an API key.
   Text options: eight fonts (Roboto, Barlow Semi Condensed, Chakra Petch, Oswald, Kanit, Exo 2,
   Titillium Web and the all-capitals Bebas Neue), bundled under the SIL Open Font License
   (licenses in `app/src/main/assets/font-licenses`); an all-capitals switch for any font; and a
-  text size slider from 85% to 130%. Each Settings section sits in its own card.
+  text size slider from 85% to 130%. Chakra Petch at 85% is the default. Each Settings section is
+  its own card, folded by default with a one-line summary; tap a card's title to open it.
 
 ## Repository layout
 

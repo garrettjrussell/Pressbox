@@ -2,6 +2,10 @@ package com.scorecheck.app.ui.screens
 
 import com.scorecheck.app.ui.components.TeamLogo
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -75,7 +79,13 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "favorites") {
-            SettingsCard("Favorites") {
+            SettingsCard(
+                "Favorites",
+                summary = listOfNotNull(
+                    settings.favorites.size.takeIf { it > 0 }?.let { "$it team" + if (it == 1) "" else "s" },
+                    settings.favoriteEvents.size.takeIf { it > 0 }?.let { "$it event" + if (it == 1) "" else "s" },
+                ).joinToString(" · ").ifBlank { "None yet" },
+            ) {
                 if (settings.favorites.isEmpty() && settings.favoriteEvents.isEmpty()) {
                     Hint(
                         "No favorites yet. Open any game and tap the star next to a team, then use the star " +
@@ -112,7 +122,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         }
 
         item(key = "tabs") {
-            SettingsCard("Tab order", "The order of the sports across the top") {
+            SettingsCard("Tab order", summary = settings.tabOrder.joinToString(" · ") { it.tabLabel }) {
                 settings.tabOrder.forEachIndexed { i, sport ->
                     CardRow(
                         title = sport.tabLabel,
@@ -133,7 +143,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         }
 
         item(key = "updates") {
-            SettingsCard("Score updates") {
+            SettingsCard("Score updates", summary = settings.liveRefresh.summary()) {
                 CardRow(
                     title = "Scores (this week)",
                     subtitle = settings.liveRefresh.summary(),
@@ -153,7 +163,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         }
 
         item(key = "theme") {
-            SettingsCard("Theme") {
+            SettingsCard("Theme", summary = settings.themeMode.label) {
                 ThemeMode.entries.forEach { mode ->
                     RadioRow(selected = settings.themeMode == mode, onClick = { store.setThemeMode(mode) }) {
                         Text(mode.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -170,7 +180,10 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         }
 
         item(key = "text") {
-            SettingsCard("Text") {
+            SettingsCard(
+                "Text",
+                summary = "${settings.font.label} · ${(settings.textScale * 100).roundToInt()}%" + if (settings.allCaps) " · all capitals" else "",
+            ) {
                 SubHeader("Font")
                 // Each name is drawn in its own typeface, so the list doubles as a preview.
                 AppFont.entries.forEach { font ->
@@ -209,7 +222,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Text size", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                     Text(
-                        "${(settings.textScale * 100).roundToInt()}%" + if (settings.textScale == 1f) " (default)" else "",
+                        "${(settings.textScale * 100).roundToInt()}%" + if (settings.textScale == SettingsStore.TEXT_SCALE_DEFAULT) " (default)" else "",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -225,14 +238,14 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     )
                     Text("A", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (settings.textScale != 1f) {
-                    TextButton(onClick = { store.setTextScale(1f) }) { Text("Reset to default") }
+                if (settings.textScale != SettingsStore.TEXT_SCALE_DEFAULT) {
+                    TextButton(onClick = { store.setTextScale(SettingsStore.TEXT_SCALE_DEFAULT) }) { Text("Reset to default") }
                 }
             }
         }
 
         item(key = "about") {
-            SettingsCard("About") {
+            SettingsCard("About", summary = "Version ${BuildConfig.VERSION_NAME}") {
                 val built = java.time.Instant.ofEpochMilli(BuildConfig.BUILD_TIME)
                     .atZone(java.time.ZoneId.systemDefault())
                     .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a"))
@@ -268,20 +281,43 @@ private enum class RefreshTarget { LIVE, DETAIL }
 private fun RefreshInterval.summary(): String =
     if (millis == null) label else "Every $label" + if (this == RefreshInterval.DEFAULT) " (default)" else ""
 
-/** One settings section: a card with a title (and optional line under it) holding its rows. */
+/**
+ * One settings section: a card whose title row folds it open or closed. Closed, it shows a
+ * one-line [summary] of its current values. Cards start closed; the choice lasts while the
+ * app stays open.
+ */
 @Composable
-private fun SettingsCard(title: String, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsCard(title: String, summary: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            subtitle?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Spacer(Modifier.height(6.dp))
-            content()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = if (open) "Collapse $title" else "Expand $title") { open = !open }
+                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                if (!open && summary != null) {
+                    Text(summary, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Icon(
+                Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp).graphicsLayer { rotationZ = turn },
+            )
+        }
+        if (open) {
+            Column(Modifier.padding(start = 16.dp, end = 8.dp, bottom = 10.dp)) { content() }
         }
     }
 }

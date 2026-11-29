@@ -97,13 +97,18 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h2800dp-xhdpi")
     @Test fun fontSettings() {
         val store = SettingsStore(compose.activity)
-        store.setFont(com.scorecheck.app.data.AppFont.CHAKRA)
         compose.setContent {
             val settings by store.settings.collectAsState()
             ScorecastTheme(mode = ThemeMode.PRESS_BOX, font = settings.font) {
                 Scaffold { padding -> SettingsScreen(settings, store, padding) }
             }
         }
+        // Cards start folded with a one-line summary; open two of them.
+        compose.onNodeWithText("Chakra Petch · 85%").assertExists()
+        compose.onNodeWithText("Theme").performClick()
+        compose.onNodeWithText("Text").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Show every label in capital letters, with any font").assertExists()
         save("font_settings")
     }
 

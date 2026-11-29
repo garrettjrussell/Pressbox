@@ -137,24 +137,24 @@ class SettingsStoreTest {
 
     @Test fun fontChoicePersists() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(AppFont.ROBOTO, SettingsStore(context).settings.value.font)
-        SettingsStore(context).setFont(AppFont.CHAKRA)
         assertEquals(AppFont.CHAKRA, SettingsStore(context).settings.value.font)
+        SettingsStore(context).setFont(AppFont.BARLOW)
+        assertEquals(AppFont.BARLOW, SettingsStore(context).settings.value.font)
     }
 
     @Test fun textScalePersistsAndStaysInRange() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(1f, SettingsStore(context).settings.value.textScale)
+        assertEquals(0.85f, SettingsStore(context).settings.value.textScale)
         SettingsStore(context).setTextScale(1.15f)
         assertEquals(1.15f, SettingsStore(context).settings.value.textScale)
         SettingsStore(context).setTextScale(5f)
         assertEquals(SettingsStore.TEXT_SCALE_MAX, SettingsStore(context).settings.value.textScale)
     }
 
-    @Test fun removedFontsFallBackToRoboto() {
+    @Test fun removedFontsFallBackToTheDefault() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString("font", "GEIST").commit()
-        assertEquals(AppFont.ROBOTO, SettingsStore(context).settings.value.font)
+        assertEquals(AppFont.CHAKRA, SettingsStore(context).settings.value.font)
     }
 
     @Test fun allCapsPersists() {
