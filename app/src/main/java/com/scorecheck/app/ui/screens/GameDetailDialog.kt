@@ -75,6 +75,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SportsFootball
 import androidx.compose.material.icons.outlined.CloudOff
@@ -789,38 +791,48 @@ internal fun shortPlayText(text: String): String =
 
 @Composable
 private fun ScoringSummary(plays: List<ScoringPlay>, game: Game, rules: Periods) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // Column headings: whose plays are on which side.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TeamLogo(game.away.logoUrl, 18.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(game.away.abbreviation.ifBlank { game.away.shortName }, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-            Text(game.home.abbreviation.ifBlank { game.home.shortName }, style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.width(6.dp))
-            TeamLogo(game.home.logoUrl, 18.dp)
-        }
-        // Newest first: the latest period on top, and its latest play first.
+    // Newest first: the latest period on top, and its latest play first. Each period sits in its
+    // own faint box, headed by its name and the score when it ended (or the score now, if live).
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         plays.asReversed().groupBy { it.period }.forEach { (period, inPeriod) ->
-            Text(
-                if (period == null) "Scoring" else rules.label(period),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            inPeriod.forEach { play ->
-                // Each team's plays sit on its own side of the card: away left, home right.
-                val side = when (play.teamId) {
-                    game.away.id -> game.away
-                    game.home.id -> game.home
-                    else -> null
+            val latest = inPeriod.first()
+            val scoreThen = if (latest.awayScore != null && latest.homeScore != null) "${latest.awayScore}–${latest.homeScore}" else null
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.035f))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (period == null) "Scoring" else rules.label(period),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    scoreThen?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                val logo = play.teamLogo ?: side?.logoUrl
-                if (side == null) {
-                    ScoringPlayCell(play, logo, alignEnd = false, modifier = Modifier.fillMaxWidth(), rules = rules)
-                } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (side.isHome) Spacer(Modifier.weight(1f))
-                        ScoringPlayCell(play, logo, alignEnd = side.isHome, modifier = Modifier.weight(1f), rules = rules)
-                        if (!side.isHome) Spacer(Modifier.weight(1f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                inPeriod.forEach { play ->
+                    // Each team's plays sit on its own side of the box: away left, home right.
+                    val side = when (play.teamId) {
+                        game.away.id -> game.away
+                        game.home.id -> game.home
+                        else -> null
+                    }
+                    val logo = play.teamLogo ?: side?.logoUrl
+                    if (side == null) {
+                        ScoringPlayCell(play, logo, alignEnd = false, modifier = Modifier.fillMaxWidth(), rules = rules)
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (side.isHome) Spacer(Modifier.weight(1f))
+                            ScoringPlayCell(play, logo, alignEnd = side.isHome, modifier = Modifier.weight(1f), rules = rules)
+                            if (!side.isHome) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }

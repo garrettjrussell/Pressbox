@@ -156,6 +156,35 @@ class ScreenshotTest {
 
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")
 
+    /** Scoring summary across four quarters: one faint box per quarter, newest first. */
+    @Config(qualifiers = "w400dp-h1400dp-xhdpi")
+    @Test fun scoringByQuarter() {
+        val base = GameSummaryParser.parse("401", fixture("summary.json"))!!
+        val mich = base.game.away.id; val osu = base.game.home.id
+        fun play(team: String, type: String, text: String, q: Int, clock: String, a: Int, h: Int) =
+            com.scorecheck.app.data.ScoringPlay(team, null, type, text, q, clock, "$a", "$h")
+        val plays = listOf(
+            play(osu, "Passing Touchdown", "J. Smith 24 Yd pass to T. Ross (Kick)", 1, "9:12", 0, 7),
+            play(mich, "Field Goal Good", "D. Kick 41 Yd Field Goal", 1, "2:01", 3, 7),
+            play(osu, "Rushing Touchdown", "Q. Judkins 3 Yd Run (Kick)", 2, "11:40", 3, 14),
+            play(mich, "Passing Touchdown", "A. Jones 18 Yd pass to C. Loveland (Kick)", 2, "0:38", 10, 14),
+            play(osu, "Field Goal Good", "J. Fielding 33 Yd Field Goal", 3, "7:44", 10, 17),
+            play(mich, "Rushing Touchdown", "K. Lee 2 Yd Run (Kick)", 4, "6:43", 17, 17),
+            play(osu, "Passing Touchdown", "J. Smith 9 Yd pass to E. Egbuka (Kick)", 4, "1:12", 17, 24),
+        )
+        val detail = base.copy(scoringPlays = plays)
+        compose.setContent {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.padding(12.dp)) {
+                        gameDetailItems(detail)
+                    }
+                }
+            }
+        }
+        save("scoring_by_quarter")
+    }
+
     @Config(qualifiers = "w400dp-h260dp-xhdpi")
     @Test fun boldWinners() {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games.filter { it.state == com.scorecheck.app.data.GameState.FINAL }
