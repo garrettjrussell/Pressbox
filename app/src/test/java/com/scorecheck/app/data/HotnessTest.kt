@@ -125,12 +125,12 @@ class HotnessTest {
     }
 
     @Test fun upsetAlertFromLateFirstHalf() {
-        // Seahawks (6-4) up 14-3 on the 49ers (9-1) with 2:00 left in the 2nd: upset alert, not yet hot.
+        // Seahawks (6-4) up 14-3 on the 49ers (9-1) with 2:00 left in the 2nd: upset alert, so hot.
         val g = game(14, 3, 2, 120.0, awayRecord = "6-4", homeRecord = "9-1")
         assertTrue(Hotness.upsetAlert(g, nfl))
         val h = Hotness.of(g, nfl, sameDivision)!!
         assertTrue(h.reasons.contains("Upset alert"))
-        assertFalse("${h.score}", h.isHot(HotSensitivity.NORMAL))
+        assertTrue("${h.score}", h.isHot(HotSensitivity.NORMAL))
         // Early in the game: too soon to call.
         assertFalse(Hotness.upsetAlert(game(7, 0, 1, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
         // The favorite leading: no upset.
@@ -158,5 +158,16 @@ class HotnessTest {
         assertTrue(bad.score < good.score * 0.7)
         // One losing team isn't enough to cool it.
         assertEquals(good.score, Hotness.of(game(17, 17, 4, 120.0, awayRecord = "3-8", homeRecord = "8-3"), nfl)!!.score)
+    }
+
+    @Test fun upsetAlertIsAlwaysHot() {
+        // Underdog up 14-3 before half: upset alert, so hot even at Fewer.
+        val g = game(14, 3, 2, 120.0, awayRecord = "6-4", homeRecord = "9-1")
+        assertTrue(Hotness.upsetAlert(g, nfl))
+        assertTrue(Hotness.of(g, nfl)!!.isHot(HotSensitivity.FEWER))
+        // The favorite retakes the lead: no longer automatically hot.
+        val back = game(14, 24, 3, 600.0, awayRecord = "6-4", homeRecord = "9-1")
+        assertFalse(Hotness.upsetAlert(back, nfl))
+        assertFalse(Hotness.of(back, nfl)!!.isHot(HotSensitivity.NORMAL))
     }
 }
