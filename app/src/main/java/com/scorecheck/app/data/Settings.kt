@@ -33,14 +33,14 @@ enum class ThemeMode(val label: String) {
     }
 }
 
-/** The app's typeface. Every one keeps tabular figures so scores don't shift. */
-enum class AppFont(val label: String) {
-    ROBOTO("Roboto"),
-    INTER("Inter"),
-    GEIST("Geist"),
-    BARLOW("Barlow Semi Condensed"),
-    MANROPE("Manrope"),
-    JAKARTA("Plus Jakarta Sans");
+/** The app's typeface. Every one keeps tabular figures so scores don't shift. Fonts removed in
+ * later versions (Inter, Geist, Manrope, Plus Jakarta Sans) fall back to the default. */
+enum class AppFont(val label: String, val note: String) {
+    ROBOTO("Roboto", "Android's standard"),
+    BARLOW("Barlow Semi Condensed", "Sporty, narrow"),
+    CHAKRA("Chakra Petch", "Blocky, squared"),
+    OSWALD("Oswald", "Tall, athletic"),
+    BEBAS("Bebas Neue", "All capitals");
 
     companion object {
         val DEFAULT = ROBOTO
@@ -84,6 +84,8 @@ data class Settings(
     /** Grid or standard, chosen per sport; sports not set yet use [feedView]. */
     val feedViews: Map<League, FeedView> = emptyMap(),
     val font: AppFont = AppFont.DEFAULT,
+    /** Text size relative to the phone's own setting: 1 = as is. */
+    val textScale: Float = 1f,
 ) {
     fun feedViewFor(league: League): FeedView = feedViews[league] ?: feedView
 
@@ -108,6 +110,7 @@ class SettingsStore internal constructor(context: Context) {
             favoriteEvents = decodeEvents(prefs.getString(KEY_FAVORITE_EVENTS, null)),
             tabOrder = decodeTabOrder(prefs.getString(KEY_TAB_ORDER, null)),
             font = prefs.enum(KEY_FONT, AppFont.DEFAULT),
+            textScale = prefs.getFloat(KEY_TEXT_SCALE, 1f).coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
             feedViews = League.entries.mapNotNull { l ->
                 prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
                     ?.let { n -> FeedView.entries.firstOrNull { it.name == n } }
@@ -121,6 +124,12 @@ class SettingsStore internal constructor(context: Context) {
     fun setDetailRefresh(v: RefreshInterval) = save(KEY_DETAIL, v) { it.copy(detailRefresh = v) }
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
     fun setFont(v: AppFont) = save(KEY_FONT, v) { it.copy(font = v) }
+
+    fun setTextScale(v: Float) {
+        val scale = v.coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX)
+        prefs.edit().putFloat(KEY_TEXT_SCALE, scale).apply()
+        _settings.update { it.copy(textScale = scale) }
+    }
 
     fun setFeedView(v: FeedView) = save(KEY_FEED_VIEW, v) { it.copy(feedView = v) }
 
@@ -174,6 +183,9 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_FAVORITE_EVENTS = "favorite_events"
         private const val KEY_TAB_ORDER = "tab_order"
         private const val KEY_FONT = "font"
+        private const val KEY_TEXT_SCALE = "text_scale"
+        const val TEXT_SCALE_MIN = 0.85f
+        const val TEXT_SCALE_MAX = 1.3f
 
         /** Saved order, minus unknown names; sports added in later versions go on the end. */
         internal fun decodeTabOrder(raw: String?): List<Sport> {

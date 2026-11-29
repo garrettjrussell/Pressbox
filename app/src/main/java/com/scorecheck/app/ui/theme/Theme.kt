@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 /*
  * Press Box, designed with unslop by Damir Sokolovsky (@heydamir, CC BY 4.0).
@@ -37,14 +39,18 @@ import androidx.compose.ui.text.font.FontWeight
 fun ScorecastTheme(
     mode: ThemeMode = ThemeMode.DEFAULT,
     font: AppFont = AppFont.DEFAULT,
+    /** Multiplies the phone's font size: every sp in the app, cards and gamecast included. */
+    textScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = remember(mode) { pressBoxScheme(surfacesFor(mode)) }
     val gameColors = remember(mode) { gameColorsFor(mode) }
     // The chosen typeface, with every score in tabular figures so numbers don't shift.
     val typography = remember(font) { tabularTypography(fontFamilyOf(font)) }
+    val density = LocalDensity.current
+    val scaled = remember(density, textScale) { Density(density.density, density.fontScale * textScale) }
     MaterialTheme(colorScheme = colorScheme, typography = typography) {
-        CompositionLocalProvider(LocalGameColors provides gameColors, content = content)
+        CompositionLocalProvider(LocalGameColors provides gameColors, LocalDensity provides scaled, content = content)
     }
 }
 
@@ -138,16 +144,21 @@ fun fontFamilyOf(font: AppFont): FontFamily? {
     )
     return when (font) {
         AppFont.ROBOTO -> null
-        AppFont.INTER -> variable(R.font.inter)
-        AppFont.GEIST -> variable(R.font.geist)
-        AppFont.MANROPE -> variable(R.font.manrope)
-        AppFont.JAKARTA -> variable(R.font.plus_jakarta_sans)
+        AppFont.OSWALD -> variable(R.font.oswald)
         AppFont.BARLOW -> FontFamily(
             Font(R.font.barlow_semi_condensed_400, FontWeight.Normal),
             Font(R.font.barlow_semi_condensed_500, FontWeight.Medium),
             Font(R.font.barlow_semi_condensed_600, FontWeight.SemiBold),
             Font(R.font.barlow_semi_condensed_700, FontWeight.Bold),
         )
+        AppFont.CHAKRA -> FontFamily(
+            Font(R.font.chakra_petch_400, FontWeight.Normal),
+            Font(R.font.chakra_petch_500, FontWeight.Medium),
+            Font(R.font.chakra_petch_600, FontWeight.SemiBold),
+            Font(R.font.chakra_petch_700, FontWeight.Bold),
+        )
+        // Capitals only, in one weight; heavier styles use the same file.
+        AppFont.BEBAS -> FontFamily(Font(R.font.bebas_neue, FontWeight.Normal))
     }
 }
 

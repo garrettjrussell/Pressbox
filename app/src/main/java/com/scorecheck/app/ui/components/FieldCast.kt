@@ -176,8 +176,10 @@ fun MiniFieldCast(game: Game, field: FieldState, modifier: Modifier = Modifier) 
     val labelColor = if (field.isRedZone) RedZone else offenseColor ?: MaterialTheme.colorScheme.onSurfaceVariant
     val labelStyle = TextStyle(color = labelColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
 
-    Canvas(modifier.fillMaxWidth().height(22.dp)) {
-        val trackY = 14.dp.toPx()
+    // The spot label is text, so leave it room to grow with the text size setting.
+    val labelRoom = 14.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+    Canvas(modifier.fillMaxWidth().height(labelRoom + 8.dp)) {
+        val trackY = labelRoom.toPx()
         val trackH = 4.dp.toPx()
         val zone = size.width / 12f                                   // each end zone = 10 of 120 yards
         fun x(fromLeft: Int) = zone + fromLeft / 100f * (size.width - 2 * zone)

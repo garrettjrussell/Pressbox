@@ -97,7 +97,7 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h2800dp-xhdpi")
     @Test fun fontSettings() {
         val store = SettingsStore(compose.activity)
-        store.setFont(com.scorecheck.app.data.AppFont.GEIST)
+        store.setFont(com.scorecheck.app.data.AppFont.CHAKRA)
         compose.setContent {
             val settings by store.settings.collectAsState()
             ScorecastTheme(mode = ThemeMode.PRESS_BOX, font = settings.font) {
@@ -105,6 +105,30 @@ class ScreenshotTest {
             }
         }
         save("font_settings")
+    }
+
+    /** The new fonts and the biggest text size, on real cards. */
+    @Config(qualifiers = "w400dp-h1500dp-xhdpi")
+    @Test fun fontSamples() {
+        val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
+        compose.setContent {
+            Column(Modifier.background(Color.Black)) {
+                listOf(
+                    com.scorecheck.app.data.AppFont.CHAKRA to 1f,
+                    com.scorecheck.app.data.AppFont.OSWALD to 1f,
+                    com.scorecheck.app.data.AppFont.BEBAS to 1f,
+                    com.scorecheck.app.data.AppFont.ROBOTO to 1.3f,
+                ).forEach { (font, scale) ->
+                    ScorecastTheme(mode = ThemeMode.PRESS_BOX, font = font, textScale = scale) {
+                        Column(Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SectionHeader("${font.label} · ${(scale * 100).toInt()}%")
+                            games.take(2).forEach { GameCard(it, setOf("194"), onClick = {}) }
+                        }
+                    }
+                }
+            }
+        }
+        save("font_samples")
     }
 
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")

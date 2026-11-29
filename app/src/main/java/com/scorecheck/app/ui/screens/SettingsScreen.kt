@@ -55,6 +55,8 @@ import com.scorecheck.app.data.ThemeMode
 import com.scorecheck.app.data.AppFont
 import com.scorecheck.app.ui.theme.fontFamilyOf
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material3.Slider
+import kotlin.math.roundToInt
 import com.scorecheck.app.ui.components.SectionHeader
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -198,18 +200,21 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .height(44.dp)
+                            .height(52.dp)
                             .selectable(selected = settings.font == font, role = Role.RadioButton) { store.setFont(font) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = settings.font == font, onClick = null)
                         Spacer(Modifier.width(12.dp))
-                        Text(
-                            font.label,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = fontFamilyOf(font) ?: FontFamily.Default),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                font.label,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = fontFamilyOf(font) ?: FontFamily.Default),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                            Text(font.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Text(
                             "24–17",
                             style = MaterialTheme.typography.titleMedium.copy(fontFamily = fontFamilyOf(font) ?: FontFamily.Default),
@@ -217,6 +222,32 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                         )
                     }
                 }
+            }
+        }
+
+        item {
+            // Text size: a multiple of the phone's own font size, applied across the whole app.
+            Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Text size", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Text(
+                    "${(settings.textScale * 100).roundToInt()}%" + if (settings.textScale == 1f) " (default)" else "",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("A", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Slider(
+                    value = settings.textScale,
+                    onValueChange = { store.setTextScale((it * 20).roundToInt() / 20f) },   // 5% steps
+                    valueRange = SettingsStore.TEXT_SCALE_MIN..SettingsStore.TEXT_SCALE_MAX,
+                    steps = ((SettingsStore.TEXT_SCALE_MAX - SettingsStore.TEXT_SCALE_MIN) * 20).roundToInt() - 1,
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                )
+                Text("A", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (settings.textScale != 1f) {
+                TextButton(onClick = { store.setTextScale(1f) }) { Text("Reset to default") }
             }
         }
 
