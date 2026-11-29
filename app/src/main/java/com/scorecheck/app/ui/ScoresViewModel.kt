@@ -295,6 +295,7 @@ class ScoresViewModel(
                                 // An open pop-up follows the live game (field position comes from here).
                                 _detail.update { d -> d?.copy(game = games.firstOrNull { it.id == d.game.id } ?: d.game) }
                                 if (live) afterLiveBoard(games)
+                                if (!divisionsLoaded) viewModelScope.launch { ensureDivisions() }
                             },
                             lastUpdated = Instant.now(),
                             weeks = weeks,
@@ -321,16 +322,20 @@ class ScoresViewModel(
         if (game != null) { pendingOpenId = null; openGame(game) } else pendingOpenId = id
     }
 
-    /** After each live scoreboard: load divisions once, then alert for games that just turned hot. */
+    /** Divisions (pros) for the "Divisional" labels and the hot rating: fetched once, for any board. */
+    private suspend fun ensureDivisions() {
+        if (divisionsLoaded) return
+        divisionsLoaded = true
+        kotlinx.coroutines.withTimeoutOrNull(6_000) { runCatching { repo.divisions() }.getOrNull() }
+            ?.let { _divisions.value = it }
+    }
+
+    /** After each live scoreboard: alert for games that just turned hot. */
     private fun afterLiveBoard(games: List<Game>) {
         pendingOpenId?.let { id -> games.firstOrNull { it.id == id }?.let { pendingOpenId = null; openGame(it) } }
         if (games.none { it.state == GameState.LIVE }) return
         viewModelScope.launch {
-            if (!divisionsLoaded) {
-                divisionsLoaded = true
-                kotlinx.coroutines.withTimeoutOrNull(6_000) { runCatching { repo.divisions() }.getOrNull() }
-                    ?.let { _divisions.value = it }
-            }
+            ensureDivisions()
             val app = getApplication<Application>()
             val settings = com.scorecheck.app.data.SettingsStore.get(app).settings.value
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {

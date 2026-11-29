@@ -231,6 +231,7 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        LocalMatchupLabels.current[game.id]?.let { MatchupLabel(it, Modifier.padding(top = 1.dp)) }
     }
 }
 

@@ -70,6 +70,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -150,6 +151,8 @@ fun GameDetailDialog(
     onTeamClick: ((TeamScore) -> Unit)? = null,
     /** Reloads just the live field position (the scoreboard); polled quickly while the gamecast shows. */
     onFieldRefresh: () -> Unit = {},
+    /** Hot (when it is) and the Divisional/Conference label, shown under the score. */
+    badges: DetailBadges = DetailBadges(),
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -187,7 +190,7 @@ fun GameDetailDialog(
     }
 
     SwipeAwayCardDialog(onDismiss = onDismiss, onVisibility = onVisibility) { dismiss, modifier ->
-        androidx.compose.runtime.CompositionLocalProvider(LocalTeamClick provides onTeamClick) { GameDetailCard(
+        androidx.compose.runtime.CompositionLocalProvider(LocalTeamClick provides onTeamClick, LocalDetailBadges provides badges) { GameDetailCard(
             state = state,
             onDismiss = dismiss,
             onRefresh = onRefresh,
@@ -198,6 +201,11 @@ fun GameDetailDialog(
         ) }
     }
 }
+
+/** What the game card's header shows under the score besides the status: Hot (with why) and Divisional/Conference. */
+data class DetailBadges(val heat: com.scorecheck.app.data.Heat? = null, val matchupLabel: String? = null)
+
+internal val LocalDetailBadges = androidx.compose.runtime.staticCompositionLocalOf { DetailBadges() }
 
 /** Set by [GameDetailDialog] so the header's team logos can open a schedule without threading it through every layer. */
 internal val LocalTeamClick = androidx.compose.runtime.staticCompositionLocalOf<((TeamScore) -> Unit)?> { null }
@@ -686,6 +694,23 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
         game.situation?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        // Hot (and why) and the matchup type, between the status and the venue.
+        val badges = LocalDetailBadges.current
+        if (badges.heat != null || badges.matchupLabel != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                if (badges.heat != null) {
+                    com.scorecheck.app.ui.components.HotTag()
+                    Spacer(Modifier.width(6.dp))
+                }
+                val why = listOfNotNull(
+                    badges.matchupLabel,
+                    *(badges.heat?.reasons.orEmpty().filter { it != "Division rivals" && it != "Conference game" && it != "Conference rivals" }.take(2).toTypedArray()),
+                )
+                if (why.isNotEmpty()) {
+                    Text(why.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         // Where it's played: stadium and city, when ESPN has them.
         listOfNotNull(game.venue, location ?: game.location).distinct().joinToString("  ·  ").ifBlank { null }?.let {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
@@ -711,19 +736,24 @@ private fun HeaderTeam(
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         val onTeamClick = LocalTeamClick.current
-        Box(
-            Modifier
-                .clip(CircleShape)
-                .then(if (onTeamClick != null) Modifier.clickable(onClickLabel = "${team.shortName} schedule") { onTeamClick(team) } else Modifier)
-                .padding(4.dp),
-        ) {
-            TeamLogo(team.logoUrl, 44.dp)
+        // The logo is a round tap target (its ripple is clipped to a circle); the possession
+        // football sits outside that clip, beside the logo on the inside edge.
+        Box {
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .then(if (onTeamClick != null) Modifier.clickable(onClickLabel = "${team.shortName} schedule") { onTeamClick(team) } else Modifier)
+                    .padding(4.dp),
+            ) { TeamLogo(team.logoUrl, 44.dp) }
             if (team.hasPossession) {
                 Icon(
                     Icons.Filled.SportsFootball,
                     contentDescription = "Has possession",
                     tint = com.scorecheck.app.ui.theme.LocalGameColors.current.liveText,
-                    modifier = Modifier.align(Alignment.BottomEnd).size(16.dp),
+                    modifier = Modifier
+                        .align(if (team.isHome) Alignment.CenterStart else Alignment.CenterEnd)
+                        .offset(x = if (team.isHome) (-18).dp else 18.dp)
+                        .size(16.dp),
                 )
             }
         }

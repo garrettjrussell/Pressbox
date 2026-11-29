@@ -99,4 +99,28 @@ class HotnessTest {
         assertTrue(Hotness.of(game(1, 0, 2, 5100.0), League.MLS)!!.isHot(HotSensitivity.NORMAL))
         assertFalse(Hotness.of(game(80, 100, 4, 60.0), League.NBA)!!.isHot(HotSensitivity.MORE))
     }
+
+    @Test fun matchupLabels() {
+        assertEquals("Divisional", Hotness.matchupLabel(game(0, 0, 1, 900.0, state = GameState.FINAL), nfl, sameDivision))
+        assertNull(Hotness.matchupLabel(game(0, 0, 1, 900.0), nfl, otherDivisions))
+        assertEquals("Conference", Hotness.matchupLabel(game(0, 0, 1, 900.0, conference = true), League.COLLEGE_FOOTBALL, emptyMap()))
+        assertEquals("Conference", Hotness.matchupLabel(game(0, 0, 1, 900.0), League.MLS, mapOf("A" to "East", "H" to "East")))
+    }
+
+    @Test fun upcomingBigGamesPreviewHot() {
+        val pre = GameState.PRE
+        // Two 9-1 and 8-2 division rivals: worth a tag.
+        val big = Hotness.preview(game(0, 0, 0, 0.0, state = pre, awayRecord = "9-1", homeRecord = "8-2"), nfl, sameDivision)!!
+        assertTrue("${big.score}", big.isHot(HotSensitivity.NORMAL))
+        assertEquals(listOf("Two winning teams", "Division rivals"), big.reasons)
+        // A .500 division game isn't.
+        val meh = Hotness.preview(game(0, 0, 0, 0.0, state = pre, awayRecord = "5-5", homeRecord = "4-6"), nfl, sameDivision)!!
+        assertFalse(meh.isHot(HotSensitivity.NORMAL))
+        // #4 at #7 in college: yes.
+        val top = Hotness.preview(game(0, 0, 0, 0.0, state = pre, awayRank = 4, homeRank = 7, awayRecord = "10-1", homeRecord = "9-2"), League.COLLEGE_FOOTBALL)!!
+        assertTrue(top.isHot(HotSensitivity.FEWER))
+        // Live and finished games use the live rating instead.
+        assertNull(Hotness.preview(game(1, 0, 2, 100.0), nfl))
+        assertNull(Hotness.preview(game(1, 0, 4, 0.0, state = GameState.FINAL), nfl))
+    }
 }

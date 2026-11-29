@@ -22,6 +22,21 @@ import androidx.compose.ui.unit.dp
 /** Ids of the games on screen that are hot right now; empty when hot tags are switched off. */
 val LocalHotIds = staticCompositionLocalOf { emptySet<String>() }
 
+/** "Divisional" / "Conference" for the games on screen, by game id. */
+val LocalMatchupLabels = staticCompositionLocalOf { emptyMap<String, String>() }
+
+/** The small matchup label under a card's status ("Divisional", "Conference"). */
+@Composable
+fun MatchupLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+        maxLines = 1,
+        modifier = modifier,
+    )
+}
+
 /** Flame orange: warmer than the winner amber so the two never get confused. */
 val HotOrange = Color(0xFFFF7A45)
 

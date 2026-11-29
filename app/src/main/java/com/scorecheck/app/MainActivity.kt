@@ -175,6 +175,7 @@ private fun HomeScreen(
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val scheduleState by viewModel.schedule.collectAsStateWithLifecycle()
     val standingsState by viewModel.standings.collectAsStateWithLifecycle()
+    val divisions by viewModel.divisions.collectAsStateWithLifecycle()
     val dgEvent by discGolf.event.collectAsStateWithLifecycle()
     val onGameClick: (Game) -> Unit = viewModel::openGame
     // 0..1, driven by the pop-up cards; read only in the draw phase so blurring doesn't recompose.
@@ -224,7 +225,7 @@ private fun HomeScreen(
             tab == NavTab.SETTINGS -> SettingsScreen(settings, store, padding)
             isDiscGolf -> DiscGolfLiveScreen(discGolf, padding, settings.liveRefresh, settings.favoriteEvents, discGolf::openEvent)
             else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), { store.setFeedView(league, it) },
-                hotSensitivity = settings.hotSensitivity.takeIf { settings.hotTags },
+                hotSensitivity = settings.hotSensitivity.takeIf { settings.hotTags && league in settings.hotLeagues },
                 hotBoostFavorites = settings.hotBoostFavorites,
                 onGameClick = onGameClick,
             )
@@ -257,6 +258,13 @@ private fun HomeScreen(
             onVisibility = { v -> blur.floatValue = v },
             periods = Periods.of(league),
             onTeamClick = viewModel::openSchedule,
+            badges = run {
+                val g = it.currentGame
+                val heat = (com.scorecheck.app.data.Hotness.of(g, league, divisions, favoriteIds, settings.hotBoostFavorites)
+                    ?: com.scorecheck.app.data.Hotness.preview(g, league, divisions, favoriteIds, settings.hotBoostFavorites))
+                    ?.takeIf { h -> settings.hotTags && league in settings.hotLeagues && h.isHot(settings.hotSensitivity) }
+                com.scorecheck.app.ui.screens.DetailBadges(heat, com.scorecheck.app.data.Hotness.matchupLabel(g, league, divisions))
+            },
             onFieldRefresh = { viewModel.refresh() },
         )
     }

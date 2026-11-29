@@ -154,18 +154,23 @@ class ScreenshotTest {
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")
 
     /** A hot live game: the flame tag on the standard card and the grid tile. */
-    @Config(qualifiers = "w400dp-h420dp-xhdpi")
+    @Config(qualifiers = "w400dp-h640dp-xhdpi")
     @Test fun hotTag() {
-        val live = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.state == com.scorecheck.app.data.GameState.LIVE }
+        val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
+        val live = games.first { it.state == com.scorecheck.app.data.GameState.LIVE }
         compose.setContent {
             PressboxTheme(mode = ThemeMode.PRESS_BOX) {
-                androidx.compose.runtime.CompositionLocalProvider(com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id)) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id, games.last().id),
+                    com.scorecheck.app.ui.components.LocalMatchupLabels provides games.associate { it.id to (if (it === live) "Divisional" else "Conference") },
+                ) {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionHeader("Live now · 1")
                         GameCard(live, setOf("194"), onClick = {})
+                        games.filter { it !== live }.forEach { GameCard(it, emptySet(), onClick = {}) }
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(width = 120.dp, height = 70.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}) }
-                            Box(Modifier.size(width = 180.dp, height = 100.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}, large = true) }
+                            Box(Modifier.size(width = 120.dp, height = 84.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}) }
+                            Box(Modifier.size(width = 180.dp, height = 120.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}, large = true) }
                         }
                     }
                 }
@@ -610,17 +615,25 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h900dp-xhdpi")
     @Test fun gameDetailLive() {
         val live = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.field != null }
-        val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!.let { it.copy(game = it.game.copy(state = com.scorecheck.app.data.GameState.LIVE, statusDetail = live.statusDetail)) }
+        val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!.let {
+            it.copy(game = it.game.copy(state = com.scorecheck.app.data.GameState.LIVE, statusDetail = live.statusDetail, home = it.game.home.copy(hasPossession = true)))
+        }
         compose.setContent {
             PressboxTheme() {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         GameCard(live, emptySet(), onClick = {})
-                        GameDetailCard(
-                            state = DetailUiState(game = live, detail = detail, loading = false),
-                            onDismiss = {}, onRefresh = {},
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 720.dp),
-                        )
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.scorecheck.app.ui.screens.LocalDetailBadges provides com.scorecheck.app.ui.screens.DetailBadges(
+                                com.scorecheck.app.data.Heat(72, listOf("Close finish", "Division rivals", "2 lead changes")), "Divisional",
+                            ),
+                        ) {
+                            GameDetailCard(
+                                state = DetailUiState(game = live, detail = detail, loading = false),
+                                onDismiss = {}, onRefresh = {},
+                                modifier = Modifier.fillMaxWidth().heightIn(max = 720.dp),
+                            )
+                        }
                     }
                 }
             }

@@ -90,10 +90,17 @@ fun ScoresScreen(
     val shown = remember(state.games, filters, favoriteIds) { filters.apply(state.games, favoriteIds) }
     // Heat of each live game; hot ones get the tag and lead the Live section, hottest first.
     val divisions by viewModel.divisions.collectAsStateWithLifecycle()
+    // Live games rate on how the game is going; upcoming ones on what's at stake. Finished: neither.
     val heats = remember(state.games, divisions, favoriteIds, hotBoostFavorites) {
         state.games.mapNotNull { g ->
-            com.scorecheck.app.data.Hotness.of(g, viewModel.league, divisions, favoriteIds, hotBoostFavorites)?.let { g.id to it }
+            (com.scorecheck.app.data.Hotness.of(g, viewModel.league, divisions, favoriteIds, hotBoostFavorites)
+                ?: com.scorecheck.app.data.Hotness.preview(g, viewModel.league, divisions, favoriteIds, hotBoostFavorites))
+                ?.let { g.id to it }
         }.toMap()
+    }
+    // "Divisional" / "Conference" on every game it applies to, finished ones included.
+    val matchupLabels = remember(state.games, divisions) {
+        state.games.mapNotNull { g -> com.scorecheck.app.data.Hotness.matchupLabel(g, viewModel.league, divisions)?.let { g.id to it } }.toMap()
     }
     val hotIds = remember(heats, hotSensitivity) {
         if (hotSensitivity == null) emptySet() else heats.filterValues { it.isHot(hotSensitivity) }.keys
@@ -177,7 +184,10 @@ fun ScoresScreen(
             if (state.loading && !state.refreshing && state.lastUpdated == null) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
 
-        CompositionLocalProvider(com.scorecheck.app.ui.components.LocalHotIds provides hotIds) {
+        CompositionLocalProvider(
+            com.scorecheck.app.ui.components.LocalHotIds provides hotIds,
+            com.scorecheck.app.ui.components.LocalMatchupLabels provides matchupLabels,
+        ) {
         PullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = { viewModel.refresh(manual = true) },

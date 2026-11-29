@@ -34,6 +34,22 @@ data class Heat(val score: Int, val reasons: List<String>) {
  * Division and conference games therefore outrank otherwise equal games, as asked.
  */
 object Hotness {
+    /**
+     * "Divisional" for two teams in the same division (NFL, NBA, MLB), "Conference" for a college
+     * conference game or two MLS teams in the same conference; null otherwise. Shown on every game,
+     * finished ones included.
+     */
+    fun matchupLabel(game: Game, league: League, divisions: Map<String, String>): String? {
+        val a = divisions[game.away.id]
+        val same = a != null && a == divisions[game.home.id]
+        return when {
+            league == League.MLS -> if (same) "Conference" else null
+            same -> "Divisional"
+            game.conferenceGame && (league == League.COLLEGE_FOOTBALL || league == League.COLLEGE_BASKETBALL) -> "Conference"
+            else -> null
+        }
+    }
+
     /** [divisions]: team id → division (or conference) name, for the pro leagues. */
     fun of(
         game: Game,
@@ -94,6 +110,45 @@ object Hotness {
 
         val score = state + bonus + importance * (0.4 + 0.6 * closeness)
         return Heat(score.toInt().coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
+    }
+
+    /**
+     * Upcoming games worth watching: the stakes before kickoff. Two ranked teams (+30, +15 more when
+     * both are top 10), division rivals (+20) or a conference game (+10), two winning teams (+25)
+     * with similar records (+10), one of your teams (+15). Tagged Hot when it clears the same
+     * thresholds as live games. Never notifies: alerts are for live games.
+     */
+    fun preview(
+        game: Game,
+        league: League,
+        divisions: Map<String, String> = emptyMap(),
+        favoriteIds: Set<String> = emptySet(),
+        boostFavorites: Boolean = true,
+    ): Heat? {
+        if (game.state != GameState.PRE) return null
+        val reasons = mutableListOf<Pair<Int, String>>()
+        var score = 0
+        val ra = game.away.rank
+        val rh = game.home.rank
+        if (ra != null && rh != null) {
+            val top10 = ra <= 10 && rh <= 10
+            score += 30 + if (top10) 15 else 0
+            reasons += 40 to if (top10) "Top-10 matchup" else "Ranked matchup"
+        }
+        when (matchupLabel(game, league, divisions)) {
+            "Divisional" -> { score += 20; reasons += 30 to "Division rivals" }
+            "Conference" -> { score += 10; reasons += 20 to "Conference game" }
+        }
+        val pa = winPct(game.away.record, league)
+        val ph = winPct(game.home.record, league)
+        if (pa != null && ph != null && pa >= 0.6 && ph >= 0.6) {
+            score += 25
+            if (abs(pa - ph) <= 0.1) score += 10
+            reasons += 35 to "Two winning teams"
+        }
+        if (boostFavorites && game.involvesAny(favoriteIds)) { score += 15; reasons += 10 to "Your team" }
+        if (score == 0) return null
+        return Heat(score.coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
     }
 
     /** One "score" of margin in each sport. */

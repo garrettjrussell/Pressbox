@@ -142,6 +142,7 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, larg
                 GridTeamLine(game.away, game, large)
                 GridTeamLine(game.home, game, large)
             }
+            LocalMatchupLabels.current[game.id]?.let { MatchupLabel(it, Modifier.padding(top = if (large) 4.dp else 1.dp)) }
         }
     }
 }
