@@ -40,6 +40,29 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
         return "$BASE/${league.sportPath}/scoreboard?$params"
     }
 
+    /**
+     * Standings tables. College leagues are fetched one conference at a time ([groupId], the same
+     * ids as the scoreboard's conference filter); the NFL and MLB come by division, the NBA and MLS
+     * by conference.
+     */
+    open suspend fun standings(groupId: String? = null): List<StandingsGroup> = withContext(Dispatchers.IO) {
+        StandingsParser.parse(get(standingsUrl(groupId)))
+    }
+
+    internal fun standingsUrl(groupId: String?): String {
+        val param = when (league) {
+            League.COLLEGE_FOOTBALL, League.COLLEGE_BASKETBALL -> groupId?.let { "?group=$it" } ?: ""
+            League.NFL, League.MLB -> "?level=3"
+            else -> ""
+        }
+        return "$STANDINGS_BASE/${league.sportPath}/standings$param"
+    }
+
+    /** Polls (college only): AP, Coaches, and the CFP committee's ranking once it's out. */
+    open suspend fun rankings(): List<Poll> = withContext(Dispatchers.IO) {
+        RankingsParser.parse(get("$BASE/${league.sportPath}/rankings"))
+    }
+
     /** A team's season schedule and results. */
     open suspend fun teamSchedule(teamId: String): TeamSchedule = withContext(Dispatchers.IO) {
         TeamScheduleParser.parse(teamId, get("$BASE/${league.sportPath}/teams/$teamId/schedule"))
@@ -70,5 +93,6 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
 
     companion object {
         private const val BASE = "https://site.api.espn.com/apis/site/v2/sports"
+        private const val STANDINGS_BASE = "https://site.api.espn.com/apis/v2/sports"
     }
 }

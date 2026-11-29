@@ -45,6 +45,7 @@ import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -542,7 +543,7 @@ internal fun LazyListScope.gameDetailItems(
     periods: Periods = Periods.FOOTBALL,
     onRefresh: () -> Unit = {},
 ) {
-    item(contentType = "header") { ScoreHeader(detail.game, favoriteIds, onToggleFavorite) }
+    item(contentType = "header") { ScoreHeader(detail.game, favoriteIds, onToggleFavorite, detail.location) }
     if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
         item(contentType = "boxscore") { LineScore(detail.game, periods) }
     }
@@ -600,7 +601,7 @@ private fun Section(title: String, action: (@Composable () -> Unit)? = null, con
 }
 
 @Composable
-private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: (TeamScore) -> Unit) {
+private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: (TeamScore) -> Unit, location: String? = null) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HeaderTeam(game.away, game.away.id in favoriteIds, { onToggleFavorite(game.away) }, Modifier.weight(1f))
@@ -634,6 +635,19 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
         }
         game.situation?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // Where it's played: stadium and city, when ESPN has them.
+        listOfNotNull(game.venue, location ?: game.location).distinct().joinToString("  ·  ").ifBlank { null }?.let {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                Icon(
+                    Icons.Outlined.Place,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
         }
     }
 }

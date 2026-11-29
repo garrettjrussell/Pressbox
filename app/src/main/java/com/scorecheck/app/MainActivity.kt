@@ -119,17 +119,20 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
     }
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val scheduleState by viewModel.schedule.collectAsStateWithLifecycle()
+    val standingsState by viewModel.standings.collectAsStateWithLifecycle()
     val dgEvent by discGolf.event.collectAsStateWithLifecycle()
     val onGameClick: (Game) -> Unit = viewModel::openGame
     // 0..1, driven by the pop-up cards; read only in the draw phase so blurring doesn't recompose.
     val blur = remember { mutableFloatStateOf(0f) }
+    // The standings sheet blurs separately, so closing a game opened from it keeps the blur.
+    val standingsBlur = remember { mutableFloatStateOf(0f) }
     val favoriteIds = remember(settings.favorites, league) { settings.favoriteIds(league) }
     val isDiscGolf = sport == Sport.DISC_GOLF
 
     Scaffold(
         modifier = Modifier.graphicsLayer {
             // Blur the scores behind the pop-up card (Android 12+; older versions just get the dim scrim).
-            val radius = MAX_BLUR.toPx() * blur.floatValue
+            val radius = MAX_BLUR.toPx() * maxOf(blur.floatValue, standingsBlur.floatValue)
             renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
         },
         // The flat theme backdrop shows through.
@@ -169,6 +172,22 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
         }
     }
 
+    // Under the game and schedule pop-ups, so a game or team opened from it lands on top.
+    standingsState?.let { s ->
+        if (!isDiscGolf) com.scorecheck.app.ui.screens.StandingsDialog(
+            state = s,
+            league = league,
+            tabs = viewModel.standingsTabs,
+            favoriteIds = favoriteIds,
+            onTab = viewModel::selectStandingsTab,
+            onGroup = viewModel::selectStandingsGroup,
+            onRetry = viewModel::retryStandings,
+            onTeamClick = viewModel::openSchedule,
+            onGameClick = viewModel::openGame,
+            onDismiss = viewModel::closeStandings,
+            onVisibility = { v -> standingsBlur.floatValue = v },
+        )
+    }
     detail?.let {
         GameDetailDialog(
             state = it,

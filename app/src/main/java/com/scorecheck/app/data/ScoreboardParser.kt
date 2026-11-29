@@ -127,6 +127,10 @@ object ScoreboardParser {
             home = home,
             broadcast = broadcast,
             venue = venueOverride ?: comp["venue"].obj?.get("fullName").str,
+            location = comp["venue"].obj?.get("address").obj?.let { a ->
+                listOfNotNull(a["city"].str, a["state"].str ?: a["country"].str).joinToString(", ").ifBlank { null }
+            },
+            note = comp["notes"].arr?.firstOrNull()?.obj?.get("headline").str,
             field = if (state == GameState.LIVE) parseField(situation) else null,
             situation = if (state == GameState.LIVE) {
                 situation?.get("downDistanceText").str

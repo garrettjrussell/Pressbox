@@ -35,6 +35,10 @@ event logos from DGPT.com. None of these need an account or an API key.
   event logos, background gradients taken from each logo, DGPT / PDGA Major badges and
   winners on finished events. Search covers every PDGA event. Tournament pop-ups show
   leaderboards by division and round, hole-by-hole scorecards and a winner banner.
+- **Standings**: the Standings chip in each sport's filter row opens a sheet with conference,
+  division or league tables (tap a team for its schedule); college adds polls (CFP committee,
+  AP, Coaches) and football a Postseason tab with every bowl, each CFP round and the NFL
+  playoffs. Game pop-ups show where the game is played.
 - **Team schedules**: tap a team's logo in a game pop-up for a small card with its season,
   results and upcoming games.
 - **Favorites** for teams and tournaments, kept per sport.

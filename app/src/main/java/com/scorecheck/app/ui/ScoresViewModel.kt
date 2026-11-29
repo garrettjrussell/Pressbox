@@ -12,6 +12,8 @@ import com.scorecheck.app.data.League
 import com.scorecheck.app.data.ScoreboardParser
 import com.scorecheck.app.data.ScoresRepository
 import com.scorecheck.app.data.Week
+import com.scorecheck.app.data.Poll
+import com.scorecheck.app.data.StandingsGroup
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +72,24 @@ data class DetailUiState(
         if (d.state == GameState.LIVE) d.copy(field = game.field, situation = d.situation ?: game.situation) else d
     } ?: game
 }
+
+/** Tabs of the standings sheet. Rankings are college only; Postseason is football only. */
+enum class StandingsTab(val label: String) { STANDINGS("Standings"), RANKINGS("Rankings"), POSTSEASON("Postseason") }
+
+/** A round of the postseason (or a group of bowls), with its games in date order. */
+data class PostseasonRound(val name: String, val games: List<Game>)
+
+/** The standings sheet opened from the scores tab's filter row. */
+data class StandingsUiState(
+    val tab: StandingsTab = StandingsTab.STANDINGS,
+    /** College leagues: the conference shown (a scoreboard conference id). */
+    val groupId: String? = null,
+    val groups: List<StandingsGroup>? = null,
+    val polls: List<Poll>? = null,
+    val postseason: List<PostseasonRound>? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+)
 
 /** The small schedule pop-up opened from a team's logo in the game pop-up. */
 data class ScheduleUiState(
@@ -285,6 +305,94 @@ class ScoresViewModel(
                     }
                 }
                 .onFailure { e -> _scores.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
+        }
+    }
+
+    private val _standings = MutableStateFlow<StandingsUiState?>(null)
+    val standings: StateFlow<StandingsUiState?> = _standings.asStateFlow()
+    private var standingsJob: Job? = null
+
+    /** Tabs this league's standings sheet has. */
+    val standingsTabs: List<StandingsTab> = buildList {
+        add(StandingsTab.STANDINGS)
+        if (league.hasRankings) add(StandingsTab.RANKINGS)
+        if (!league.byDay) add(StandingsTab.POSTSEASON)
+    }
+
+    fun openStandings() {
+        // College: the conference picked in the filter, or the first real one when it's "All".
+        val group = if (league.hasConferencePicker) {
+            _filters.value.conference.takeIf { it != league.defaultConference }?.id ?: league.conferences.getOrNull(1)?.id
+        } else null
+        _standings.value = StandingsUiState(groupId = group)
+        loadStandingsTab()
+    }
+
+    fun closeStandings() {
+        standingsJob?.cancel()
+        _standings.value = null
+    }
+
+    fun selectStandingsTab(tab: StandingsTab) {
+        _standings.update { it?.copy(tab = tab, error = null) }
+        loadStandingsTab()
+    }
+
+    fun selectStandingsGroup(id: String) {
+        _standings.update { it?.copy(groupId = id, groups = null, error = null) }
+        loadStandingsTab(force = true)
+    }
+
+    fun retryStandings() = loadStandingsTab(force = true)
+
+    private fun loadStandingsTab(force: Boolean = false) {
+        val s = _standings.value ?: return
+        val have = when (s.tab) {
+            StandingsTab.STANDINGS -> s.groups != null
+            StandingsTab.RANKINGS -> s.polls != null
+            StandingsTab.POSTSEASON -> s.postseason != null
+        }
+        if (have && !force) return
+        standingsJob?.cancel()
+        standingsJob = viewModelScope.launch {
+            _standings.update { it?.copy(loading = true, error = null) }
+            val result = runCatching {
+                when (s.tab) {
+                    StandingsTab.STANDINGS -> { val g = repo.standings(s.groupId); _standings.update { it?.copy(groups = g) } }
+                    StandingsTab.RANKINGS -> { val p = repo.rankings(); _standings.update { it?.copy(polls = p) } }
+                    StandingsTab.POSTSEASON -> { val r = loadPostseason(); _standings.update { it?.copy(postseason = r) } }
+                }
+            }
+            if (!isActive || result.exceptionOrNull() is kotlinx.coroutines.CancellationException) return@launch
+            _standings.update { it?.copy(loading = false, error = result.exceptionOrNull()?.friendlyMessage()) }
+        }
+    }
+
+    /**
+     * Football's postseason: every postseason week of the shown season, grouped into rounds.
+     * College splits the playoff games from the other bowls; the NFL goes round by round.
+     */
+    private suspend fun loadPostseason(): List<PostseasonRound> {
+        val s = _scores.value
+        val past = s.season?.takeIf { s.currentSeason != null && it != s.currentSeason }
+        val weeks = s.weeks.filter { it.seasonType == 3 }
+        val byWeek = weeks.map { w -> w to repo.scoreboard(w, league.defaultConference, past).games }
+        val games = byWeek.flatMap { it.second }.distinctBy { it.id }
+            .filterNot { it.note?.contains("Pro Bowl", ignoreCase = true) == true }
+            .sortedBy { it.startTime }
+        if (league == League.COLLEGE_FOOTBALL) {
+            val (playoff, bowls) = games.partition { g ->
+                val n = g.note.orEmpty()
+                n.contains("College Football Playoff", true) || n.contains("CFP", false) || n.contains("National Championship", true)
+            }
+            return listOfNotNull(
+                PostseasonRound("College Football Playoff", playoff).takeIf { playoff.isNotEmpty() },
+                PostseasonRound("Bowl games", bowls).takeIf { bowls.isNotEmpty() },
+            )
+        }
+        return byWeek.mapNotNull { (w, g) ->
+            val shown = g.filter { game -> games.any { it.id == game.id } }.sortedBy { it.startTime }
+            if (shown.isEmpty()) null else PostseasonRound(w.label, shown)
         }
     }
 

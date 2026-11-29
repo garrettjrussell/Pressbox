@@ -192,6 +192,10 @@ data class Game(
     val situation: String?,
     /** Live football: where the ball is, for the field gamecast. */
     val field: FieldState? = null,
+    /** City and state of the venue ("Columbus, OH"), when ESPN gives it. */
+    val location: String? = null,
+    /** ESPN's note on special games: "College Football Playoff Quarterfinal", "AFC Wild Card Playoffs". */
+    val note: String? = null,
 ) {
     val isRankedMatchup: Boolean get() = away.rank != null || home.rank != null
 

@@ -156,6 +156,57 @@ class ScreenshotTest {
 
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")
 
+    private fun standingsShot(state: com.scorecheck.app.ui.StandingsUiState, league: com.scorecheck.app.data.League, name: String) {
+        compose.setContent {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    com.scorecheck.app.ui.screens.StandingsCard(
+                        state, league,
+                        tabs = buildList {
+                            add(com.scorecheck.app.ui.StandingsTab.STANDINGS)
+                            if (league.hasRankings) add(com.scorecheck.app.ui.StandingsTab.RANKINGS)
+                            if (!league.byDay) add(com.scorecheck.app.ui.StandingsTab.POSTSEASON)
+                        },
+                        favoriteIds = setOf("84"), onTab = {}, onGroup = {}, onRetry = {}, onTeamClick = {}, onGameClick = {}, onDismiss = {},
+                        modifier = Modifier.padding(8.dp).fillMaxWidth().heightIn(max = 1180.dp),
+                    )
+                }
+            }
+        }
+        save(name)
+    }
+
+    @Config(qualifiers = "w400dp-h1200dp-xhdpi")
+    @Test fun standingsCollege() = standingsShot(
+        com.scorecheck.app.ui.StandingsUiState(groupId = "5", groups = com.scorecheck.app.data.StandingsParser.parse(fixture("standings_cfb.json"))),
+        com.scorecheck.app.data.League.COLLEGE_FOOTBALL, "standings_cfb",
+    )
+
+    @Config(qualifiers = "w400dp-h1200dp-xhdpi")
+    @Test fun standingsNfl() = standingsShot(
+        com.scorecheck.app.ui.StandingsUiState(groups = com.scorecheck.app.data.StandingsParser.parse(fixture("standings_nfl.json"))),
+        com.scorecheck.app.data.League.NFL, "standings_nfl",
+    )
+
+    @Config(qualifiers = "w400dp-h1200dp-xhdpi")
+    @Test fun standingsRankings() = standingsShot(
+        com.scorecheck.app.ui.StandingsUiState(tab = com.scorecheck.app.ui.StandingsTab.RANKINGS, polls = com.scorecheck.app.data.RankingsParser.parse(fixture("rankings_cfb.json"))),
+        com.scorecheck.app.data.League.COLLEGE_FOOTBALL, "standings_rankings",
+    )
+
+    @Config(qualifiers = "w400dp-h1200dp-xhdpi")
+    @Test fun standingsPostseason() {
+        val games = ScoreboardParser.parse(fixture("postseason_cfb.json")).games
+        val (cfp, bowls) = games.partition { it.note?.contains("Playoff") == true }
+        standingsShot(
+            com.scorecheck.app.ui.StandingsUiState(
+                tab = com.scorecheck.app.ui.StandingsTab.POSTSEASON,
+                postseason = listOf(com.scorecheck.app.ui.PostseasonRound("College Football Playoff", cfp), com.scorecheck.app.ui.PostseasonRound("Bowl games", bowls)),
+            ),
+            com.scorecheck.app.data.League.COLLEGE_FOOTBALL, "standings_postseason",
+        )
+    }
+
     /** Scoring summary across four quarters: one faint box per quarter, newest first. */
     @Config(qualifiers = "w400dp-h1400dp-xhdpi")
     @Test fun scoringByQuarter() {

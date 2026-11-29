@@ -1,6 +1,7 @@
 package com.scorecheck.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -38,8 +39,14 @@ fun FilterBar(
     showTopTwentyFive: Boolean = true,
     /** Shown before the favorites star (the grid/standard toggle). */
     leading: @Composable () -> Unit = {},
+    /** Shown after the filters (the standings button). */
+    trailing: @Composable () -> Unit = {},
 ) {
-    Row(modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Scrolls sideways if the chips don't all fit (small phones, big text).
+    Row(
+        modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         leading()
         FilterChip(
             selected = filters.favoritesOnly,
@@ -85,5 +92,6 @@ fun FilterBar(
                 { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
             } else null,
         )
+        trailing()
     }
 }

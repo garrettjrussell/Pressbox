@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Leaderboard
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Today
@@ -111,6 +112,21 @@ fun ScoresScreen(
             onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
             onFavorites = viewModel::setFavoritesOnly,
             showTopTwentyFive = viewModel.league.hasRankings,
+            trailing = {
+                // Standings, polls and the postseason for this sport.
+                androidx.compose.material3.FilterChip(
+                    selected = false,
+                    onClick = viewModel::openStandings,
+                    label = { Text("Standings", maxLines = 1) },
+                    leadingIcon = {
+                        Icon(
+                            androidx.compose.material.icons.Icons.Outlined.Leaderboard,
+                            contentDescription = null,
+                            modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
+                        )
+                    },
+                )
+            },
             leading = {
                 // View chip: shows the current layout; each tap steps to the next one
                 // (standard, standard without field, grid, large grid, then back).
