@@ -12,7 +12,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
+import com.scorecheck.app.R
+import com.scorecheck.app.data.AppFont
 import com.scorecheck.app.data.ThemeMode
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 
 /*
  * Press Box, designed with unslop by Damir Sokolovsky (@heydamir, CC BY 4.0).
@@ -29,12 +36,13 @@ import com.scorecheck.app.data.ThemeMode
 @Composable
 fun ScorecastTheme(
     mode: ThemeMode = ThemeMode.DEFAULT,
+    font: AppFont = AppFont.DEFAULT,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = remember(mode) { pressBoxScheme(surfacesFor(mode)) }
     val gameColors = remember(mode) { gameColorsFor(mode) }
-    // Every score in tabular figures so numbers don't shift as they change.
-    val typography = remember { tabularTypography() }
+    // The chosen typeface, with every score in tabular figures so numbers don't shift.
+    val typography = remember(font) { tabularTypography(fontFamilyOf(font)) }
     MaterialTheme(colorScheme = colorScheme, typography = typography) {
         CompositionLocalProvider(LocalGameColors provides gameColors, content = content)
     }
@@ -119,10 +127,34 @@ private fun pressBoxScheme(s: Surfaces): ColorScheme = darkColorScheme(
     surfaceContainerHighest = s.raisedMore,
 )
 
-/** Every text style with tabular figures ("tnum"). */
-private fun tabularTypography(): Typography {
+/** The bundled font files for each choice; null = the system's Roboto. */
+@OptIn(ExperimentalTextApi::class)
+fun fontFamilyOf(font: AppFont): FontFamily? {
+    // Variable fonts: one file, with the weight axis set per weight.
+    fun variable(res: Int) = FontFamily(
+        listOf(400, 500, 600, 700).map { w ->
+            Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+        }
+    )
+    return when (font) {
+        AppFont.ROBOTO -> null
+        AppFont.INTER -> variable(R.font.inter)
+        AppFont.GEIST -> variable(R.font.geist)
+        AppFont.MANROPE -> variable(R.font.manrope)
+        AppFont.JAKARTA -> variable(R.font.plus_jakarta_sans)
+        AppFont.BARLOW -> FontFamily(
+            Font(R.font.barlow_semi_condensed_400, FontWeight.Normal),
+            Font(R.font.barlow_semi_condensed_500, FontWeight.Medium),
+            Font(R.font.barlow_semi_condensed_600, FontWeight.SemiBold),
+            Font(R.font.barlow_semi_condensed_700, FontWeight.Bold),
+        )
+    }
+}
+
+/** Every text style in [family] (or the default), with tabular figures ("tnum"). */
+private fun tabularTypography(family: FontFamily?): Typography {
     val t = Typography()
-    fun TextStyle.tnum() = copy(fontFeatureSettings = "tnum")
+    fun TextStyle.tnum() = copy(fontFeatureSettings = "tnum", fontFamily = family ?: fontFamily)
     return t.copy(
         displayLarge = t.displayLarge.tnum(), displayMedium = t.displayMedium.tnum(), displaySmall = t.displaySmall.tnum(),
         headlineLarge = t.headlineLarge.tnum(), headlineMedium = t.headlineMedium.tnum(), headlineSmall = t.headlineSmall.tnum(),

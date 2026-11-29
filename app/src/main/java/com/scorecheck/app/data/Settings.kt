@@ -33,6 +33,20 @@ enum class ThemeMode(val label: String) {
     }
 }
 
+/** The app's typeface. Every one keeps tabular figures so scores don't shift. */
+enum class AppFont(val label: String) {
+    ROBOTO("Roboto"),
+    INTER("Inter"),
+    GEIST("Geist"),
+    BARLOW("Barlow Semi Condensed"),
+    MANROPE("Manrope"),
+    JAKARTA("Plus Jakarta Sans");
+
+    companion object {
+        val DEFAULT = ROBOTO
+    }
+}
+
 /** How the Live and Scores feeds lay out games. */
 enum class FeedView(val label: String) {
     STANDARD("Standard"),
@@ -69,6 +83,7 @@ data class Settings(
     val tabOrder: List<Sport> = Sport.entries,
     /** Grid or standard, chosen per sport; sports not set yet use [feedView]. */
     val feedViews: Map<League, FeedView> = emptyMap(),
+    val font: AppFont = AppFont.DEFAULT,
 ) {
     fun feedViewFor(league: League): FeedView = feedViews[league] ?: feedView
 
@@ -92,6 +107,7 @@ class SettingsStore internal constructor(context: Context) {
             feedView = prefs.enum(KEY_FEED_VIEW, FeedView.DEFAULT),
             favoriteEvents = decodeEvents(prefs.getString(KEY_FAVORITE_EVENTS, null)),
             tabOrder = decodeTabOrder(prefs.getString(KEY_TAB_ORDER, null)),
+            font = prefs.enum(KEY_FONT, AppFont.DEFAULT),
             feedViews = League.entries.mapNotNull { l ->
                 prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
                     ?.let { n -> FeedView.entries.firstOrNull { it.name == n } }
@@ -104,6 +120,7 @@ class SettingsStore internal constructor(context: Context) {
     fun setLiveRefresh(v: RefreshInterval) = save(KEY_LIVE, v) { it.copy(liveRefresh = v) }
     fun setDetailRefresh(v: RefreshInterval) = save(KEY_DETAIL, v) { it.copy(detailRefresh = v) }
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
+    fun setFont(v: AppFont) = save(KEY_FONT, v) { it.copy(font = v) }
 
     fun setFeedView(v: FeedView) = save(KEY_FEED_VIEW, v) { it.copy(feedView = v) }
 
@@ -156,6 +173,7 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_FEED_VIEW = "feed_view"
         private const val KEY_FAVORITE_EVENTS = "favorite_events"
         private const val KEY_TAB_ORDER = "tab_order"
+        private const val KEY_FONT = "font"
 
         /** Saved order, minus unknown names; sports added in later versions go on the end. */
         internal fun decodeTabOrder(raw: String?): List<Sport> {

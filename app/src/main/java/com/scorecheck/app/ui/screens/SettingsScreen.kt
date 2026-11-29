@@ -52,6 +52,9 @@ import com.scorecheck.app.data.RefreshInterval
 import com.scorecheck.app.data.Settings
 import com.scorecheck.app.data.SettingsStore
 import com.scorecheck.app.data.ThemeMode
+import com.scorecheck.app.data.AppFont
+import com.scorecheck.app.ui.theme.fontFamilyOf
+import androidx.compose.ui.text.font.FontFamily
 import com.scorecheck.app.ui.components.SectionHeader
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -185,6 +188,36 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
             )
+        }
+
+        item {
+            Text("Font", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+            // Each name is drawn in its own typeface, so the list doubles as a preview.
+            Column {
+                AppFont.entries.forEach { font ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .selectable(selected = settings.font == font, role = Role.RadioButton) { store.setFont(font) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = settings.font == font, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            font.label,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = fontFamilyOf(font) ?: FontFamily.Default),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "24–17",
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = fontFamilyOf(font) ?: FontFamily.Default),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
 
         item { SectionHeader("About", Modifier.padding(top = 12.dp)) }

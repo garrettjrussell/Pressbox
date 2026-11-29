@@ -134,4 +134,11 @@ class SettingsStoreTest {
         SettingsStore(context).setFeedView(League.COLLEGE_FOOTBALL, FeedView.PLAIN)
         assertEquals(FeedView.PLAIN, SettingsStore(context).settings.value.feedViewFor(League.COLLEGE_FOOTBALL))
     }
+
+    @Test fun fontChoicePersists() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(AppFont.ROBOTO, SettingsStore(context).settings.value.font)
+        SettingsStore(context).setFont(AppFont.GEIST)
+        assertEquals(AppFont.GEIST, SettingsStore(context).settings.value.font)
+    }
 }

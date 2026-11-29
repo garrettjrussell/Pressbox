@@ -41,6 +41,8 @@ event logos from DGPT.com. None of these need an account or an API key.
   Press Box (graphite greys with one scoreboard-amber accent for winners and favorites; live
   games stay blue) and OLED Black, the same theme on true black. Press Box was designed with
   [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
+  A font picker offers Roboto, Inter, Geist, Barlow Semi Condensed, Manrope and Plus Jakarta
+  Sans (bundled, SIL Open Font License; licenses in `app/src/main/assets/font-licenses`).
 
 ## Repository layout
 

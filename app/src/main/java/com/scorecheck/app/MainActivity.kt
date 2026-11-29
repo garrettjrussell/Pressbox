@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
-                ScorecastTheme(mode = settings.themeMode) {
+                ScorecastTheme(mode = settings.themeMode, font = settings.font) {
                     AppBackdrop(settings.themeMode) { HomeScreen(settings, store) }
                 }
             }

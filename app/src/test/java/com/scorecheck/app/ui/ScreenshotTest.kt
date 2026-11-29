@@ -94,6 +94,19 @@ class ScreenshotTest {
         save("press_box_settings")
     }
 
+    @Config(qualifiers = "w400dp-h2800dp-xhdpi")
+    @Test fun fontSettings() {
+        val store = SettingsStore(compose.activity)
+        store.setFont(com.scorecheck.app.data.AppFont.GEIST)
+        compose.setContent {
+            val settings by store.settings.collectAsState()
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX, font = settings.font) {
+                Scaffold { padding -> SettingsScreen(settings, store, padding) }
+            }
+        }
+        save("font_settings")
+    }
+
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")
 
     /** Press Box (designed with unslop): the CFB tab, then a live game's pop-up. */

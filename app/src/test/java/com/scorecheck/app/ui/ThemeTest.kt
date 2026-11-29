@@ -61,4 +61,19 @@ class ThemeTest {
         assertEquals(LiveGreen, blackGame.liveText)
         assertEquals(Color(0xFFF2B33D), pressBoxGame.winnerText)
     }
+
+    @Test fun everyFontLoadsWithTabularFigures() {
+        val fonts = com.scorecheck.app.data.AppFont.entries
+        val seen = mutableMapOf<com.scorecheck.app.data.AppFont, androidx.compose.material3.Typography>()
+        compose.setContent {
+            fonts.forEach { font -> ScorecastTheme(ThemeMode.PRESS_BOX, font) { seen[font] = MaterialTheme.typography } }
+        }
+        compose.waitForIdle()
+        for (font in fonts) {
+            val t = seen.getValue(font)
+            val expected = com.scorecheck.app.ui.theme.fontFamilyOf(font)
+            if (expected != null) assertEquals(font.name, expected, t.bodyLarge.fontFamily)
+            assertEquals("tnum", t.titleMedium.fontFeatureSettings)
+        }
+    }
 }
