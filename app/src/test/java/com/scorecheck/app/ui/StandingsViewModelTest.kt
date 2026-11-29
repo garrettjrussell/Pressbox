@@ -43,7 +43,7 @@ class StandingsViewModelTest {
         val repo = Repo()
         val vm = ScoresViewModel(ApplicationProvider.getApplicationContext<Application>(), repo)
         idle()
-        assertEquals(listOf(StandingsTab.STANDINGS, StandingsTab.RANKINGS, StandingsTab.POSTSEASON), vm.standingsTabs)
+        assertEquals(listOf(StandingsTab.STANDINGS, StandingsTab.RANKINGS), vm.standingsTabs)
         vm.openStandings(); idle()
         assertEquals(listOf<String?>("1"), repo.groupsAsked)                 // ACC: first after "All FBS"
         assertEquals("Big Ten Conference", vm.standings.value!!.groups!!.single().name)
@@ -51,17 +51,13 @@ class StandingsViewModelTest {
         assertEquals("5", repo.groupsAsked.last())
         vm.selectStandingsTab(StandingsTab.RANKINGS); idle()
         assertEquals(3, vm.standings.value!!.polls!!.size)
-        vm.selectStandingsTab(StandingsTab.POSTSEASON); idle()
-        val rounds = vm.standings.value!!.postseason!!
-        assertEquals(listOf("College Football Playoff", "Bowl games"), rounds.map { it.name })
-        assertTrue(rounds.first().games.size >= 5)
         vm.selectStandingsTab(StandingsTab.STANDINGS); idle()
         assertEquals("tabs already loaded aren't fetched again", 2, repo.groupsAsked.size)
         vm.closeStandings()
         assertEquals(null, vm.standings.value)
     }
 
-    @Test fun dailyLeaguesHaveNoPostseasonTab() {
+    @Test fun proLeaguesHaveOnlyStandings() {
         val vm = ScoresViewModel(ApplicationProvider.getApplicationContext<Application>(), ScoresRepository(League.NBA), League.NBA)
         assertEquals(listOf(StandingsTab.STANDINGS), vm.standingsTabs)
     }

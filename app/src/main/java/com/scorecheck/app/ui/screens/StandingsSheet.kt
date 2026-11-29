@@ -50,18 +50,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.League
 import com.scorecheck.app.data.Poll
 import com.scorecheck.app.data.StandingRow
 import com.scorecheck.app.data.StandingsGroup
 import com.scorecheck.app.data.TeamScore
 import com.scorecheck.app.data.standingsColumns
-import com.scorecheck.app.ui.PostseasonRound
 import com.scorecheck.app.ui.StandingsTab
 import com.scorecheck.app.ui.StandingsUiState
 import com.scorecheck.app.ui.components.EmptyState
-import com.scorecheck.app.ui.components.GameCard
 import com.scorecheck.app.ui.components.TeamLogo
 import com.scorecheck.app.ui.components.Text
 
@@ -69,8 +66,8 @@ private val WinGreen = Color(0xFF4CC38A)
 private val LossRed = Color(0xFFE5484D)
 
 /**
- * Standings, polls and the postseason for one league, in a swipe-away card like the game pop-up.
- * Tapping a team opens its schedule; tapping a postseason game opens the game.
+ * Standings and polls for one league, in a swipe-away card like the game pop-up.
+ * Tapping a team opens its schedule.
  */
 @Composable
 fun StandingsDialog(
@@ -82,12 +79,11 @@ fun StandingsDialog(
     onGroup: (String) -> Unit,
     onRetry: () -> Unit,
     onTeamClick: (TeamScore) -> Unit,
-    onGameClick: (Game) -> Unit,
     onDismiss: () -> Unit,
     onVisibility: (Float) -> Unit = {},
 ) {
     SwipeAwayCardDialog(onDismiss = onDismiss, onVisibility = onVisibility) { dismiss, modifier ->
-        StandingsCard(state, league, tabs, favoriteIds, onTab, onGroup, onRetry, onTeamClick, onGameClick, dismiss, modifier)
+        StandingsCard(state, league, tabs, favoriteIds, onTab, onGroup, onRetry, onTeamClick, dismiss, modifier)
     }
 }
 
@@ -102,7 +98,6 @@ internal fun StandingsCard(
     onGroup: (String) -> Unit,
     onRetry: () -> Unit,
     onTeamClick: (TeamScore) -> Unit,
-    onGameClick: (Game) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -162,13 +157,6 @@ internal fun StandingsCard(
                 }
                 state.tab == StandingsTab.RANKINGS -> state.polls?.let { polls ->
                     if (polls.isEmpty()) item { Quiet("No polls out yet") } else item { Polls(polls, favoriteIds, onTeamClick) }
-                }
-                state.tab == StandingsTab.POSTSEASON -> state.postseason?.let { rounds ->
-                    if (rounds.isEmpty()) item { Quiet("The postseason schedule isn't out yet") }
-                    rounds.forEach { round ->
-                        item(key = "r-${round.name}") { Text(round.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp)) }
-                        items(round.games, key = { "p-${it.id}" }) { g -> PostseasonGame(g, round, favoriteIds, onGameClick) }
-                    }
                 }
             }
         }
@@ -294,17 +282,6 @@ private fun Movement(rank: Int, previous: Int?) {
             }
             else -> Text("–", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-/** A postseason game: its bowl or round name, then the usual game card. */
-@Composable
-private fun PostseasonGame(game: Game, round: PostseasonRound, favoriteIds: Set<String>, onGameClick: (Game) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        game.note?.takeIf { it != round.name }?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        GameCard(game, favoriteIds, onClick = { onGameClick(game) })
     }
 }
 

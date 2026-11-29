@@ -64,7 +64,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val updatedFormat = DateTimeFormatter.ofPattern("h:mm a")
 private val dayFormat = DateTimeFormatter.ofPattern("EEEE, MMM d")
 
 /**
@@ -112,21 +111,6 @@ fun ScoresScreen(
             onTopTwentyFive = viewModel::setTopTwentyFiveOnly,
             onFavorites = viewModel::setFavoritesOnly,
             showTopTwentyFive = viewModel.league.hasRankings,
-            trailing = {
-                // Standings, polls and the postseason for this sport.
-                androidx.compose.material3.FilterChip(
-                    selected = false,
-                    onClick = viewModel::openStandings,
-                    label = { Text("Standings", maxLines = 1) },
-                    leadingIcon = {
-                        Icon(
-                            androidx.compose.material.icons.Icons.Outlined.Leaderboard,
-                            contentDescription = null,
-                            modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
-                        )
-                    },
-                )
-            },
             leading = {
                 // View chip: shows the current layout; each tap steps to the next one
                 // (standard, standard without field, grid, large grid, then back).
@@ -165,15 +149,15 @@ fun ScoresScreen(
                 }
             }
             SeasonDropdown(state.season, state.seasons, viewModel.league::seasonLabel, viewModel::selectSeason)
-            val status = when {
-                state.lastUpdated == null -> null
-                state.isCurrentWeek -> "Updated ${state.lastUpdated!!.atZone(ZoneId.systemDefault()).format(updatedFormat)}" +
-                    if (intervalMs == null) "" else " · every ${refresh.label}"
-                else -> null
-            }
-            status?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-            }
+            // Standings, polls and rankings for this sport.
+            androidx.compose.material3.FilterChip(
+                selected = false,
+                onClick = viewModel::openStandings,
+                label = { Text("Standings", maxLines = 1) },
+                leadingIcon = {
+                    Icon(Icons.Outlined.Leaderboard, contentDescription = null, modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize))
+                },
+            )
         }
         Box(Modifier.fillMaxWidth().height(4.dp)) {
             if (state.loading && !state.refreshing && state.lastUpdated == null) LinearProgressIndicator(Modifier.fillMaxWidth())

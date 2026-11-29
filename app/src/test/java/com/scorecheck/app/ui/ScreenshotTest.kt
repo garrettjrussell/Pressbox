@@ -162,9 +162,8 @@ class ScreenshotTest {
                         tabs = buildList {
                             add(com.scorecheck.app.ui.StandingsTab.STANDINGS)
                             if (league.hasRankings) add(com.scorecheck.app.ui.StandingsTab.RANKINGS)
-                            if (!league.byDay) add(com.scorecheck.app.ui.StandingsTab.POSTSEASON)
                         },
-                        favoriteIds = setOf("84"), onTab = {}, onGroup = {}, onRetry = {}, onTeamClick = {}, onGameClick = {}, onDismiss = {},
+                        favoriteIds = setOf("84"), onTab = {}, onGroup = {}, onRetry = {}, onTeamClick = {}, onDismiss = {},
                         modifier = Modifier.padding(8.dp).fillMaxWidth().heightIn(max = 1180.dp),
                     )
                 }
@@ -191,47 +190,6 @@ class ScreenshotTest {
         com.scorecheck.app.data.League.COLLEGE_FOOTBALL, "standings_rankings",
     )
 
-    @Config(qualifiers = "w400dp-h1200dp-xhdpi")
-    @Test fun standingsPostseason() {
-        val games = ScoreboardParser.parse(fixture("postseason_cfb.json")).games
-        val (cfp, bowls) = games.partition { it.note?.contains("Playoff") == true }
-        standingsShot(
-            com.scorecheck.app.ui.StandingsUiState(
-                tab = com.scorecheck.app.ui.StandingsTab.POSTSEASON,
-                postseason = listOf(com.scorecheck.app.ui.PostseasonRound("College Football Playoff", cfp), com.scorecheck.app.ui.PostseasonRound("Bowl games", bowls)),
-            ),
-            com.scorecheck.app.data.League.COLLEGE_FOOTBALL, "standings_postseason",
-        )
-    }
-
-    /** Scoring summary across four quarters: one faint box per quarter, newest first. */
-    @Config(qualifiers = "w400dp-h1400dp-xhdpi")
-    @Test fun scoringByQuarter() {
-        val base = GameSummaryParser.parse("401", fixture("summary.json"))!!
-        val mich = base.game.away.id; val osu = base.game.home.id
-        fun play(team: String, type: String, text: String, q: Int, clock: String, a: Int, h: Int) =
-            com.scorecheck.app.data.ScoringPlay(team, null, type, text, q, clock, "$a", "$h")
-        val plays = listOf(
-            play(osu, "Passing Touchdown", "J. Smith 24 Yd pass to T. Ross (Kick)", 1, "9:12", 0, 7),
-            play(mich, "Field Goal Good", "D. Kick 41 Yd Field Goal", 1, "2:01", 3, 7),
-            play(osu, "Rushing Touchdown", "Q. Judkins 3 Yd Run (Kick)", 2, "11:40", 3, 14),
-            play(mich, "Passing Touchdown", "A. Jones 18 Yd pass to C. Loveland (Kick)", 2, "0:38", 10, 14),
-            play(osu, "Field Goal Good", "J. Fielding 33 Yd Field Goal", 3, "7:44", 10, 17),
-            play(mich, "Rushing Touchdown", "K. Lee 2 Yd Run (Kick)", 4, "6:43", 17, 17),
-            play(osu, "Passing Touchdown", "J. Smith 9 Yd pass to E. Egbuka (Kick)", 4, "1:12", 17, 24),
-        )
-        val detail = base.copy(scoringPlays = plays)
-        compose.setContent {
-            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    androidx.compose.foundation.lazy.LazyColumn(Modifier.padding(12.dp)) {
-                        gameDetailItems(detail)
-                    }
-                }
-            }
-        }
-        save("scoring_by_quarter")
-    }
 
     @Config(qualifiers = "w400dp-h260dp-xhdpi")
     @Test fun boldWinners() {

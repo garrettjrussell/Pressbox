@@ -253,7 +253,7 @@ internal fun SwipeAwayCardDialog(
             Modifier
                 .fillMaxSize()
                 .onSizeChanged {
-                    swipe.dismissDistance = min(it.width, it.height) * 0.45f
+                    swipe.dismissDistance = min(it.width, it.height) * 0.6f   // drag this far to close
                     swipe.flyDistance = max(it.width, it.height) * 1.2f
                 }
                 .drawBehind { drawRect(Color.Black, alpha = SCRIM_ALPHA * visibility()) }
@@ -382,11 +382,11 @@ private class SwipeToDismissState {
         if (dismissing) return
         // Deliberately firm: a fling must be fast AND travel a bit, so casual scrolls or taps
         // that drift don't throw the card away.
-        val flingThreshold = with(density) { 2200.dp.toPx() }
+        val flingThreshold = with(density) { 3200.dp.toPx() }
         val speed = velocity.getDistance()
         val distance = offset.getDistance()
         val outward = velocity.x * offset.x + velocity.y * offset.y > 0f
-        val flungAway = speed > flingThreshold && distance > dismissDistance * 0.3f && outward
+        val flungAway = speed > flingThreshold && distance > dismissDistance * 0.45f && outward
         if (distance > dismissDistance || flungAway) {
             dismissing = true
             val direction = if (flungAway) velocity / speed else offset / distance

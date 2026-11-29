@@ -183,7 +183,6 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
             onGroup = viewModel::selectStandingsGroup,
             onRetry = viewModel::retryStandings,
             onTeamClick = viewModel::openSchedule,
-            onGameClick = viewModel::openGame,
             onDismiss = viewModel::closeStandings,
             onVisibility = { v -> standingsBlur.floatValue = v },
         )
