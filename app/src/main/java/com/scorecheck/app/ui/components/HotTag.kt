@@ -84,3 +84,26 @@ fun HotTag(modifier: Modifier = Modifier, compact: Boolean = false, tight: Boole
         Text("Hot", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HotOrange, maxLines = 1)
     }
 }
+
+/**
+ * The bottom line of a busy status column: Hot and Upset as coloured icons in the same line as the
+ * matchup ("🔥⚡ Divisional"), or with their words when there's no matchup ("🔥 Hot  ⚡ Upset").
+ * Keeps hot cards the same height as the others.
+ */
+@Composable
+fun TagsLine(hot: Boolean, upset: Boolean, matchup: String?, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        val words = matchup == null
+        if (hot) {
+            Icon(Icons.Filled.LocalFireDepartment, contentDescription = "Hot game", tint = HotOrange, modifier = Modifier.size(11.dp))
+            if (words) Text("Hot", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HotOrange, maxLines = 1)
+            Spacer(Modifier.width(if (words) 5.dp else 1.dp))
+        }
+        if (upset) {
+            Icon(Icons.Filled.Bolt, contentDescription = "Upset", tint = UpsetRed, modifier = Modifier.size(11.dp))
+            if (words) Text("Upset", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
+            Spacer(Modifier.width(3.dp))
+        }
+        if (matchup != null) MatchupLabel(matchup)
+    }
+}

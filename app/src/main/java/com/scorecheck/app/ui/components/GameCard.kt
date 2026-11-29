@@ -194,7 +194,11 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
         // Hot and Upset side by side, wrapping to two lines only if a big text size needs it.
         val hot = game.id in LocalHotIds.current
         val upset = game.id in LocalUpsetIds.current
-        if (hot || upset) {
+        val matchup = LocalMatchupLabels.current[game.id]
+        // Two or more status lines (live, upcoming): the tags join the bottom line instead of
+        // adding one, so the card stays the same height. Finished games have room for the pills.
+        val busy = secondary != null || tertiary != null
+        if ((hot || upset) && !busy) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.padding(bottom = 2.dp),
@@ -244,7 +248,10 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        LocalMatchupLabels.current[game.id]?.let { MatchupLabel(it, Modifier.padding(top = 1.dp)) }
+        when {
+            busy && (hot || upset) -> TagsLine(hot, upset, matchup, Modifier.padding(top = 1.dp))
+            matchup != null -> MatchupLabel(matchup, Modifier.padding(top = 1.dp))
+        }
     }
 }
 
