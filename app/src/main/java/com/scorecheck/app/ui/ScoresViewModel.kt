@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
 import java.time.Instant
 
 data class Filters(
@@ -164,10 +166,18 @@ class ScoresViewModel(
 
     fun onForeground() {
         val s = _scores.value
-        if (!s.isCurrentWeek || s.loading) return
-        val last = s.lastUpdated ?: return            // first load still on its way
-        if (java.time.Duration.between(last, clock()).seconds < FOREGROUND_FRESH_SECONDS) return
-        refresh()
+        if (!s.isCurrentWeek) return
+        val last = s.lastUpdated
+        if (last == null && s.loading) return          // the first load is already on its way
+        if (last != null && !s.loading &&
+            java.time.Duration.between(last, clock()).seconds < FOREGROUND_FRESH_SECONDS
+        ) return
+        // A request that was in flight when the app went to the background can be left hanging
+        // (Android pauses background apps mid-request). Don't wait on it: drop it and load fresh,
+        // with the refresh spinner showing, and one retry in case the network is still waking up.
+        loadJob?.cancel()
+        _scores.update { it.copy(refreshing = true) }
+        load(retry = true)
     }
 
     /** Re-fetch the shown season and week. */
@@ -224,7 +234,7 @@ class ScoresViewModel(
      * Fetch the selection. The week in progress is fetched without a week (ESPN's live scoreboard);
      * past seasons are fetched with `dates=season`.
      */
-    private fun load(openFirstWeekOf: Int? = null) {
+    private fun load(openFirstWeekOf: Int? = null, retry: Boolean = false) {
         val s = _scores.value
         val conference = fetchConference
         val pastSeason = s.season?.takeIf { s.currentSeason != null && it != s.currentSeason }
@@ -235,7 +245,14 @@ class ScoresViewModel(
         }
         loadJob = viewModelScope.launch {
             _scores.update { it.copy(loading = true, error = null) }
-            runCatching { repo.scoreboard(week, conference, pastSeason ?: openFirstWeekOf) }
+            var result = runCatching { repo.scoreboard(week, conference, pastSeason ?: openFirstWeekOf) }
+            if (retry && result.exceptionOrNull().let { it != null && it !is kotlinx.coroutines.CancellationException }) {
+                delay(RETRY_DELAY_MS)
+                result = runCatching { repo.scoreboard(week, conference, pastSeason ?: openFirstWeekOf) }
+            }
+            // A replaced (cancelled) load must not overwrite the newer one's state.
+            if (!isActive || result.exceptionOrNull() is kotlinx.coroutines.CancellationException) return@launch
+            result
                 .onSuccess { board ->
                     _scores.update { cur ->
                         val first = cur.currentSeason == null
@@ -343,4 +360,7 @@ internal fun Throwable.friendlyMessage(): String = when (this) {
 }
 
 /** Coming back within this many seconds of the last load doesn't fetch again. */
-private const val FOREGROUND_FRESH_SECONDS = 10L
+private const val FOREGROUND_FRESH_SECONDS = 5L
+
+/** Wait before the one retry of a foreground refresh (the network may still be reconnecting). */
+private const val RETRY_DELAY_MS = 1_500L

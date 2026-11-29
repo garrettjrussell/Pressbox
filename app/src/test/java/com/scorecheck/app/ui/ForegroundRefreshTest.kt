@@ -73,4 +73,33 @@ class ForegroundRefreshTest {
         assertEquals(before, repo.calls)
         assertEquals("Thu, Nov 26", vm.scores.value.selectedWeek?.label)
     }
+
+    @Test fun aRequestStuckFromBeforeTheBackgroundIsReplacedAtOnce() {
+        val repo = object : ScoresRepository(League.COLLEGE_BASKETBALL) {
+            var calls = 0
+            var hang = false
+            override suspend fun scoreboard(week: Week?, conference: Conference, season: Int?): Scoreboard {
+                calls++
+                if (hang) kotlinx.coroutines.awaitCancellation()      // a request frozen mid-flight
+                return ScoreboardParser.parse(javaClass.classLoader!!.getResource("cbb_scoreboard.json")!!.readText())
+            }
+        }
+        val vm = ScoresViewModel(app, repo, League.COLLEGE_BASKETBALL)
+        idle()
+        val firstUpdate = vm.scores.value.lastUpdated!!
+        // A timer refresh starts just as the app goes to the background, and never finishes.
+        repo.hang = true
+        vm.autoRefresh(); idle()
+        assertTrue(vm.scores.value.loading)
+        // Back later: the stuck request is dropped and a fresh one runs immediately.
+        repo.hang = false
+        vm.clock = { Instant.now().plusSeconds(3600) }
+        vm.onForeground(); idle()
+        val s = vm.scores.value
+        assertEquals(3, repo.calls)
+        assertEquals(false, s.loading)
+        assertEquals(false, s.refreshing)
+        assertEquals(null, s.error)
+        assertTrue(s.lastUpdated!! >= firstUpdate)
+    }
 }

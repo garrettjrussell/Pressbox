@@ -51,8 +51,10 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
             ?: throw IOException("Game details unavailable")
     }
 
-    private fun get(url: String): String {
+    /** Cancelling the caller aborts the request at once (disconnecting unblocks a stuck read). */
+    private suspend fun get(url: String): String {
         val conn = URL(url).openConnection() as HttpURLConnection
+        val abort = kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]?.invokeOnCompletion { conn.disconnect() }
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000
@@ -61,6 +63,7 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
             if (code !in 200..299) throw IOException("Server returned HTTP $code")
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
+            abort?.dispose()
             conn.disconnect()
         }
     }
