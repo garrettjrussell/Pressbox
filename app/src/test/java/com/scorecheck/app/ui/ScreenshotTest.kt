@@ -163,11 +163,12 @@ class ScreenshotTest {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id, games.last().id),
                     com.scorecheck.app.ui.components.LocalUpsetIds provides setOf(live.id, games.first { it.state == com.scorecheck.app.data.GameState.FINAL }.id),
-                    com.scorecheck.app.ui.components.LocalMatchupLabels provides games.associate { it.id to (if (it === live) "Divisional" else "Conference") },
+                    com.scorecheck.app.ui.components.LocalMatchupLabels provides games.associate { it.id to (if (it === live) "Divisional" else "Conference") } - "quiet",
                 ) {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionHeader("Live now · 1")
                         GameCard(live, setOf("194"), onClick = {})
+                        GameCard(live.copy(id = "quiet", field = null), emptySet(), onClick = {})   // live, no tags: same height
                         games.filter { it !== live }.forEach { GameCard(it, emptySet(), onClick = {}) }
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.size(width = 120.dp, height = 84.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}) }

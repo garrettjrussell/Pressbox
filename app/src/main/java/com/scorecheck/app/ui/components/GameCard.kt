@@ -33,6 +33,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -195,10 +196,9 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
         val hot = game.id in LocalHotIds.current
         val upset = game.id in LocalUpsetIds.current
         val matchup = LocalMatchupLabels.current[game.id]
-        // Two or more status lines (live, upcoming): the tags join the bottom line instead of
-        // adding one, so the card stays the same height. Finished games have room for the pills.
-        val busy = secondary != null || tertiary != null
-        if ((hot || upset) && !busy) {
+        // Live cards all keep room for the tags and the matchup line, so they line up evenly.
+        val live = game.state == GameState.LIVE
+        if (hot || upset) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.padding(bottom = 2.dp),
@@ -208,6 +208,8 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
                 if (hot) HotTag(tight = upset)
                 if (upset) UpsetTag(tight = hot)
             }
+        } else if (live) {
+            HotTag(Modifier.padding(bottom = 2.dp).alpha(0f))             // invisible: holds the space
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (game.state == GameState.LIVE) {
@@ -249,8 +251,8 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
             )
         }
         when {
-            busy && (hot || upset) -> TagsLine(hot, upset, matchup, Modifier.padding(top = 1.dp))
             matchup != null -> MatchupLabel(matchup, Modifier.padding(top = 1.dp))
+            live -> MatchupLabel(" ", Modifier.padding(top = 1.dp))            // blank line, same height
         }
     }
 }
