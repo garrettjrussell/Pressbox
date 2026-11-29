@@ -61,7 +61,7 @@ event logos from DGPT.com. None of these need an account or an API key.
 | `app/src/main/java/.../ui/screens/` | Scores, Disc Golf, game and tournament pop-ups, Settings |
 | `app/src/main/java/.../ui/components/` | Game cards, grid tiles, filters, navigation bar, logo colours |
 | `app/src/main/java/.../ui/theme/` | Pressbox and OLED Black themes and game colours |
-| `app/src/main/res/` | Launcher icon (lightbulb scoreboard), DGPT and PDGA badges |
+| `app/src/main/res/` | Launcher icon (the PB monogram: blue P, amber B on graphite), DGPT and PDGA badges, fonts |
 | `app/src/test/` | Unit and screenshot tests with trimmed copies of real ESPN, PDGA and DGPT responses |
 | `gradle/libs.versions.toml` | Library versions |
 
