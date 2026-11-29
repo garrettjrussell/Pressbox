@@ -99,6 +99,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -208,6 +212,12 @@ internal val LocalTeamClick = androidx.compose.runtime.staticCompositionLocalOf<
 internal fun SwipeAwayCardDialog(
     onDismiss: () -> Unit,
     onVisibility: (Float) -> Unit = {},
+    /**
+     * When set, only drags that start within this distance of the card's top (its header) can swipe
+     * it away, and scrolling past the end of its list never moves it. For cards that are mostly a
+     * long list, like standings, so scrolling can't throw the card away by accident.
+     */
+    dragZone: Dp? = null,
     card: @Composable (dismiss: () -> Unit, modifier: Modifier) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -272,7 +282,13 @@ internal fun SwipeAwayCardDialog(
                     .heightIn(max = maxHeight * 0.9f)
                     // Drag handling sits outside graphicsLayer so it measures finger movement in screen
                     // space; inside, positions would shift as the card moves with the finger.
-                    .pointerInput(swipe) { detectFreeDrag(swipe, scope, density, onDismiss) }
+                    .pointerInput(swipe) {
+                        // Note each touch-down point first (Initial pass), before children react.
+                        awaitEachGesture {
+                            swipe.downY = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position.y
+                        }
+                    }
+                    .pointerInput(swipe, dragZone) { detectFreeDrag(swipe, scope, density, onDismiss, dragZone?.toPx()) }
                     .graphicsLayer {
                         translationX = swipe.offset.x
                         translationY = swipe.offset.y
@@ -285,7 +301,10 @@ internal fun SwipeAwayCardDialog(
                     }
                     // Swallow taps on the card so they don't count as "tap outside".
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .nestedScroll(remember(swipe) { swipe.nestedScrollConnection(scope, density, onDismiss) }),
+                    .then(
+                        if (dragZone != null) Modifier
+                        else Modifier.nestedScroll(remember(swipe) { swipe.nestedScrollConnection(scope, density, onDismiss) })
+                    ),
             )
         }
     }
@@ -343,20 +362,27 @@ private suspend fun PointerInputScope.detectFreeDrag(
     scope: CoroutineScope,
     density: Density,
     onDismiss: () -> Unit,
+    /** Only drags starting this close to the top count; null = anywhere on the card. */
+    zonePx: Float? = null,
 ) {
     val tracker = VelocityTracker()
     var total = Offset.Zero
+    var active = true
     detectDragGestures(
-        onDragStart = {
+        onDragStart = { _ ->
+            // Judge by where the finger first touched down, not where the drag was recognised.
+            active = zonePx == null || swipe.downY <= zonePx
             tracker.resetTracking()
             total = Offset.Zero
         },
         onDragEnd = {
+            if (!active) return@detectDragGestures
             val v = tracker.calculateVelocity()
             scope.launch { swipe.settle(Offset(v.x, v.y), density, onDismiss) }
         },
-        onDragCancel = { scope.launch { swipe.settle(Offset.Zero, density, onDismiss) } },
+        onDragCancel = { if (active) scope.launch { swipe.settle(Offset.Zero, density, onDismiss) } },
     ) { change, dragAmount ->
+        if (!active) return@detectDragGestures
         change.consume()
         total += dragAmount
         tracker.addPosition(change.uptimeMillis, total)
@@ -382,6 +408,9 @@ private class SwipeToDismissState {
         val outward = delta.x * offset.x + delta.y * offset.y >= 0f
         offset += if (outward) delta * DRAG_RESISTANCE else delta
     }
+
+    /** Where the current touch went down, in the card's coordinates (for the drag zone). */
+    var downY = 0f
 
     /** Scroll left over at the top or bottom of a list, held back until it passes the slop. */
     private var pendingOverscroll = 0f

@@ -63,6 +63,10 @@ import com.scorecheck.app.ui.components.TeamLogo
 import com.scorecheck.app.ui.components.Text
 
 private val WinGreen = Color(0xFF4CC38A)
+
+/** The standings card's header (swipes to close must start here): the title row, plus the tab row when shown. */
+private val STANDINGS_TITLE_ZONE = 56.dp
+private val STANDINGS_TABS_ZONE = 48.dp
 private val LossRed = Color(0xFFE5484D)
 
 /**
@@ -82,7 +86,10 @@ fun StandingsDialog(
     onDismiss: () -> Unit,
     onVisibility: (Float) -> Unit = {},
 ) {
-    SwipeAwayCardDialog(onDismiss = onDismiss, onVisibility = onVisibility) { dismiss, modifier ->
+    // A long list: only the header (title, close and tabs) swipes the card away, so scrolling
+    // the tables never moves it.
+    val zone = STANDINGS_TITLE_ZONE + if (tabs.size > 1) STANDINGS_TABS_ZONE else 0.dp
+    SwipeAwayCardDialog(onDismiss = onDismiss, onVisibility = onVisibility, dragZone = zone) { dismiss, modifier ->
         StandingsCard(state, league, tabs, favoriteIds, onTab, onGroup, onRetry, onTeamClick, dismiss, modifier)
     }
 }
