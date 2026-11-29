@@ -44,22 +44,22 @@ val LocalUpsetIds = staticCompositionLocalOf { emptySet<String>() }
 /** Upset red-pink: distinct from the Hot orange, the winner amber and the live green. */
 val UpsetRed = Color(0xFFFF5C7A)
 
-/** A small "Upset alert" pill with a bolt, "Upset" once the game is over (or just the bolt on grid tiles). */
+/** A small "Upset" pill with a bolt (or just the bolt on grid tiles); [finished] is kept for callers. */
 @Composable
-fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false, finished: Boolean = false) {
+fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false, finished: Boolean = false, tight: Boolean = false) {
     if (compact) {
-        Icon(Icons.Filled.Bolt, contentDescription = "Upset alert", tint = UpsetRed, modifier = modifier.size(11.dp))
+        Icon(Icons.Filled.Bolt, contentDescription = "Upset", tint = UpsetRed, modifier = modifier.size(11.dp))
         return
     }
     Row(
         modifier
             .background(UpsetRed.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+            .padding(horizontal = if (tight) 3.dp else 5.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Bolt, contentDescription = null, tint = UpsetRed, modifier = Modifier.size(12.dp))
-        Spacer(Modifier.width(2.dp))
-        Text(if (finished) "Upset" else "Upset alert", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
+        Icon(Icons.Filled.Bolt, contentDescription = null, tint = UpsetRed, modifier = Modifier.size(if (tight) 11.dp else 12.dp))
+        Spacer(Modifier.width(if (tight) 1.dp else 2.dp))
+        Text("Upset", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
     }
 }
 
@@ -68,7 +68,7 @@ val HotOrange = Color(0xFFFF7A45)
 
 /** A small "Hot" pill with a flame, shown on hot live games. */
 @Composable
-fun HotTag(modifier: Modifier = Modifier, compact: Boolean = false) {
+fun HotTag(modifier: Modifier = Modifier, compact: Boolean = false, tight: Boolean = false) {
     if (compact) {
         Icon(Icons.Filled.LocalFireDepartment, contentDescription = "Hot game", tint = HotOrange, modifier = modifier.size(11.dp))
         return
@@ -76,11 +76,11 @@ fun HotTag(modifier: Modifier = Modifier, compact: Boolean = false) {
     Row(
         modifier
             .background(HotOrange.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+            .padding(horizontal = if (tight) 3.dp else 5.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = HotOrange, modifier = Modifier.size(12.dp))
-        Spacer(Modifier.width(2.dp))
-        Text("Hot", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HotOrange)
+        Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = HotOrange, modifier = Modifier.size(if (tight) 11.dp else 12.dp))
+        Spacer(Modifier.width(if (tight) 1.dp else 2.dp))
+        Text("Hot", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HotOrange, maxLines = 1)
     }
 }

@@ -191,8 +191,20 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
     }
     val tertiary = if (game.state == GameState.PRE) game.broadcast else null
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (game.id in LocalHotIds.current) HotTag(Modifier.padding(bottom = 2.dp))
-        if (game.id in LocalUpsetIds.current) UpsetTag(Modifier.padding(bottom = 2.dp), finished = game.state == GameState.FINAL)
+        // Hot and Upset side by side, wrapping to two lines only if a big text size needs it.
+        val hot = game.id in LocalHotIds.current
+        val upset = game.id in LocalUpsetIds.current
+        if (hot || upset) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.padding(bottom = 2.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+            ) {
+                if (hot) HotTag(tight = upset)
+                if (upset) UpsetTag(tight = hot)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (game.state == GameState.LIVE) {
                 LiveDot()
