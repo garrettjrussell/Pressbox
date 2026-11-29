@@ -38,6 +38,12 @@ event logos from DGPT.com. None of these need an account or an API key.
 - **Standings**: the Standings button next to the week and season pickers opens a sheet with
   conference, division or league tables (tap a team for its schedule); college adds polls (CFP
   committee, AP, Coaches). Game pop-ups show where the game is played.
+- **Hot games**: live games are rated on closeness, how late it is, overtime and lead changes,
+  with extra weight for division and conference games, ranked matchups, upsets and your teams.
+  Hot games get a flame tag, lead the Live section hottest first, and send one notification each
+  (checked on every refresh while the app is open, and every 15 to 60 minutes while it's
+  closed). Settings → Hot games has the alerts switch, how many games count as hot, which sports
+  to watch, a favorites boost, the tags and how often to check.
 - **Team schedules**: tap a team's logo in a game pop-up for a small card with its season,
   results and upcoming games.
 - **Favorites** for teams and tournaments, kept per sport.

@@ -115,6 +115,10 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, larg
         Column(if (large) Modifier.padding(horizontal = 10.dp, vertical = 8.dp) else Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    if (game.id in LocalHotIds.current) {
+                        HotTag(compact = true)
+                        Spacer(Modifier.width(2.dp))
+                    }
                     if (game.state == GameState.LIVE) {
                         LiveDot()
                         Spacer(Modifier.width(if (large) 5.dp else 3.dp))

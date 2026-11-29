@@ -110,6 +110,15 @@ class ScoresViewModel(
 
     val conferences: List<Conference> = league.conferences
 
+    // Declared before init so the first load (which may already see live games) can use them.
+    /** Team → division/conference (pros), for the hot-game rating. Loaded once live games appear. */
+    private val _divisions = MutableStateFlow<Map<String, String>>(emptyMap())
+    val divisions: StateFlow<Map<String, String>> = _divisions.asStateFlow()
+    private var divisionsLoaded = false
+
+    /** A game to open once the scoreboard has it (from a hot-game notification). */
+    private var pendingOpenId: String? = null
+
     private val _filters = MutableStateFlow(
         Filters(
             conference = conferences.firstOrNull { it.id == prefs.getString(KEY_CONFERENCE, null) } ?: league.defaultConference,
@@ -285,6 +294,7 @@ class ScoresViewModel(
                             games = board.games.sortedWith(compareBy<Game> { g -> g.startTime }.thenBy { g -> g.home.name }).also { games ->
                                 // An open pop-up follows the live game (field position comes from here).
                                 _detail.update { d -> d?.copy(game = games.firstOrNull { it.id == d.game.id } ?: d.game) }
+                                if (live) afterLiveBoard(games)
                             },
                             lastUpdated = Instant.now(),
                             weeks = weeks,
@@ -301,6 +311,31 @@ class ScoresViewModel(
                     }
                 }
                 .onFailure { e -> _scores.update { it.copy(loading = false, refreshing = false, error = e.friendlyMessage()) } }
+        }
+    }
+
+
+    /** Open a game by id now, or as soon as the scoreboard containing it arrives. */
+    fun openGameById(id: String) {
+        val game = _scores.value.games.firstOrNull { it.id == id }
+        if (game != null) { pendingOpenId = null; openGame(game) } else pendingOpenId = id
+    }
+
+    /** After each live scoreboard: load divisions once, then alert for games that just turned hot. */
+    private fun afterLiveBoard(games: List<Game>) {
+        pendingOpenId?.let { id -> games.firstOrNull { it.id == id }?.let { pendingOpenId = null; openGame(it) } }
+        if (games.none { it.state == GameState.LIVE }) return
+        viewModelScope.launch {
+            if (!divisionsLoaded) {
+                divisionsLoaded = true
+                kotlinx.coroutines.withTimeoutOrNull(6_000) { runCatching { repo.divisions() }.getOrNull() }
+                    ?.let { _divisions.value = it }
+            }
+            val app = getApplication<Application>()
+            val settings = com.scorecheck.app.data.SettingsStore.get(app).settings.value
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                com.scorecheck.app.hot.HotAlerts.check(app, league, games, _divisions.value, settings, settings.favoriteIds(league))
+            }
         }
     }
 

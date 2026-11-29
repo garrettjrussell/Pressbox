@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,8 +75,25 @@ import com.scorecheck.app.ui.theme.PressboxTheme
 import androidx.compose.material3.TopAppBarDefaults
 
 class MainActivity : ComponentActivity() {
+    /** A game to open, from a tapped hot-game notification: (league, game id). */
+    private val openRequest = androidx.compose.runtime.mutableStateOf<Pair<League, String>?>(null)
+
+    private fun handleIntent(intent: android.content.Intent?) {
+        val league = intent?.getStringExtra(com.scorecheck.app.hot.HotAlerts.EXTRA_LEAGUE)
+            ?.let { n -> League.entries.firstOrNull { it.name == n } } ?: return
+        val game = intent.getStringExtra(com.scorecheck.app.hot.HotAlerts.EXTRA_GAME) ?: return
+        openRequest.value = league to game
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handleIntent(intent)
         enableEdgeToEdge()
         requestHighestRefreshRate()
         val store = SettingsStore.get(this)
@@ -87,9 +105,28 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
+            // Hot games: keep the background check in step with the settings, and ask once for
+            // permission to notify (Android 13+) while alerts are on.
+            LaunchedEffect(settings.hotAlerts, settings.hotLeagues, settings.hotCheckMinutes) {
+                com.scorecheck.app.hot.HotGamesWorker.schedule(this@MainActivity, settings)
+            }
+            val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { }
+            LaunchedEffect(settings.hotAlerts) {
+                val prefs = getSharedPreferences("hot_alerts_meta", MODE_PRIVATE)
+                if (settings.hotAlerts && android.os.Build.VERSION.SDK_INT >= 33 &&
+                    !com.scorecheck.app.hot.HotAlerts.canNotify(this@MainActivity) && !prefs.getBoolean("asked", false)
+                ) {
+                    prefs.edit().putBoolean("asked", true).apply()
+                    askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
             CompositionLocalProvider(LocalActivityWindow provides window) {
                 PressboxTheme(mode = settings.themeMode, font = settings.font, textScale = settings.textScale, allCaps = settings.allCaps) {
-                    AppBackdrop(settings.themeMode) { HomeScreen(settings, store) }
+                    AppBackdrop(settings.themeMode) {
+                        HomeScreen(settings, store, openRequest.value) { openRequest.value = null }
+                    }
                 }
             }
         }
@@ -105,7 +142,12 @@ private enum class NavTab(val label: String, val selectedIcon: ImageVector, val 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(settings: Settings, store: SettingsStore) {
+private fun HomeScreen(
+    settings: Settings,
+    store: SettingsStore,
+    openRequest: Pair<League, String>? = null,
+    onOpenHandled: () -> Unit = {},
+) {
     var tab by rememberSaveable { mutableStateOf(NavTab.SCORES) }
     // Opens on whichever sport is first in your tab order.
     var sport by rememberSaveable { mutableStateOf(settings.tabOrder.first()) }
@@ -116,6 +158,19 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
     }
     val discGolf: DiscGolfViewModel = viewModel(key = "discgolf") {
         DiscGolfViewModel(this[APPLICATION_KEY]!!, DiscGolfRepository())
+    }
+    // From a hot-game notification: switch to that sport's scores, then open the game there.
+    LaunchedEffect(openRequest) {
+        val req = openRequest ?: return@LaunchedEffect
+        tab = NavTab.SCORES
+        Sport.entries.firstOrNull { it.league == req.first }?.let { sport = it }
+    }
+    LaunchedEffect(openRequest, viewModel) {
+        val req = openRequest ?: return@LaunchedEffect
+        if (viewModel.league == req.first) {
+            viewModel.openGameById(req.second)
+            onOpenHandled()
+        }
     }
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val scheduleState by viewModel.schedule.collectAsStateWithLifecycle()
@@ -168,7 +223,11 @@ private fun HomeScreen(settings: Settings, store: SettingsStore) {
         when {
             tab == NavTab.SETTINGS -> SettingsScreen(settings, store, padding)
             isDiscGolf -> DiscGolfLiveScreen(discGolf, padding, settings.liveRefresh, settings.favoriteEvents, discGolf::openEvent)
-            else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), { store.setFeedView(league, it) }, onGameClick)
+            else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), { store.setFeedView(league, it) },
+                hotSensitivity = settings.hotSensitivity.takeIf { settings.hotTags },
+                hotBoostFavorites = settings.hotBoostFavorites,
+                onGameClick = onGameClick,
+            )
         }
     }
 

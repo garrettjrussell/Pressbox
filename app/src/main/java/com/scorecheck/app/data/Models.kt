@@ -196,6 +196,12 @@ data class Game(
     val location: String? = null,
     /** ESPN's note on special games: "College Football Playoff Quarterfinal", "AFC Wild Card Playoffs". */
     val note: String? = null,
+    /** Current period (quarter, half, inning) and its clock in seconds, for live games. Soccer's clock
+     *  counts up (minutes played); the others count down. */
+    val period: Int? = null,
+    val clockSeconds: Double? = null,
+    /** Both teams in the same conference (ESPN's flag; reliable for college). */
+    val conferenceGame: Boolean = false,
 ) {
     val isRankedMatchup: Boolean get() = away.rank != null || home.rank != null
 

@@ -1,0 +1,169 @@
+package com.scorecheck.app.data
+
+import kotlin.math.abs
+import kotlin.math.pow
+
+/** How many hot games to expect: the heat a live game needs to count as hot. */
+enum class HotSensitivity(val label: String, val threshold: Int, val note: String) {
+    FEWER("Fewer", 68, "Only the wildest finishes"),
+    NORMAL("Normal", 55, "Close, late games, and rivalries"),
+    MORE("More", 44, "Anything getting interesting");
+
+    companion object {
+        val DEFAULT = NORMAL
+    }
+}
+
+/** How a live game rates, 0 to 100, and the reasons, best first ("Division rivals", "2 lead changes"). */
+data class Heat(val score: Int, val reasons: List<String>) {
+    fun isHot(sensitivity: HotSensitivity) = score >= sensitivity.threshold
+}
+
+/**
+ * Rates how exciting a live game is right now, from what the scoreboard already says.
+ *
+ *  - Game state (up to 66): how close it is, scaled to the sport (a one-score football game, a
+ *    5-point basketball game, a 2-run baseball game, a 2-goal soccer game), weighted by how
+ *    late it is. Early games barely register; a tie in the last minutes is nearly hot on its own.
+ *  - Overtime, extra innings or extra time: +20.
+ *  - Lead changes, counted period by period from the line score: +6 each, up to +18.
+ *  - Importance, scaled down when the game isn't close (a lopsided rivalry isn't hot):
+ *    division rivals +14, conference game +10 (college) or +8 (MLS), ranked matchup +10 (+5 more
+ *    when both are top 10) or one ranked team +4, an upset brewing +12, one of your teams +10.
+ *
+ * Division and conference games therefore outrank otherwise equal games, as asked.
+ */
+object Hotness {
+    /** [divisions]: team id → division (or conference) name, for the pro leagues. */
+    fun of(
+        game: Game,
+        league: League,
+        divisions: Map<String, String> = emptyMap(),
+        favoriteIds: Set<String> = emptySet(),
+        boostFavorites: Boolean = true,
+    ): Heat? {
+        if (game.state != GameState.LIVE) return null
+        val away = game.away.score?.toIntOrNull() ?: return null
+        val home = game.home.score?.toIntOrNull() ?: return null
+        val margin = abs(away - home)
+        val reasons = mutableListOf<Pair<Int, String>>()
+
+        // 1 when tied, easing off gently for small margins and reaching 0 at two and a half "scores".
+        val closeness = 1.0 - (margin / (closeUnit(league) * 2.5)).coerceIn(0.0, 1.0).pow(1.5)
+        val progress = progress(game, league)
+        val lateness = 0.35 + 0.65 * progress.coerceIn(0.0, 1.0).pow(1.5)
+        val state = 66.0 * closeness * lateness
+        if (closeness >= 0.8 && progress >= 0.75) reasons += 30 to if (margin == 0) "Tied late" else "Close finish"
+
+        var bonus = 0.0
+        if (inOvertime(game, league)) {
+            bonus += 20
+            reasons += 40 to when {
+                league == League.MLB -> "Extra innings"
+                league == League.MLS -> "Extra time"
+                else -> "Overtime"
+            }
+        }
+        val changes = leadChanges(game)
+        if (changes > 0) {
+            bonus += minOf(changes * 6, 18)
+            reasons += 20 to if (changes == 1) "1 lead change" else "$changes lead changes"
+        }
+
+        var importance = 0.0
+        val awayDiv = divisions[game.away.id]
+        val sameGroup = awayDiv != null && awayDiv == divisions[game.home.id]
+        when {
+            league == League.MLS && sameGroup -> { importance += 8; reasons += 15 to "Conference rivals" }
+            sameGroup -> { importance += 14; reasons += 25 to "Division rivals" }
+            game.conferenceGame && (league == League.COLLEGE_FOOTBALL || league == League.COLLEGE_BASKETBALL) -> {
+                importance += 10; reasons += 15 to "Conference game"
+            }
+        }
+        val ra = game.away.rank
+        val rh = game.home.rank
+        when {
+            ra != null && rh != null -> {
+                importance += 10 + if (ra <= 10 && rh <= 10) 5 else 0
+                reasons += 22 to if (ra <= 10 && rh <= 10) "Top-10 matchup" else "Ranked matchup"
+            }
+            ra != null || rh != null -> importance += 4
+        }
+        if (progress >= 0.5 && upsetBrewing(game, league, away, home)) { importance += 12; reasons += 35 to "Upset alert" }
+        if (boostFavorites && game.involvesAny(favoriteIds)) { importance += 10; reasons += 10 to "Your team" }
+
+        val score = state + bonus + importance * (0.4 + 0.6 * closeness)
+        return Heat(score.toInt().coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
+    }
+
+    /** One "score" of margin in each sport. */
+    private fun closeUnit(league: League): Double = when (league) {
+        League.COLLEGE_FOOTBALL, League.NFL -> 8.0
+        League.COLLEGE_BASKETBALL, League.NBA -> 5.0
+        League.MLB -> 2.0
+        League.MLS -> 2.0
+    }
+
+    /** How far through regulation the game is, 0 to 1 (more than 1 in overtime). */
+    internal fun progress(game: Game, league: League): Double {
+        val p = game.period ?: return 0.0
+        val clock = game.clockSeconds ?: 0.0
+        return when (league) {
+            League.COLLEGE_FOOTBALL, League.NFL -> ((p - 1) * 900 + (900 - clock).coerceIn(0.0, 900.0)) / 3600.0
+            League.NBA -> ((p - 1) * 720 + (720 - clock).coerceIn(0.0, 720.0)) / 2880.0
+            League.COLLEGE_BASKETBALL -> ((p - 1) * 1200 + (1200 - clock).coerceIn(0.0, 1200.0)) / 2400.0
+            League.MLB -> (p - 0.5) / 9.0
+            League.MLS -> clock / 5400.0                                  // clock counts up in soccer
+        }
+    }
+
+    private fun inOvertime(game: Game, league: League): Boolean {
+        val p = game.period ?: return false
+        return p > league.regulationPeriods || (league == League.MLS && (game.clockSeconds ?: 0.0) > 5400.0 + 600)
+    }
+
+    /** Lead changes between periods: how often the leader at the end of a period differs from the last one. */
+    internal fun leadChanges(game: Game): Int {
+        val a = game.away.lineScores.map { it.toDoubleOrNull() ?: 0.0 }
+        val h = game.home.lineScores.map { it.toDoubleOrNull() ?: 0.0 }
+        var ta = 0.0; var th = 0.0
+        var leader = 0
+        var changes = 0
+        for (i in 0 until maxOf(a.size, h.size)) {
+            ta += a.getOrElse(i) { 0.0 }; th += h.getOrElse(i) { 0.0 }
+            val now = when { ta > th -> 1; th > ta -> -1; else -> 0 }
+            if (now != 0) {
+                if (leader != 0 && now != leader) changes++
+                leader = now
+            }
+        }
+        return changes
+    }
+
+    /**
+     * The team expected to win is behind: a ranked team trailing an unranked or much lower-ranked
+     * one (college), or a team with a clearly better record trailing (pros).
+     */
+    private fun upsetBrewing(game: Game, league: League, away: Int, home: Int): Boolean {
+        if (away == home) return false
+        val leading = if (away > home) game.away else game.home
+        val trailing = if (away > home) game.home else game.away
+        val tr = trailing.rank
+        if (tr != null) {
+            val lr = leading.rank
+            return lr == null || lr - tr >= 10
+        }
+        val tp = winPct(trailing.record, league) ?: return false
+        val lp = winPct(leading.record, league) ?: return false
+        return tp - lp >= 0.2
+    }
+
+    /** Share of games won, ties or draws counting half. MLS records read wins-draws-losses. */
+    private fun winPct(record: String?, league: League): Double? {
+        val parts = record?.split("-")?.mapNotNull { it.trim().toIntOrNull() } ?: return null
+        if (parts.size < 2) return null
+        val games = parts.sum().takeIf { it >= 4 } ?: return null              // too early to judge
+        val halves = if (league == League.MLS) parts[1] else parts.getOrNull(2) ?: 0
+        return (parts[0] + halves * 0.5) / games
+    }
+}

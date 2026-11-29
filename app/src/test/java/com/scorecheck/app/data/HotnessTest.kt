@@ -1,0 +1,102 @@
+package com.scorecheck.app.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The hot-game rating: close + late wins, rivalries and swings add, blowouts and early games don't. */
+class HotnessTest {
+    private fun team(id: String, score: Int, home: Boolean, rank: Int? = null, record: String? = null, lines: List<Int> = emptyList()) =
+        TeamScore(id, "Team $id", "Team $id", id, null, null, "$score", rank, record, home, false, false, lines.map { "$it" })
+
+    private fun game(
+        away: Int, home: Int, period: Int, clock: Double,
+        state: GameState = GameState.LIVE,
+        awayRank: Int? = null, homeRank: Int? = null,
+        awayRecord: String? = null, homeRecord: String? = null,
+        awayLines: List<Int> = emptyList(), homeLines: List<Int> = emptyList(),
+        conference: Boolean = false,
+    ) = Game(
+        id = "g", startTime = null, state = state, statusDetail = "Q$period", away = team("A", away, false, awayRank, awayRecord, awayLines),
+        home = team("H", home, true, homeRank, homeRecord, homeLines), broadcast = null, venue = null, situation = null,
+        period = period, clockSeconds = clock, conferenceGame = conference,
+    )
+
+    private val nfl = League.NFL
+    private val sameDivision = mapOf("A" to "AFC East", "H" to "AFC East")
+    private val otherDivisions = mapOf("A" to "AFC East", "H" to "NFC West")
+
+    @Test fun onlyLiveGamesRate() {
+        assertNull(Hotness.of(game(0, 0, 1, 900.0, state = GameState.PRE), nfl))
+        assertNull(Hotness.of(game(24, 21, 4, 0.0, state = GameState.FINAL), nfl))
+    }
+
+    @Test fun aTieInTheLastMinutesIsHotOnItsOwn() {
+        val h = Hotness.of(game(21, 21, 4, 90.0), nfl, otherDivisions)!!
+        assertTrue("score ${h.score}", h.isHot(HotSensitivity.NORMAL))
+        assertEquals("Tied late", h.reasons.first())
+    }
+
+    @Test fun earlyGamesAndBlowoutsStayCold() {
+        assertTrue(Hotness.of(game(7, 7, 1, 600.0), nfl)!!.score < 30)
+        assertFalse(Hotness.of(game(3, 31, 4, 120.0), nfl, sameDivision)!!.isHot(HotSensitivity.MORE))
+    }
+
+    @Test fun divisionGamesOutrankOtherwiseEqualGames() {
+        val rivals = Hotness.of(game(17, 20, 4, 300.0), nfl, sameDivision)!!
+        val strangers = Hotness.of(game(17, 20, 4, 300.0), nfl, otherDivisions)!!
+        assertTrue("${rivals.score} > ${strangers.score}", rivals.score > strangers.score)
+        assertTrue(rivals.reasons.contains("Division rivals"))
+        // A field goal game late in the 4th is hot either way, but only rivals clear the "Fewer" bar.
+        assertTrue(rivals.isHot(HotSensitivity.NORMAL) && strangers.isHot(HotSensitivity.NORMAL))
+        assertTrue(rivals.isHot(HotSensitivity.FEWER))
+        assertFalse(strangers.isHot(HotSensitivity.FEWER))
+    }
+
+    @Test fun leadChangesCountPeriodByPeriod() {
+        // A leads after Q1, H after Q2, A after Q3, H in Q4: three changes.
+        val g = game(24, 27, 4, 400.0, awayLines = listOf(7, 0, 14, 3), homeLines = listOf(0, 10, 7, 10))
+        assertEquals(3, Hotness.leadChanges(g))
+        assertTrue(Hotness.of(g, nfl)!!.reasons.contains("3 lead changes"))
+    }
+
+    @Test fun overtimeIsAlwaysHot() {
+        val h = Hotness.of(game(24, 24, 5, 400.0), nfl)!!
+        assertTrue(h.isHot(HotSensitivity.FEWER))
+        assertTrue(h.reasons.contains("Overtime"))
+        assertTrue(Hotness.of(game(4, 4, 10, 0.0).copy(), League.MLB)!!.reasons.contains("Extra innings"))
+    }
+
+    @Test fun collegeConferenceRankingsAndUpsets() {
+        val cfb = League.COLLEGE_FOOTBALL
+        // Unranked team leading the #3 team late in a conference game.
+        val h = Hotness.of(game(27, 24, 4, 200.0, homeRank = 3, conference = true), cfb)!!
+        assertTrue(h.reasons.containsAll(listOf("Upset alert", "Conference game")))
+        assertEquals("Upset alert", h.reasons.first { it == "Upset alert" || it == "Conference game" })
+        val top10 = Hotness.of(game(14, 17, 3, 300.0, awayRank = 4, homeRank = 7), cfb)!!
+        assertTrue(top10.reasons.contains("Top-10 matchup"))
+    }
+
+    @Test fun proUpsetsUseRecords() {
+        val h = Hotness.of(game(20, 17, 4, 300.0, awayRecord = "2-8", homeRecord = "9-1"), nfl)!!
+        assertTrue(h.reasons.contains("Upset alert"))
+    }
+
+    @Test fun favoritesBoostOnlyWhenAsked() {
+        val g = game(17, 20, 4, 300.0)
+        val with = Hotness.of(g, nfl, favoriteIds = setOf("H"))!!
+        val without = Hotness.of(g, nfl, favoriteIds = setOf("H"), boostFavorites = false)!!
+        assertTrue(with.score > without.score)
+        assertTrue(with.reasons.contains("Your team"))
+    }
+
+    @Test fun eachSportHasItsOwnScale() {
+        // A 2-point basketball game and a 1-run baseball game, both late, are close; so is a 1-0 soccer game.
+        assertTrue(Hotness.of(game(98, 100, 4, 60.0), League.NBA)!!.isHot(HotSensitivity.NORMAL))
+        assertTrue(Hotness.of(game(3, 4, 9, 0.0), League.MLB)!!.isHot(HotSensitivity.NORMAL))
+        assertTrue(Hotness.of(game(1, 0, 2, 5100.0), League.MLS)!!.isHot(HotSensitivity.NORMAL))
+        assertFalse(Hotness.of(game(80, 100, 4, 60.0), League.NBA)!!.isHot(HotSensitivity.MORE))
+    }
+}

@@ -153,6 +153,39 @@ class ScreenshotTest {
 
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")
 
+    /** A hot live game: the flame tag on the standard card and the grid tile. */
+    @Config(qualifiers = "w400dp-h420dp-xhdpi")
+    @Test fun hotTag() {
+        val live = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.state == com.scorecheck.app.data.GameState.LIVE }
+        compose.setContent {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
+                androidx.compose.runtime.CompositionLocalProvider(com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id)) {
+                    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader("Live now · 1")
+                        GameCard(live, setOf("194"), onClick = {})
+                        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.size(width = 120.dp, height = 70.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}) }
+                            Box(Modifier.size(width = 180.dp, height = 100.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}, large = true) }
+                        }
+                    }
+                }
+            }
+        }
+        save("hot_tag")
+    }
+
+    @Config(qualifiers = "w400dp-h2200dp-xhdpi")
+    @Test fun hotSettings() {
+        val store = SettingsStore(compose.activity)
+        compose.setContent {
+            val settings by store.settings.collectAsState()
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) { Scaffold { padding -> SettingsScreen(settings, store, padding) } }
+        }
+        compose.onNodeWithText("Hot games").performClick()
+        compose.waitForIdle()
+        save("hot_settings")
+    }
+
     private fun standingsShot(state: com.scorecheck.app.ui.StandingsUiState, league: com.scorecheck.app.data.League, name: String) {
         compose.setContent {
             PressboxTheme(mode = ThemeMode.PRESS_BOX) {

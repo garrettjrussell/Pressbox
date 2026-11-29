@@ -131,6 +131,9 @@ object ScoreboardParser {
                 listOfNotNull(a["city"].str, a["state"].str ?: a["country"].str).joinToString(", ").ifBlank { null }
             },
             note = comp["notes"].arr?.firstOrNull()?.obj?.get("headline").str,
+            period = (comp["status"].obj ?: fallbackStatus)?.get("period").int?.takeIf { it > 0 },
+            clockSeconds = (comp["status"].obj ?: fallbackStatus)?.get("clock").str?.toDoubleOrNull(),
+            conferenceGame = comp["conferenceCompetition"].bool == true,
             field = if (state == GameState.LIVE) parseField(situation) else null,
             situation = if (state == GameState.LIVE) {
                 situation?.get("downDistanceText").str

@@ -52,7 +52,7 @@ internal fun scoreKind(type: String?, text: String, rules: Periods): ScoreKind {
  * ball for a goal and a baseball for a run.
  */
 @Composable
-internal fun ScoringIcon(kind: ScoreKind, size: Dp = 16.dp, color: Color = MaterialTheme.colorScheme.onSurface) {
+internal fun ScoringIcon(kind: ScoreKind, size: Dp = 16.dp, color: Color = com.scorecheck.app.ui.theme.LocalGameColors.current.liveText) {
     when (kind) {
         ScoreKind.TOUCHDOWN -> Icon(Icons.Filled.SportsFootball, contentDescription = "Touchdown", tint = color, modifier = Modifier.size(size))
         ScoreKind.FIELD_GOAL -> Goalposts(size, color, "Field goal")

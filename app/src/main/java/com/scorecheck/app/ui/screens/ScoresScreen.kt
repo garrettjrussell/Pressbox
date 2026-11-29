@@ -34,6 +34,7 @@ import com.scorecheck.app.ui.components.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,11 +80,24 @@ fun ScoresScreen(
     favoriteIds: Set<String>,
     view: FeedView,
     onViewChange: (FeedView) -> Unit = {},
+    /** Hot games: how hot counts as hot; null hides the tags and keeps Live in time order. */
+    hotSensitivity: com.scorecheck.app.data.HotSensitivity? = com.scorecheck.app.data.HotSensitivity.DEFAULT,
+    hotBoostFavorites: Boolean = true,
     onGameClick: (Game) -> Unit,
 ) {
     val state by viewModel.scores.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val shown = remember(state.games, filters, favoriteIds) { filters.apply(state.games, favoriteIds) }
+    // Heat of each live game; hot ones get the tag and lead the Live section, hottest first.
+    val divisions by viewModel.divisions.collectAsStateWithLifecycle()
+    val heats = remember(state.games, divisions, favoriteIds, hotBoostFavorites) {
+        state.games.mapNotNull { g ->
+            com.scorecheck.app.data.Hotness.of(g, viewModel.league, divisions, favoriteIds, hotBoostFavorites)?.let { g.id to it }
+        }.toMap()
+    }
+    val hotIds = remember(heats, hotSensitivity) {
+        if (hotSensitivity == null) emptySet() else heats.filterValues { it.isHot(hotSensitivity) }.keys
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     // Every time the app comes to the foreground (or this tab appears), refresh right away.
@@ -163,6 +177,7 @@ fun ScoresScreen(
             if (state.loading && !state.refreshing && state.lastUpdated == null) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
 
+        CompositionLocalProvider(com.scorecheck.app.ui.components.LocalHotIds provides hotIds) {
         PullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = { viewModel.refresh(manual = true) },
@@ -198,7 +213,10 @@ fun ScoresScreen(
                         )
                     }
                     else -> {
-                        val live = shown.filter { it.state == GameState.LIVE }
+                        val live = shown.filter { it.state == GameState.LIVE }.let { all ->
+                            val (hot, rest) = all.partition { it.id in hotIds }
+                            hot.sortedByDescending { heats[it.id]?.score ?: 0 } + rest
+                        }
                         val upcoming = shown.filter { it.state == GameState.PRE || it.state == GameState.POSTPONED }
                         val finals = shown.filter { it.state == GameState.FINAL }
                         gameSection("Live now · ${live.size}", live, view, favoriteIds, onGameClick)
@@ -212,6 +230,7 @@ fun ScoresScreen(
                 }
             }
         }
+        } // hot ids
     }
 }
 

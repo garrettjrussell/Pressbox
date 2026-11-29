@@ -722,7 +722,7 @@ private fun HeaderTeam(
                 Icon(
                     Icons.Filled.SportsFootball,
                     contentDescription = "Has possession",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = com.scorecheck.app.ui.theme.LocalGameColors.current.liveText,
                     modifier = Modifier.align(Alignment.BottomEnd).size(16.dp),
                 )
             }

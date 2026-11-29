@@ -1,0 +1,45 @@
+package com.scorecheck.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+/** Ids of the games on screen that are hot right now; empty when hot tags are switched off. */
+val LocalHotIds = staticCompositionLocalOf { emptySet<String>() }
+
+/** Flame orange: warmer than the winner amber so the two never get confused. */
+val HotOrange = Color(0xFFFF7A45)
+
+/** A small "Hot" pill with a flame, shown on hot live games. */
+@Composable
+fun HotTag(modifier: Modifier = Modifier, compact: Boolean = false) {
+    if (compact) {
+        Icon(Icons.Filled.LocalFireDepartment, contentDescription = "Hot game", tint = HotOrange, modifier = modifier.size(11.dp))
+        return
+    }
+    Row(
+        modifier
+            .background(HotOrange.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = HotOrange, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(2.dp))
+        Text("Hot", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HotOrange)
+    }
+}

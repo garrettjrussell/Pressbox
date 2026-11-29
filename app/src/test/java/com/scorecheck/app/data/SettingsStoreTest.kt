@@ -173,4 +173,27 @@ class SettingsStoreTest {
         assertEquals(TextSize.DEFAULT, TextSize.NORMAL)
     }
 
+
+    @Test fun hotGameSettingsPersist() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val s0 = SettingsStore(context).settings.value
+        assertEquals(true, s0.hotAlerts)
+        assertEquals(HotSensitivity.NORMAL, s0.hotSensitivity)
+        assertEquals(League.entries.toSet(), s0.hotLeagues)
+        val store = SettingsStore(context)
+        store.setHotAlerts(false)
+        store.setHotSensitivity(HotSensitivity.FEWER)
+        store.toggleHotLeague(League.MLS)
+        store.setHotTags(false)
+        store.setHotBoostFavorites(false)
+        store.setHotCheckMinutes(30)
+        store.setHotCheckMinutes(7)                    // not a choice: ignored
+        val s = SettingsStore(context).settings.value
+        assertEquals(false, s.hotAlerts)
+        assertEquals(HotSensitivity.FEWER, s.hotSensitivity)
+        assertEquals(League.entries.toSet() - League.MLS, s.hotLeagues)
+        assertEquals(false, s.hotTags)
+        assertEquals(false, s.hotBoostFavorites)
+        assertEquals(30, s.hotCheckMinutes)
+    }
 }

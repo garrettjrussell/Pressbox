@@ -58,6 +58,22 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
         return "$STANDINGS_BASE/${league.sportPath}/standings$param"
     }
 
+    /**
+     * Team id → division (NFL, NBA, MLB) or conference (MLS), for the hot-game rating's rivalry
+     * weight. College uses the scoreboard's own conference-game flag instead, so it's empty there.
+     * Fetched at most once a day per league and kept in memory.
+     */
+    open suspend fun divisions(): Map<String, String> {
+        if (league == League.COLLEGE_FOOTBALL || league == League.COLLEGE_BASKETBALL) return emptyMap()
+        divisionCache[league]?.let { (at, map) -> if (System.currentTimeMillis() - at < DAY_MS) return map }
+        return withContext(Dispatchers.IO) {
+            val level = if (league == League.MLS) "" else "?level=3"
+            val groups = StandingsParser.parse(get("$STANDINGS_BASE/${league.sportPath}/standings$level"))
+            groups.flatMap { g -> g.rows.map { it.teamId to g.name } }.toMap()
+                .also { divisionCache[league] = System.currentTimeMillis() to it }
+        }
+    }
+
     /** Polls (college only): AP, Coaches, and the CFP committee's ranking once it's out. */
     open suspend fun rankings(): List<Poll> = withContext(Dispatchers.IO) {
         RankingsParser.parse(get("$BASE/${league.sportPath}/rankings"))
@@ -94,5 +110,7 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
     companion object {
         private const val BASE = "https://site.api.espn.com/apis/site/v2/sports"
         private const val STANDINGS_BASE = "https://site.api.espn.com/apis/v2/sports"
+        private const val DAY_MS = 24 * 60 * 60 * 1000L
+        private val divisionCache = java.util.concurrent.ConcurrentHashMap<League, Pair<Long, Map<String, String>>>()
     }
 }

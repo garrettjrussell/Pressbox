@@ -158,7 +158,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
                     Icons.Filled.SportsFootball,
                     contentDescription = "Has possession",
                     modifier = Modifier.padding(start = 4.dp).size(12.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = LocalGameColors.current.liveText,          // same green as the live clock
                 )
             }
         }
@@ -191,6 +191,7 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
     }
     val tertiary = if (game.state == GameState.PRE) game.broadcast else null
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (game.id in LocalHotIds.current) HotTag(Modifier.padding(bottom = 2.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (game.state == GameState.LIVE) {
                 LiveDot()
