@@ -32,6 +32,7 @@ data class Heat(val score: Int, val reasons: List<String>) {
  *    when both are top 10) or one ranked team +4, an upset brewing +12, one of your teams +10.
  *
  * Division and conference games therefore outrank otherwise equal games, as asked.
+ * Two teams with losing records rate low: the total is cut to 60%.
  */
 object Hotness {
     /**
@@ -108,7 +109,7 @@ object Hotness {
         if (upsetAlert(game, league)) { importance += 12; reasons += 35 to "Upset alert" }
         if (boostFavorites && game.involvesAny(favoriteIds)) { importance += 10; reasons += 10 to "Your team" }
 
-        val score = state + bonus + importance * (0.4 + 0.6 * closeness)
+        val score = (state + bonus + importance * (0.4 + 0.6 * closeness)) * losingDamp(game, league)
         return Heat(score.toInt().coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
     }
 
@@ -148,11 +149,12 @@ object Hotness {
         }
         if (boostFavorites && game.involvesAny(favoriteIds)) { score += 15; reasons += 10 to "Your team" }
         if (score == 0) return null
+        score = (score * losingDamp(game, league)).toInt()
         return Heat(score.coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
     }
 
     /**
-     * The favorite is losing: a ranked team trailing an unranked or much lower-ranked one, or a team
+     * The favorite is losing: a ranked team trailing an unranked or lower-ranked one, or a team
      * with a clearly better record trailing, from late in the first half on (40% of the game).
      * Shown as its own tag on live cards, and counts toward the heat.
      */
@@ -175,6 +177,18 @@ object Hotness {
 
     /** Live upset alert or finished upset: whichever applies. */
     fun upset(game: Game, league: League): Boolean = upsetAlert(game, league) || upsetResult(game, league)
+
+    /**
+     * Two teams with losing records (both under .500) rate low: their heat is cut to 60%, so only a
+     * wild finish (overtime, a tie at the end with lead changes) still gets them tagged.
+     */
+    internal fun losingDamp(game: Game, league: League): Double {
+        val a = winPct(game.away.record, league) ?: return 1.0
+        val h = winPct(game.home.record, league) ?: return 1.0
+        return if (a < 0.5 && h < 0.5) LOSING_DAMP else 1.0
+    }
+
+    private const val LOSING_DAMP = 0.6
 
     /** One "score" of margin in each sport. */
     private fun closeUnit(league: League): Double = when (league) {
@@ -221,7 +235,7 @@ object Hotness {
     }
 
     /**
-     * The team expected to win is behind: a ranked team trailing an unranked or much lower-ranked
+     * The team expected to win is behind: a ranked team trailing an unranked or lower-ranked
      * one (college), or a team with a clearly better record trailing (pros).
      */
     private fun upsetBrewing(game: Game, league: League, away: Int, home: Int): Boolean {
@@ -230,8 +244,9 @@ object Hotness {
         val trailing = if (away > home) game.home else game.away
         val tr = trailing.rank
         if (tr != null) {
+            // Any ranked team losing to an unranked or lower-ranked one.
             val lr = leading.rank
-            return lr == null || lr - tr >= 10
+            return lr == null || lr > tr
         }
         val tp = winPct(trailing.record, league) ?: return false
         val lp = winPct(leading.record, league) ?: return false

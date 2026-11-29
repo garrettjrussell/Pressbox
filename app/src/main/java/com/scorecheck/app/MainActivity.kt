@@ -227,6 +227,7 @@ private fun HomeScreen(
             else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), { store.setFeedView(league, it) },
                 hotSensitivity = settings.hotSensitivity.takeIf { settings.hotTags && league in settings.hotLeagues },
                 hotBoostFavorites = settings.hotBoostFavorites,
+                showUpsets = settings.upsetTags && league in settings.hotLeagues,
                 onGameClick = onGameClick,
             )
         }
@@ -265,7 +266,7 @@ private fun HomeScreen(
                 val heat = (com.scorecheck.app.data.Hotness.of(g, league, divisions, favoriteIds, settings.hotBoostFavorites)
                     ?: com.scorecheck.app.data.Hotness.preview(g, league, divisions, favoriteIds, settings.hotBoostFavorites))
                     ?.takeIf { h -> settings.hotTags && league in settings.hotLeagues && h.isHot(settings.hotSensitivity) }
-                val showTags = settings.hotTags && league in settings.hotLeagues
+                val showTags = settings.upsetTags && league in settings.hotLeagues
                 com.scorecheck.app.ui.screens.DetailBadges(
                     heat = heat,
                     matchupLabel = com.scorecheck.app.data.Hotness.matchupLabel(g, league, divisions),

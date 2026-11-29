@@ -110,6 +110,8 @@ data class Settings(
     val hotBoostFavorites: Boolean = true,
     /** Show the Hot tag and move hot games to the top of Live. */
     val hotTags: Boolean = true,
+    /** Show the Upset alert / Upset tag. */
+    val upsetTags: Boolean = true,
     /** How often to check for hot games while the app is closed (Android allows 15 minutes at most). */
     val hotCheckMinutes: Int = 15,
 ) {
@@ -145,6 +147,7 @@ class SettingsStore internal constructor(context: Context) {
                 ?: League.entries.toSet(),
             hotBoostFavorites = prefs.getBoolean(KEY_HOT_FAVORITES, true),
             hotTags = prefs.getBoolean(KEY_HOT_TAGS, true),
+            upsetTags = prefs.getBoolean(KEY_UPSET_TAGS, true),
             hotCheckMinutes = prefs.getInt(KEY_HOT_MINUTES, 15).takeIf { it in HOT_CHECK_CHOICES } ?: 15,
             feedViews = League.entries.mapNotNull { l ->
                 prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
@@ -164,6 +167,7 @@ class SettingsStore internal constructor(context: Context) {
     fun setHotSensitivity(v: HotSensitivity) = save(KEY_HOT_SENSITIVITY, v) { it.copy(hotSensitivity = v) }
     fun setHotBoostFavorites(v: Boolean) = saveBool(KEY_HOT_FAVORITES, v) { it.copy(hotBoostFavorites = v) }
     fun setHotTags(v: Boolean) = saveBool(KEY_HOT_TAGS, v) { it.copy(hotTags = v) }
+    fun setUpsetTags(v: Boolean) = saveBool(KEY_UPSET_TAGS, v) { it.copy(upsetTags = v) }
 
     fun setHotCheckMinutes(v: Int) {
         if (v !in HOT_CHECK_CHOICES) return
@@ -253,6 +257,7 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_HOT_LEAGUES = "hot_leagues"
         private const val KEY_HOT_FAVORITES = "hot_favorites"
         private const val KEY_HOT_TAGS = "hot_tags"
+        private const val KEY_UPSET_TAGS = "upset_tags"
         private const val KEY_HOT_MINUTES = "hot_minutes"
         val HOT_CHECK_CHOICES = listOf(15, 30, 60)
         const val TEXT_SCALE_MIN = 0.85f

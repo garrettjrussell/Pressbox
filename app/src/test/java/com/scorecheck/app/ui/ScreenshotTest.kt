@@ -171,7 +171,7 @@ class ScreenshotTest {
                         games.filter { it !== live }.forEach { GameCard(it, emptySet(), onClick = {}) }
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.size(width = 120.dp, height = 84.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}) }
-                            Box(Modifier.size(width = 180.dp, height = 120.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}, large = true) }
+                            Box(Modifier.size(width = 120.dp, height = 84.dp)) { com.scorecheck.app.ui.components.GridGameCard(games.first { it.state == com.scorecheck.app.data.GameState.FINAL }, emptySet(), onClick = {}) }
                         }
                     }
                 }

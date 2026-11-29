@@ -144,5 +144,19 @@ class HotnessTest {
         // Unranked beat #5 in college.
         assertTrue(Hotness.upsetResult(game(31, 28, 4, 0.0, state = GameState.FINAL, homeRank = 5), League.COLLEGE_FOOTBALL))
         assertFalse(Hotness.upsetAlert(game(31, 28, 4, 0.0, state = GameState.FINAL, homeRank = 5), League.COLLEGE_FOOTBALL))
+        // #15 beat #9: any lower-ranked winner is an upset; #9 beating #15 isn't.
+        assertTrue(Hotness.upsetResult(game(45, 10, 4, 0.0, state = GameState.FINAL, awayRank = 15, homeRank = 9), League.COLLEGE_FOOTBALL))
+        assertFalse(Hotness.upsetResult(game(10, 45, 4, 0.0, state = GameState.FINAL, awayRank = 15, homeRank = 9), League.COLLEGE_FOOTBALL))
+    }
+
+    @Test fun twoLosingTeamsRateLow() {
+        // Tied late, same game: two winning teams are hot, two losing teams aren't.
+        val good = Hotness.of(game(17, 17, 4, 120.0, awayRecord = "7-4", homeRecord = "8-3"), nfl)!!
+        val bad = Hotness.of(game(17, 17, 4, 120.0, awayRecord = "3-8", homeRecord = "4-7"), nfl)!!
+        assertTrue(good.isHot(HotSensitivity.NORMAL))
+        assertFalse(bad.isHot(HotSensitivity.NORMAL))
+        assertTrue(bad.score < good.score * 0.7)
+        // One losing team isn't enough to cool it.
+        assertEquals(good.score, Hotness.of(game(17, 17, 4, 120.0, awayRecord = "3-8", homeRecord = "8-3"), nfl)!!.score)
     }
 }

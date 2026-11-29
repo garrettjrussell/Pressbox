@@ -174,7 +174,8 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
             SettingsCard(
                 "Hot games",
                 summary = (if (settings.hotAlerts) "Alerts on · ${settings.hotSensitivity.label}" else "Alerts off") +
-                    if (settings.hotTags) " · tags on" else "",
+                    listOfNotNull("hot".takeIf { settings.hotTags }, "upset".takeIf { settings.upsetTags })
+                        .takeIf { it.isNotEmpty() }?.joinToString(" & ", prefix = " · ", postfix = " tags").orEmpty(),
             ) {
                 Hint(
                     "A live game gets hot when it's close and late, goes to overtime, or swings back and forth. " +
@@ -208,6 +209,12 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     subtitle = "Tag hot games and move them to the top of Live",
                     checked = settings.hotTags,
                     onChange = store::setHotTags,
+                )
+                SwitchRow(
+                    title = "Upset tags in scores",
+                    subtitle = "Upset alert when the favorite is losing, Upset when they lost",
+                    checked = settings.upsetTags,
+                    onChange = store::setUpsetTags,
                 )
                 SwitchRow(
                     title = "Boost my teams",

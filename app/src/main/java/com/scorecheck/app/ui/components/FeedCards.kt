@@ -119,7 +119,8 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, larg
                         HotTag(compact = true)
                         Spacer(Modifier.width(2.dp))
                     }
-                    if (game.id in LocalUpsetIds.current) {
+                    val upset = game.id in LocalUpsetIds.current
+                    if (upset && game.state != GameState.FINAL) {
                         UpsetTag(compact = true)
                         Spacer(Modifier.width(2.dp))
                     }
@@ -134,7 +135,20 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, larg
                         color = statusColor(game),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    // Finished upsets spell it out next to Final.
+                    if (upset && game.state == GameState.FINAL) {
+                        Spacer(Modifier.width(if (large) 6.dp else 4.dp))
+                        UpsetTag(compact = true)
+                        Text(
+                            "Upset",
+                            style = if (large) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = UpsetRed,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 // Favorite marker lives up here so team abbreviations keep their room.
                 if (game.involvesAny(favoriteIds)) {

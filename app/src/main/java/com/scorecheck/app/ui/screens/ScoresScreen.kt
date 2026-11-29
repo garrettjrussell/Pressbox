@@ -83,6 +83,8 @@ fun ScoresScreen(
     /** Hot games: how hot counts as hot; null hides the tags and keeps Live in time order. */
     hotSensitivity: com.scorecheck.app.data.HotSensitivity? = com.scorecheck.app.data.HotSensitivity.DEFAULT,
     hotBoostFavorites: Boolean = true,
+    /** Show Upset alert / Upset tags. */
+    showUpsets: Boolean = hotSensitivity != null,
     onGameClick: (Game) -> Unit,
 ) {
     val state by viewModel.scores.collectAsStateWithLifecycle()
@@ -99,8 +101,8 @@ fun ScoresScreen(
         }.toMap()
     }
     // Upsets: live games where the favorite is losing, finished ones the underdog won.
-    val upsetIds = remember(state.games, hotSensitivity) {
-        if (hotSensitivity == null) emptySet()
+    val upsetIds = remember(state.games, showUpsets) {
+        if (!showUpsets) emptySet()
         else state.games.filter { com.scorecheck.app.data.Hotness.upset(it, viewModel.league) }.map { it.id }.toSet()
     }
     // "Divisional" / "Conference" on every game it applies to, finished ones included.

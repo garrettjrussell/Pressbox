@@ -185,6 +185,7 @@ class SettingsStoreTest {
         store.setHotSensitivity(HotSensitivity.FEWER)
         store.toggleHotLeague(League.MLS)
         store.setHotTags(false)
+        store.setUpsetTags(false)
         store.setHotBoostFavorites(false)
         store.setHotCheckMinutes(30)
         store.setHotCheckMinutes(7)                    // not a choice: ignored
@@ -193,6 +194,7 @@ class SettingsStoreTest {
         assertEquals(HotSensitivity.FEWER, s.hotSensitivity)
         assertEquals(League.entries.toSet() - League.MLS, s.hotLeagues)
         assertEquals(false, s.hotTags)
+        assertEquals(false, s.upsetTags)
         assertEquals(false, s.hotBoostFavorites)
         assertEquals(30, s.hotCheckMinutes)
     }
