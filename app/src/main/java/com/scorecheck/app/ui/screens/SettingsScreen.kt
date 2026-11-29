@@ -171,7 +171,6 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     settings.font.label,
                     TextSize.nearest(settings.textScale).label,
                     "all capitals".takeIf { settings.allCaps },
-                    "bold winners".takeIf { settings.boldWinners },
                 ).joinToString(" · "),
             ) {
                 // Text first: font, capitals and size; then the colour theme.
@@ -241,13 +240,6 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                         ThemeMode.BLACK -> "Pressbox on true black, which saves power on OLED screens."
                     },
                     top = 4.dp,
-                )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                SwitchRow(
-                    title = "Bold winners",
-                    subtitle = "Show the winning team and score in bold amber",
-                    checked = settings.boldWinners,
-                    onChange = store::setBoldWinners,
                 )
             }
         }

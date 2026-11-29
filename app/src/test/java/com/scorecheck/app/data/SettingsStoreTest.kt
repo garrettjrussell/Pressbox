@@ -173,10 +173,4 @@ class SettingsStoreTest {
         assertEquals(TextSize.DEFAULT, TextSize.NORMAL)
     }
 
-    @Test fun boldWinnersPersists() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(false, SettingsStore(context).settings.value.boldWinners)
-        SettingsStore(context).setBoldWinners(true)
-        assertEquals(true, SettingsStore(context).settings.value.boldWinners)
-    }
 }

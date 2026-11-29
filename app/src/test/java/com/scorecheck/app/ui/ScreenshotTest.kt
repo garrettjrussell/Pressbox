@@ -196,8 +196,8 @@ class ScreenshotTest {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games.filter { it.state == com.scorecheck.app.data.GameState.FINAL }
         compose.setContent {
             Column(Modifier.background(Color.Black)) {
-                listOf(false, true).forEach { bold ->
-                    PressboxTheme(mode = ThemeMode.PRESS_BOX, boldWinners = bold) {
+                listOf(ThemeMode.PRESS_BOX, ThemeMode.BLACK).forEach { mode ->
+                    PressboxTheme(mode = mode) {
                         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp)) {
                             games.forEach { GameCard(it, emptySet(), onClick = {}) }
                         }

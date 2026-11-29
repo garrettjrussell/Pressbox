@@ -42,12 +42,10 @@ fun PressboxTheme(
     textScale: Float = com.scorecheck.app.data.SettingsStore.TEXT_SCALE_DEFAULT,
     /** Show all text in capitals. */
     allCaps: Boolean = false,
-    /** Winners of finished games in bold. */
-    boldWinners: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = remember(mode) { pressBoxScheme(surfacesFor(mode)) }
-    val gameColors = remember(mode, boldWinners) { gameColorsFor(mode).copy(boldWinners = boldWinners) }
+    val gameColors = remember(mode) { gameColorsFor(mode) }
     // The chosen typeface, with every score in tabular figures so numbers don't shift.
     val typography = remember(font) { tabularTypography(fontFamilyOf(font), letterSpacingAdjust(font)) }
     val density = LocalDensity.current
@@ -193,10 +191,8 @@ data class GameColors(
     val finalContainer: Color,
     /** Upcoming games: a lighter grey than finished ones. */
     val preContainer: Color,
-    /** Winning team and score in finished games. */
+    /** Winning team and score in finished games, always in bold. */
     val winnerText: Color = PressBoxAmber,
-    /** Set from Settings: winners also in bold. */
-    val boldWinners: Boolean = false,
 )
 
 /** The live clock and live dot. */

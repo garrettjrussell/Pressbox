@@ -80,11 +80,11 @@ private fun statusColor(game: Game): Color = when (game.state) {
     else -> MaterialTheme.colorScheme.onSurface
 }
 
-/** Finished games: normal weight, except winners in bold when that setting is on. */
+/** Finished games: winners in bold, everyone else at normal weight. */
 @Composable
 private fun finalWeight(team: TeamScore, game: Game, otherwise: FontWeight): FontWeight = when {
     game.state != GameState.FINAL -> otherwise
-    team.isWinner && com.scorecheck.app.ui.theme.LocalGameColors.current.boldWinners -> FontWeight.Bold
+    team.isWinner -> FontWeight.Bold
     else -> FontWeight.Normal
 }
 

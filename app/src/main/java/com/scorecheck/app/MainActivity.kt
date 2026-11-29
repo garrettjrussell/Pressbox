@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
-                PressboxTheme(mode = settings.themeMode, font = settings.font, textScale = settings.textScale, allCaps = settings.allCaps, boldWinners = settings.boldWinners) {
+                PressboxTheme(mode = settings.themeMode, font = settings.font, textScale = settings.textScale, allCaps = settings.allCaps) {
                     AppBackdrop(settings.themeMode) { HomeScreen(settings, store) }
                 }
             }

@@ -101,8 +101,6 @@ data class Settings(
     val textScale: Float = SettingsStore.TEXT_SCALE_DEFAULT,
     /** Show every label in capital letters, whatever the font. */
     val allCaps: Boolean = false,
-    /** Winners of finished games in bold amber, not just amber. */
-    val boldWinners: Boolean = false,
 ) {
     fun feedViewFor(league: League): FeedView = feedViews[league] ?: feedView
 
@@ -129,7 +127,6 @@ class SettingsStore internal constructor(context: Context) {
             font = prefs.enum(KEY_FONT, AppFont.DEFAULT),
             textScale = prefs.getFloat(KEY_TEXT_SCALE, TEXT_SCALE_DEFAULT).coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
             allCaps = prefs.getBoolean(KEY_ALL_CAPS, false),
-            boldWinners = prefs.getBoolean(KEY_BOLD_WINNERS, false),
             feedViews = League.entries.mapNotNull { l ->
                 prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
                     ?.let { n -> FeedView.entries.firstOrNull { it.name == n } }
@@ -143,11 +140,6 @@ class SettingsStore internal constructor(context: Context) {
     fun setDetailRefresh(v: RefreshInterval) = save(KEY_DETAIL, v) { it.copy(detailRefresh = v) }
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
     fun setFont(v: AppFont) = save(KEY_FONT, v) { it.copy(font = v) }
-
-    fun setBoldWinners(v: Boolean) {
-        prefs.edit().putBoolean(KEY_BOLD_WINNERS, v).apply()
-        _settings.update { it.copy(boldWinners = v) }
-    }
 
     fun setAllCaps(v: Boolean) {
         prefs.edit().putBoolean(KEY_ALL_CAPS, v).apply()
@@ -214,7 +206,6 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_FONT = "font"
         private const val KEY_TEXT_SCALE = "text_scale"
         private const val KEY_ALL_CAPS = "all_caps"
-        private const val KEY_BOLD_WINNERS = "bold_winners"
         const val TEXT_SCALE_MIN = 0.85f
         /** New installs start at Normal: 90% of the phone's text size. */
         const val TEXT_SCALE_DEFAULT = 0.9f
