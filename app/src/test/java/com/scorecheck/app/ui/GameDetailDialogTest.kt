@@ -18,7 +18,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import com.scorecheck.app.data.GameSummaryParser
 import com.scorecheck.app.ui.screens.GameDetailDialog
-import com.scorecheck.app.ui.theme.ScorecastTheme
+import com.scorecheck.app.ui.theme.PressboxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,7 +47,7 @@ class GameDetailDialogTest {
     private fun showDialog() {
         compose.setContent {
             var open by mutableStateOf(true)
-            ScorecastTheme() {
+            PressboxTheme() {
                 if (open) {
                     GameDetailDialog(
                         favoriteIds = favorites,
@@ -168,7 +168,7 @@ class GameDetailDialogTest {
         var fieldRefreshes = 0
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            ScorecastTheme() {
+            PressboxTheme() {
                 GameDetailDialog(
                     state = DetailUiState(game = live, detail = detail.copy(game = live), loading = false),
                     onDismiss = {},

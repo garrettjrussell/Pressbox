@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Scorecast"
+rootProject.name = "Pressbox"
 include(":app")

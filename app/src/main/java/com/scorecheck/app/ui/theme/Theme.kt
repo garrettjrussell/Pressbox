@@ -15,17 +15,15 @@ import androidx.compose.ui.text.TextStyle
 import com.scorecheck.app.R
 import com.scorecheck.app.data.AppFont
 import com.scorecheck.app.data.ThemeMode
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 
 /*
- * Press Box, designed with unslop by Damir Sokolovsky (@heydamir, CC BY 4.0).
+ * Pressbox, designed with unslop by Damir Sokolovsky (@heydamir, CC BY 4.0).
  * Direction: live and final scores read in quick glances during games; steady, exact, a little
  * floodlit; the world is a stadium press box at night. Graphite surfaces with no tint, three text
  * roles, and one accent, scoreboard amber, kept for the winner and the favorite star; live games
@@ -37,7 +35,7 @@ import androidx.compose.ui.unit.sp
  *  - [ThemeMode.BLACK]: the same theme on true black, for OLED screens.
  */
 @Composable
-fun ScorecastTheme(
+fun PressboxTheme(
     mode: ThemeMode = ThemeMode.DEFAULT,
     font: AppFont = AppFont.DEFAULT,
     /** Multiplies the phone's font size: every sp in the app, cards and gamecast included. */
@@ -143,36 +141,14 @@ private fun pressBoxScheme(s: Surfaces): ColorScheme = darkColorScheme(
     surfaceContainerHighest = s.raisedMore,
 )
 
-/** The bundled font files for each choice; null = the system's Roboto. */
-@OptIn(ExperimentalTextApi::class)
-fun fontFamilyOf(font: AppFont): FontFamily? {
-    // Variable fonts: one file, with the weight axis set per weight.
-    fun variable(res: Int) = FontFamily(
-        listOf(400, 500, 600, 700).map { w ->
-            Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-        }
-    )
+/** The bundled font files for each choice. */
+fun fontFamilyOf(font: AppFont): FontFamily {
     return when (font) {
-        AppFont.ROBOTO -> null
-        AppFont.OSWALD -> variable(R.font.oswald)
-        AppFont.BARLOW -> FontFamily(
-            Font(R.font.barlow_semi_condensed_400, FontWeight.Normal),
-            Font(R.font.barlow_semi_condensed_500, FontWeight.Medium),
-            Font(R.font.barlow_semi_condensed_600, FontWeight.SemiBold),
-            Font(R.font.barlow_semi_condensed_700, FontWeight.Bold),
-        )
         AppFont.CHAKRA -> FontFamily(
             Font(R.font.chakra_petch_400, FontWeight.Normal),
             Font(R.font.chakra_petch_500, FontWeight.Medium),
             Font(R.font.chakra_petch_600, FontWeight.SemiBold),
             Font(R.font.chakra_petch_700, FontWeight.Bold),
-        )
-        AppFont.EXO -> variable(R.font.exo2)
-        AppFont.KANIT -> FontFamily(
-            Font(R.font.kanit_400, FontWeight.Normal),
-            Font(R.font.kanit_500, FontWeight.Medium),
-            Font(R.font.kanit_600, FontWeight.SemiBold),
-            Font(R.font.kanit_700, FontWeight.Bold),
         )
         // No medium weight: 500 uses the semibold file.
         AppFont.TITILLIUM -> FontFamily(
@@ -181,8 +157,6 @@ fun fontFamilyOf(font: AppFont): FontFamily? {
             Font(R.font.titillium_web_600, FontWeight.SemiBold),
             Font(R.font.titillium_web_700, FontWeight.Bold),
         )
-        // Capitals only, in one weight; heavier styles use the same file.
-        AppFont.BEBAS -> FontFamily(Font(R.font.bebas_neue, FontWeight.Normal))
     }
 }
 
@@ -193,11 +167,11 @@ private fun letterSpacingAdjust(font: AppFont): Float = when (font) {
 }
 
 /** Every text style in [family] (or the default), with tabular figures ("tnum"). */
-private fun tabularTypography(family: FontFamily?, trackingSp: Float = 0f): Typography {
+private fun tabularTypography(family: FontFamily, trackingSp: Float = 0f): Typography {
     val t = Typography()
     fun TextStyle.tnum() = copy(
         fontFeatureSettings = "tnum",
-        fontFamily = family ?: fontFamily,
+        fontFamily = family,
         letterSpacing = if (trackingSp == 0f || letterSpacing == androidx.compose.ui.unit.TextUnit.Unspecified) letterSpacing
             else (letterSpacing.value + trackingSp).sp,
     )

@@ -8,7 +8,7 @@ import com.scorecheck.app.data.ThemeMode
 import com.scorecheck.app.ui.theme.GameColors
 import com.scorecheck.app.ui.theme.LiveGreen
 import com.scorecheck.app.ui.theme.LocalGameColors
-import com.scorecheck.app.ui.theme.ScorecastTheme
+import com.scorecheck.app.ui.theme.PressboxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Two themes: Press Box in graphite, and the same theme on true black. */
+/** Two themes: Pressbox in graphite, and the same theme on true black. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ThemeTest {
@@ -30,8 +30,8 @@ class ThemeTest {
 
     private fun render() {
         compose.setContent {
-            ScorecastTheme(ThemeMode.PRESS_BOX) { pressBox = MaterialTheme.colorScheme; pressBoxGame = LocalGameColors.current }
-            ScorecastTheme(ThemeMode.BLACK) { black = MaterialTheme.colorScheme; blackGame = LocalGameColors.current }
+            PressboxTheme(ThemeMode.PRESS_BOX) { pressBox = MaterialTheme.colorScheme; pressBoxGame = LocalGameColors.current }
+            PressboxTheme(ThemeMode.BLACK) { black = MaterialTheme.colorScheme; blackGame = LocalGameColors.current }
         }
         compose.waitForIdle()
     }
@@ -46,7 +46,7 @@ class ThemeTest {
         render()
         assertEquals(Color.Black, black.background)
         assertEquals(Color.Black, black.surface)
-        // Everything but the surfaces matches Press Box.
+        // Everything but the surfaces matches Pressbox.
         assertEquals(pressBox.primary, black.primary)
         assertEquals(pressBox.tertiary, black.tertiary)
         assertEquals(pressBox.onSurface, black.onSurface)
@@ -66,7 +66,7 @@ class ThemeTest {
         val fonts = com.scorecheck.app.data.AppFont.entries
         val seen = mutableMapOf<com.scorecheck.app.data.AppFont, androidx.compose.material3.Typography>()
         compose.setContent {
-            fonts.forEach { font -> ScorecastTheme(ThemeMode.PRESS_BOX, font) { seen[font] = MaterialTheme.typography } }
+            fonts.forEach { font -> PressboxTheme(ThemeMode.PRESS_BOX, font) { seen[font] = MaterialTheme.typography } }
         }
         compose.waitForIdle()
         for (font in fonts) {

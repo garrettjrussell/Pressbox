@@ -47,12 +47,12 @@ android {
         signingConfigs.getByName("debug")
     }
 
-    // Name the installable file after the app, e.g. Scorecast-0.1.0.apk, instead of app-debug.apk.
+    // Name the installable file after the app, e.g. Pressbox-0.1.0.apk, instead of app-debug.apk.
     applicationVariants.all {
         val variant = this
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "Scorecast-${variant.versionName}.apk"
+                "Pressbox-${variant.versionName}.apk"
         }
     }
 

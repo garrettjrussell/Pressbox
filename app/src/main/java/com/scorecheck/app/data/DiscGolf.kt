@@ -297,7 +297,7 @@ open class DiscGolfRepository {
             conn.requestMethod = "POST"
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-            conn.setRequestProperty("User-Agent", "Scorecast-Android")
+            conn.setRequestProperty("User-Agent", "Pressbox-Android")
             conn.outputStream.use { it.write(form.toByteArray()) }
             val code = conn.responseCode
             if (code !in 200..299) throw IOException("DGPT returned HTTP $code")
@@ -313,7 +313,7 @@ open class DiscGolfRepository {
             conn.connectTimeout = 10_000
             conn.readTimeout = 20_000
             conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("User-Agent", "Scorecast-Android")
+            conn.setRequestProperty("User-Agent", "Pressbox-Android")
             val code = conn.responseCode
             if (code !in 200..299) throw IOException("PDGA returned HTTP $code")
             return conn.inputStream.bufferedReader().use { it.readText() }

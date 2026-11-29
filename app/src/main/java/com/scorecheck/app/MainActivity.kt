@@ -70,7 +70,7 @@ import com.scorecheck.app.ui.screens.Periods
 import com.scorecheck.app.ui.screens.ScoresScreen
 import com.scorecheck.app.ui.screens.SettingsScreen
 import com.scorecheck.app.ui.theme.AppBackdrop
-import com.scorecheck.app.ui.theme.ScorecastTheme
+import com.scorecheck.app.ui.theme.PressboxTheme
 import androidx.compose.material3.TopAppBarDefaults
 
 class MainActivity : ComponentActivity() {
@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
-                ScorecastTheme(mode = settings.themeMode, font = settings.font, textScale = settings.textScale, allCaps = settings.allCaps, boldWinners = settings.boldWinners) {
+                PressboxTheme(mode = settings.themeMode, font = settings.font, textScale = settings.textScale, allCaps = settings.allCaps, boldWinners = settings.boldWinners) {
                     AppBackdrop(settings.themeMode) { HomeScreen(settings, store) }
                 }
             }

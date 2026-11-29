@@ -26,7 +26,7 @@ import com.scorecheck.app.data.ScoreboardParser
 import com.scorecheck.app.ui.components.GameCard
 import com.scorecheck.app.ui.components.SectionHeader
 import com.scorecheck.app.ui.screens.gameDetailItems
-import com.scorecheck.app.ui.theme.ScorecastTheme
+import com.scorecheck.app.ui.theme.PressboxTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Scoreboard
 import androidx.compose.material.icons.filled.Settings
@@ -87,7 +87,7 @@ class ScreenshotTest {
         store.setThemeMode(ThemeMode.PRESS_BOX)
         compose.setContent {
             val settings by store.settings.collectAsState()
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 Scaffold { padding -> SettingsScreen(settings, store, padding) }
             }
         }
@@ -99,16 +99,15 @@ class ScreenshotTest {
         val store = SettingsStore(compose.activity)
         compose.setContent {
             val settings by store.settings.collectAsState()
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX, font = settings.font) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX, font = settings.font) {
                 Scaffold { padding -> SettingsScreen(settings, store, padding) }
             }
         }
         // Cards start folded with a one-line summary; open two of them.
-        compose.onNodeWithText("Chakra Petch · Small").assertExists()
+        compose.onNodeWithText("Pressbox · Chakra Petch · Normal").assertExists()
         compose.onNodeWithText("Theme").performClick()
-        compose.onNodeWithText("Text").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Show every label in capital letters, with any font").assertExists()
+        compose.onNodeWithText("Show every label in capital letters, with either font").assertExists()
         save("font_settings")
     }
 
@@ -120,12 +119,10 @@ class ScreenshotTest {
             Column(Modifier.background(Color.Black)) {
                 listOf(
                     Triple(com.scorecheck.app.data.AppFont.CHAKRA, 1f, false),
-                    Triple(com.scorecheck.app.data.AppFont.KANIT, 1f, false),
-                    Triple(com.scorecheck.app.data.AppFont.EXO, 1f, false),
                     Triple(com.scorecheck.app.data.AppFont.TITILLIUM, 1f, false),
-                    Triple(com.scorecheck.app.data.AppFont.BARLOW, 1f, true),
+                    Triple(com.scorecheck.app.data.AppFont.CHAKRA, 1f, true),
                 ).forEach { (font, scale, caps) ->
-                    ScorecastTheme(mode = ThemeMode.PRESS_BOX, font = font, textScale = scale, allCaps = caps) {
+                    PressboxTheme(mode = ThemeMode.PRESS_BOX, font = font, textScale = scale, allCaps = caps) {
                         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             SectionHeader("${font.label}" + if (caps) " · all capitals" else "")
                             games.take(2).forEach { GameCard(it, setOf("194"), onClick = {}) }
@@ -140,7 +137,7 @@ class ScreenshotTest {
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun scoringIcons() {
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 androidx.compose.foundation.layout.Row(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -158,7 +155,7 @@ class ScreenshotTest {
 
     private fun standingsShot(state: com.scorecheck.app.ui.StandingsUiState, league: com.scorecheck.app.data.League, name: String) {
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     com.scorecheck.app.ui.screens.StandingsCard(
                         state, league,
@@ -225,7 +222,7 @@ class ScreenshotTest {
         )
         val detail = base.copy(scoringPlays = plays)
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     androidx.compose.foundation.lazy.LazyColumn(Modifier.padding(12.dp)) {
                         gameDetailItems(detail)
@@ -242,7 +239,7 @@ class ScreenshotTest {
         compose.setContent {
             Column(Modifier.background(Color.Black)) {
                 listOf(false, true).forEach { bold ->
-                    ScorecastTheme(mode = ThemeMode.PRESS_BOX, boldWinners = bold) {
+                    PressboxTheme(mode = ThemeMode.PRESS_BOX, boldWinners = bold) {
                         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp)) {
                             games.forEach { GameCard(it, emptySet(), onClick = {}) }
                         }
@@ -253,7 +250,7 @@ class ScreenshotTest {
         save("bold_winners")
     }
 
-    /** Press Box (designed with unslop): the CFB tab, then a live game's pop-up. */
+    /** Pressbox (designed with unslop): the CFB tab, then a live game's pop-up. */
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun pressBoxScores() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
@@ -264,7 +261,7 @@ class ScreenshotTest {
         val vm = ScoresViewModel(app, repo)
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     topBar = { com.scorecheck.app.SportTabs(selected = com.scorecheck.app.data.Sport.COLLEGE_FOOTBALL, onSelect = {}) },
@@ -285,7 +282,7 @@ class ScreenshotTest {
         val live = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.field != null }
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!.let { it.copy(game = it.game.copy(state = com.scorecheck.app.data.GameState.LIVE, statusDetail = live.statusDetail)) }
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
                     GameDetailCard(
                         state = DetailUiState(game = live, detail = detail, loading = false),
@@ -309,7 +306,7 @@ class ScreenshotTest {
                 androidx.compose.ui.platform.LocalInspectionMode provides true,
                 coil3.compose.LocalAsyncImagePreviewHandler provides coil3.compose.AsyncImagePreviewHandler { stand().asImage() },
             ) {
-            ScorecastTheme(mode = mode) {
+            PressboxTheme(mode = mode) {
                 Column(
                     Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -336,7 +333,7 @@ class ScreenshotTest {
         // Repeat the fixture games so the grid shows several rows.
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 LazyVerticalGrid(
                     columns = view.columns,
                     contentPadding = PaddingValues(16.dp),
@@ -358,7 +355,7 @@ class ScreenshotTest {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val games = board.games + board.games.map { it.copy(id = it.id + "b") }
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.PRESS_BOX) {
                     Scaffold(
                         containerColor = Color.Transparent,
@@ -401,7 +398,7 @@ class ScreenshotTest {
         )
         val winners = com.scorecheck.app.data.PdgaParser.winners(fixture("pdga_top_players.json"))
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 com.scorecheck.app.ui.theme.AppBackdrop(ThemeMode.PRESS_BOX) {
                     androidx.compose.runtime.CompositionLocalProvider(
                         androidx.compose.ui.platform.LocalInspectionMode provides true,
@@ -437,7 +434,7 @@ class ScreenshotTest {
         val rd = com.scorecheck.app.data.PdgaParser.round(fixture("pdga_round_final.json"), "MPO", 3)!!
         val summary = com.scorecheck.app.data.DgEventSummary("96402", ev.name, ev.startDate, ev.endDate, "ES", ev.tierLabel, ev.location, 136)
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF222222)), contentAlignment = Alignment.Center) {
                     com.scorecheck.app.ui.screens.DiscGolfEventCard(
                         state = com.scorecheck.app.ui.DgEventState(summary, ev, "MPO", 3, rd, loading = false, winners = mapOf("MPO" to rd.players.first())),
@@ -558,14 +555,14 @@ class ScreenshotTest {
 
     @Composable
     private fun ScorecheckThemeAlias(content: @Composable () -> Unit) =
-        ScorecastTheme(mode = ThemeMode.BLACK) {
+        PressboxTheme(mode = ThemeMode.BLACK) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
         }
 
     @Config(qualifiers = "w400dp-h120dp-xhdpi")
     @Test fun sportTabs() {
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 com.scorecheck.app.SportTabs(
                     selected = com.scorecheck.app.data.Sport.DISC_GOLF,
                     onSelect = {},
@@ -581,7 +578,7 @@ class ScreenshotTest {
         val store = SettingsStore(compose.activity)
         compose.setContent {
             val settings by store.settings.collectAsState()
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 2) }) { padding ->
                     SettingsScreen(settings.copy(themeMode = ThemeMode.PRESS_BOX, favorites = listOf(FavoriteTeam("194", "Ohio State", null), FavoriteTeam("130", "Michigan", null))), store, padding)
                 }
@@ -594,7 +591,7 @@ class ScreenshotTest {
     @Test fun blackTheme() {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.BLACK) {
+            PressboxTheme(mode = ThemeMode.BLACK) {
                 Scaffold(bottomBar = { SampleNavBar(selected = 0) }) { padding ->
                     Column(
                         Modifier.padding(padding).padding(16.dp),
@@ -624,7 +621,7 @@ class ScreenshotTest {
         val live = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.field != null }
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!.let { it.copy(game = it.game.copy(state = com.scorecheck.app.data.GameState.LIVE, statusDetail = live.statusDetail)) }
         compose.setContent {
-            ScorecastTheme() {
+            PressboxTheme() {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         GameCard(live, emptySet(), onClick = {})
@@ -647,7 +644,7 @@ class ScreenshotTest {
         val team = ScoreboardParser.parse(fixture("scoreboard.json")).games.first().home
         val current = schedule.games[schedule.focusIndex].id
         compose.setContent {
-            ScorecastTheme() {
+            PressboxTheme() {
                 Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                     com.scorecheck.app.ui.screens.TeamScheduleCard(
                         com.scorecheck.app.ui.ScheduleUiState(team, schedule, loading = false), current, onDismiss = {},
@@ -662,7 +659,7 @@ class ScreenshotTest {
         val board = ScoreboardParser.parse(fixture("scoreboard.json"))
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            ScorecastTheme() {
+            PressboxTheme() {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     // Note: Robolectric doesn't render RenderEffect, so the real app's background blur isn't visible here.
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -685,7 +682,7 @@ class ScreenshotTest {
     @Test fun gameDetailPopupPregame() {
         val pre = ScoreboardParser.parse(fixture("scoreboard.json")).games.first { it.id == "403" }
         compose.setContent {
-            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF333333)), contentAlignment = Alignment.Center) {
                     GameDetailCard(
                         state = DetailUiState(
@@ -706,7 +703,7 @@ class ScreenshotTest {
     @Test fun gameDetail() {
         val detail = GameSummaryParser.parse("401", fixture("summary.json"))!!
         compose.setContent {
-            ScorecastTheme() {
+            PressboxTheme() {
                 LazyColumn(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                     contentPadding = PaddingValues(16.dp),

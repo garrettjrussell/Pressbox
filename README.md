@@ -1,4 +1,4 @@
-# Scorecast
+# Pressbox
 
 A native Android scores app with seven sports, each a tab across the top: **CFB** (college
 football, FBS), the **NFL**, **CBB** (men's college basketball, Division I), the **NBA**,
@@ -9,7 +9,7 @@ pop-up card with the details; fling it away in any direction to close it.
 Football, basketball, baseball and soccer scores come from ESPN's public scoreboard and disc golf from PDGA Live, with
 event logos from DGPT.com. None of these need an account or an API key.
 
-**[Download Scorecast.apk](https://github.com/garrettjrussell/Scorecast/raw/main/Scorecast.apk)** (signed release build; see [Install](#install))
+**[Download Pressbox.apk](https://github.com/garrettjrussell/Scorecast/raw/main/Pressbox.apk)** (signed release build; see [Install](#install))
 
 ## What's in it
 
@@ -43,15 +43,14 @@ event logos from DGPT.com. None of these need an account or an API key.
   results and upcoming games.
 - **Favorites** for teams and tournaments, kept per sport.
 - **Settings**: tab order (up/down arrows), refresh intervals (30 seconds by default) and two themes:
-  Press Box (graphite greys with one scoreboard-amber accent for winners and favorites; live
-  games stay blue) and OLED Black, the same theme on true black. Press Box was designed with
+  Pressbox (graphite greys with one scoreboard-amber accent for winners and favorites; live
+  games stay blue) and OLED Black, the same theme on true black. Pressbox was designed with
   [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
-  Text options: eight fonts (Roboto, Barlow Semi Condensed, Chakra Petch, Oswald, Kanit, Exo 2,
-  Titillium Web and the all-capitals Bebas Neue), bundled under the SIL Open Font License
-  (licenses in `app/src/main/assets/font-licenses`); an all-capitals switch for any font; and a
-  text size slider with named stops: Small (85%, the default), Normal (90%), Large (100%), Larger
-  (115%) and Largest (130%). Chakra Petch at Small is the default. Each Settings section is
-  its own card, folded by default with a one-line summary; tap a card's title to open it.
+  The Theme card also holds the text options: Chakra Petch (default) or Titillium Web, bundled
+  under the SIL Open Font License (licenses in `app/src/main/assets/font-licenses`); an
+  all-capitals switch; and a text size slider: Small (85%), Normal (90%, default), Large (100%),
+  Larger (115%), Largest (130%). Each Settings section is its own card, folded by default with a
+  one-line summary; tap a card's title to open it.
 
 ## Repository layout
 
@@ -61,12 +60,13 @@ event logos from DGPT.com. None of these need an account or an API key.
 | `app/src/main/java/.../data/` | ESPN, PDGA Live and DGPT.com feeds and their parsers; settings and on-phone caches |
 | `app/src/main/java/.../ui/screens/` | Scores, Disc Golf, game and tournament pop-ups, Settings |
 | `app/src/main/java/.../ui/components/` | Game cards, grid tiles, filters, navigation bar, logo colours |
-| `app/src/main/java/.../ui/theme/` | Press Box and OLED Black themes and game colours |
+| `app/src/main/java/.../ui/theme/` | Pressbox and OLED Black themes and game colours |
 | `app/src/main/res/` | Launcher icon (lightbulb scoreboard), DGPT and PDGA badges |
 | `app/src/test/` | Unit and screenshot tests with trimmed copies of real ESPN, PDGA and DGPT responses |
 | `gradle/libs.versions.toml` | Library versions |
 
-The code package is still `com.scorecheck.app`, the app's original name. Changing it would
+The app was called Scorecheck, then Scorecast, and is now Pressbox. The code package is still
+`com.scorecheck.app`, the original name. Changing it would
 make Android treat new builds as a different app, so it stays.
 
 ## Build
@@ -74,7 +74,7 @@ make Android treat new builds as a different app, so it stays.
 Needs JDK 17+ and the Android SDK (API 35). Or open the folder in Android Studio.
 
 ```
-./gradlew assembleRelease     # app/build/outputs/apk/release/Scorecast-<version>.apk
+./gradlew assembleRelease     # app/build/outputs/apk/release/Pressbox-<version>.apk
 ./gradlew testDebugUnitTest   # tests; screenshots land in app/build/screenshots
 ```
 
@@ -88,7 +88,7 @@ copy signed with the real key.
 
 ## Install
 
-On the phone, open the [download link](https://github.com/garrettjrussell/Scorecast/raw/main/Scorecast.apk) in a web browser such as Chrome. Use the browser rather than the GitHub app,
+On the phone, open the [download link](https://github.com/garrettjrussell/Scorecast/raw/main/Pressbox.apk) in a web browser such as Chrome. Use the browser rather than the GitHub app,
 which shows the file instead of downloading it. Then open the downloaded file. Android may
 ask once to allow installs from your browser, and Play Protect may offer to scan it.
 
@@ -96,7 +96,7 @@ New versions install over the old one and keep favorites and settings. The file 
 replaced with each update; Settings → About shows which version you have.
 
 To publish a new build: `./gradlew assembleRelease`, then copy
-`app/build/outputs/apk/release/Scorecast-<version>.apk` over `Scorecast.apk` and commit it.
+`app/build/outputs/apk/release/Pressbox-<version>.apk` over `Pressbox.apk` and commit it.
 
 ## Notes
 

@@ -23,9 +23,9 @@ enum class RefreshInterval(val label: String, val millis: Long?) {
     }
 }
 
-/** Press Box in graphite, or the same theme on true black. Older saved themes fall back to Press Box. */
+/** Pressbox in graphite, or the same theme on true black. Older saved themes fall back to Pressbox. */
 enum class ThemeMode(val label: String) {
-    PRESS_BOX("Press Box"),
+    PRESS_BOX("Pressbox"),
     BLACK("OLED Black");
 
     companion object {
@@ -33,7 +33,7 @@ enum class ThemeMode(val label: String) {
     }
 }
 
-/** Named text sizes, as multiples of the phone's own size. Small is the default. */
+/** Named text sizes, as multiples of the phone's own size. Normal is the default. */
 enum class TextSize(val label: String, val scale: Float) {
     SMALL("Small", 0.85f),
     NORMAL("Normal", 0.9f),
@@ -42,22 +42,18 @@ enum class TextSize(val label: String, val scale: Float) {
     LARGEST("Largest", 1.3f);
 
     companion object {
+        val DEFAULT = NORMAL
+
         /** The named size closest to [scale] (sizes saved by older versions snap to one). */
         fun nearest(scale: Float): TextSize = entries.minBy { kotlin.math.abs(it.scale - scale) }
     }
 }
 
-/** The app's typeface. Every one keeps tabular figures so scores don't shift. Fonts removed in
- * later versions (Inter, Geist, Manrope, Plus Jakarta Sans) fall back to the default. */
+/** The app's typeface. Both keep tabular figures so scores don't shift. Fonts offered by earlier
+ * versions (Roboto, Barlow, Oswald, Kanit, Exo 2, Bebas Neue and others) fall back to the default. */
 enum class AppFont(val label: String, val note: String) {
-    ROBOTO("Roboto", "Android's standard"),
-    BARLOW("Barlow Semi Condensed", "Sporty, narrow"),
     CHAKRA("Chakra Petch", "Blocky, squared"),
-    OSWALD("Oswald", "Tall, athletic"),
-    KANIT("Kanit", "Bold, broadcast"),
-    EXO("Exo 2", "Sleek, futuristic"),
-    TITILLIUM("Titillium Web", "Clean, motorsport"),
-    BEBAS("Bebas Neue", "All capitals");
+    TITILLIUM("Titillium Web", "Clean, motorsport");
 
     companion object {
         val DEFAULT = CHAKRA
@@ -220,8 +216,8 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_ALL_CAPS = "all_caps"
         private const val KEY_BOLD_WINNERS = "bold_winners"
         const val TEXT_SCALE_MIN = 0.85f
-        /** New installs start compact: 85% of the phone's text size. */
-        const val TEXT_SCALE_DEFAULT = 0.85f
+        /** New installs start at Normal: 90% of the phone's text size. */
+        const val TEXT_SCALE_DEFAULT = 0.9f
         const val TEXT_SCALE_MAX = 1.3f
 
 

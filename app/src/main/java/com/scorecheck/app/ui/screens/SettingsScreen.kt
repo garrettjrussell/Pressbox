@@ -164,38 +164,21 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         }
 
         item(key = "theme") {
-            SettingsCard("Theme", summary = settings.themeMode.label + if (settings.boldWinners) " · bold winners" else "") {
-                ThemeMode.entries.forEach { mode ->
-                    RadioRow(selected = settings.themeMode == mode, onClick = { store.setThemeMode(mode) }) {
-                        Text(mode.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-                Hint(
-                    when (settings.themeMode) {
-                        ThemeMode.PRESS_BOX -> "Graphite greys with one scoreboard-amber accent for winners and favorites."
-                        ThemeMode.BLACK -> "Press Box on true black, which saves power on OLED screens."
-                    },
-                    top = 4.dp,
-                )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                SwitchRow(
-                    title = "Bold winners",
-                    subtitle = "Show the winning team and score in bold amber",
-                    checked = settings.boldWinners,
-                    onChange = store::setBoldWinners,
-                )
-            }
-        }
-
-        item(key = "text") {
             SettingsCard(
-                "Text",
-                summary = "${settings.font.label} · ${TextSize.nearest(settings.textScale).label}" + if (settings.allCaps) " · all capitals" else "",
+                "Theme",
+                summary = listOfNotNull(
+                    settings.themeMode.label,
+                    settings.font.label,
+                    TextSize.nearest(settings.textScale).label,
+                    "all capitals".takeIf { settings.allCaps },
+                    "bold winners".takeIf { settings.boldWinners },
+                ).joinToString(" · "),
             ) {
+                // Text first: font, capitals and size; then the colour theme.
                 SubHeader("Font")
                 // Each name is drawn in its own typeface, so the list doubles as a preview.
                 AppFont.entries.forEach { font ->
-                    val family = fontFamilyOf(font) ?: FontFamily.Default
+                    val family = fontFamilyOf(font)
                     RadioRow(selected = settings.font == font, onClick = { store.setFont(font) }, height = 52.dp) {
                         Column(Modifier.weight(1f)) {
                             Text(
@@ -213,7 +196,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 SwitchRow(
                     title = "All capitals",
-                    subtitle = "Show every label in capital letters, with any font",
+                    subtitle = "Show every label in capital letters, with either font",
                     checked = settings.allCaps,
                     onChange = store::setAllCaps,
                 )
@@ -225,7 +208,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Text size", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                     Text(
-                        size.label + if (size == TextSize.SMALL) " (default)" else "",
+                        size.label + if (size == TextSize.DEFAULT) " (default)" else "",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -241,9 +224,31 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     )
                     Text("A", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (size != TextSize.SMALL) {
+                if (size != TextSize.DEFAULT) {
                     TextButton(onClick = { store.setTextScale(SettingsStore.TEXT_SCALE_DEFAULT) }) { Text("Reset to default") }
                 }
+
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SubHeader("Colours")
+                ThemeMode.entries.forEach { mode ->
+                    RadioRow(selected = settings.themeMode == mode, onClick = { store.setThemeMode(mode) }) {
+                        Text(mode.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+                Hint(
+                    when (settings.themeMode) {
+                        ThemeMode.PRESS_BOX -> "Graphite greys with one scoreboard-amber accent for winners and favorites."
+                        ThemeMode.BLACK -> "Pressbox on true black, which saves power on OLED screens."
+                    },
+                    top = 4.dp,
+                )
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SwitchRow(
+                    title = "Bold winners",
+                    subtitle = "Show the winning team and score in bold amber",
+                    checked = settings.boldWinners,
+                    onChange = store::setBoldWinners,
+                )
             }
         }
 
@@ -252,7 +257,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 val built = java.time.Instant.ofEpochMilli(BuildConfig.BUILD_TIME)
                     .atZone(java.time.ZoneId.systemDefault())
                     .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a"))
-                Text("Scorecast", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                Text("Pressbox", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_SHA})\n" +
                         "Built $built\n" +

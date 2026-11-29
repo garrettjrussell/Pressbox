@@ -56,7 +56,7 @@ class SettingsStoreTest {
             prefs.edit().putString("theme_mode", old).commit()
             assertEquals(old, ThemeMode.PRESS_BOX, SettingsStore(context).settings.value.themeMode)
         }
-        // Black (OLED) users keep a black theme: it's now Press Box on true black.
+        // Black (OLED) users keep a black theme: it's now Pressbox on true black.
         prefs.edit().putString("theme_mode", "BLACK").commit()
         assertEquals(ThemeMode.BLACK, SettingsStore(context).settings.value.themeMode)
     }
@@ -138,13 +138,13 @@ class SettingsStoreTest {
     @Test fun fontChoicePersists() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertEquals(AppFont.CHAKRA, SettingsStore(context).settings.value.font)
-        SettingsStore(context).setFont(AppFont.BARLOW)
-        assertEquals(AppFont.BARLOW, SettingsStore(context).settings.value.font)
+        SettingsStore(context).setFont(AppFont.TITILLIUM)
+        assertEquals(AppFont.TITILLIUM, SettingsStore(context).settings.value.font)
     }
 
     @Test fun textScalePersistsAndStaysInRange() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(0.85f, SettingsStore(context).settings.value.textScale)
+        assertEquals(0.9f, SettingsStore(context).settings.value.textScale)
         SettingsStore(context).setTextScale(1.15f)
         assertEquals(1.15f, SettingsStore(context).settings.value.textScale)
         SettingsStore(context).setTextScale(5f)
@@ -169,7 +169,8 @@ class SettingsStoreTest {
         assertEquals(TextSize.NORMAL, TextSize.nearest(0.9f))
         assertEquals(TextSize.LARGE, TextSize.nearest(1f))
         assertEquals(TextSize.LARGE, TextSize.nearest(1.05f))     // an older in-between size snaps to the nearest name
-        assertEquals(TextSize.SMALL, TextSize.nearest(SettingsStore.TEXT_SCALE_DEFAULT))
+        assertEquals(TextSize.NORMAL, TextSize.nearest(SettingsStore.TEXT_SCALE_DEFAULT))
+        assertEquals(TextSize.DEFAULT, TextSize.NORMAL)
     }
 
     @Test fun boldWinnersPersists() {
