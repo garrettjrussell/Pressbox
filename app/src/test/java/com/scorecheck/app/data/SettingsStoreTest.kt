@@ -171,4 +171,11 @@ class SettingsStoreTest {
         assertEquals(TextSize.LARGE, TextSize.nearest(1.05f))     // an older in-between size snaps to the nearest name
         assertEquals(TextSize.SMALL, TextSize.nearest(SettingsStore.TEXT_SCALE_DEFAULT))
     }
+
+    @Test fun boldWinnersPersists() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(false, SettingsStore(context).settings.value.boldWinners)
+        SettingsStore(context).setBoldWinners(true)
+        assertEquals(true, SettingsStore(context).settings.value.boldWinners)
+    }
 }

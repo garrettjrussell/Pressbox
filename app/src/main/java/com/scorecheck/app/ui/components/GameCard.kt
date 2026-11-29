@@ -126,7 +126,11 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
             Text(
                 team.shortName,
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
-                fontWeight = if (won || dimmed) FontWeight.Normal else FontWeight.SemiBold,
+                fontWeight = when {
+                    won -> if (LocalGameColors.current.boldWinners) FontWeight.Bold else FontWeight.Normal
+                    dimmed -> FontWeight.Normal
+                    else -> FontWeight.SemiBold
+                },
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -163,7 +167,11 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
             Text(
                 it,
                 style = MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp),
-                fontWeight = if (won || dimmed) FontWeight.Normal else FontWeight.Bold,
+                fontWeight = when {
+                    won -> if (LocalGameColors.current.boldWinners) FontWeight.Bold else FontWeight.Normal
+                    dimmed -> FontWeight.Normal
+                    else -> FontWeight.Bold
+                },
                 color = color,
             )
         }

@@ -164,7 +164,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         }
 
         item(key = "theme") {
-            SettingsCard("Theme", summary = settings.themeMode.label) {
+            SettingsCard("Theme", summary = settings.themeMode.label + if (settings.boldWinners) " · bold winners" else "") {
                 ThemeMode.entries.forEach { mode ->
                     RadioRow(selected = settings.themeMode == mode, onClick = { store.setThemeMode(mode) }) {
                         Text(mode.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -176,6 +176,13 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                         ThemeMode.BLACK -> "Press Box on true black, which saves power on OLED screens."
                     },
                     top = 4.dp,
+                )
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SwitchRow(
+                    title = "Bold winners",
+                    subtitle = "Show the winning team and score in bold amber",
+                    checked = settings.boldWinners,
+                    onChange = store::setBoldWinners,
                 )
             }
         }
@@ -204,19 +211,12 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 }
 
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .toggleable(value = settings.allCaps, role = Role.Switch) { store.setAllCaps(it) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("All capitals", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        Text("Show every label in capital letters, with any font", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(checked = settings.allCaps, onCheckedChange = null)
-                }
+                SwitchRow(
+                    title = "All capitals",
+                    subtitle = "Show every label in capital letters, with any font",
+                    checked = settings.allCaps,
+                    onChange = store::setAllCaps,
+                )
 
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 // Text size: named stops (Small, Normal, Large, Larger, Largest), each a multiple of the
@@ -322,6 +322,25 @@ private fun SettingsCard(title: String, summary: String? = null, content: @Compo
         if (open) {
             Column(Modifier.padding(start = 16.dp, end = 8.dp, bottom = 10.dp)) { content() }
         }
+    }
+}
+
+/** A row with a title, a line of explanation and a switch; the whole row toggles it. */
+@Composable
+private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(end = 8.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

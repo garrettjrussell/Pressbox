@@ -156,6 +156,23 @@ class ScreenshotTest {
 
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")
 
+    @Config(qualifiers = "w400dp-h260dp-xhdpi")
+    @Test fun boldWinners() {
+        val games = ScoreboardParser.parse(fixture("scoreboard.json")).games.filter { it.state == com.scorecheck.app.data.GameState.FINAL }
+        compose.setContent {
+            Column(Modifier.background(Color.Black)) {
+                listOf(false, true).forEach { bold ->
+                    ScorecastTheme(mode = ThemeMode.PRESS_BOX, boldWinners = bold) {
+                        Column(Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp)) {
+                            games.forEach { GameCard(it, emptySet(), onClick = {}) }
+                        }
+                    }
+                }
+            }
+        }
+        save("bold_winners")
+    }
+
     /** Press Box (designed with unslop): the CFB tab, then a live game's pop-up. */
     @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun pressBoxScores() {

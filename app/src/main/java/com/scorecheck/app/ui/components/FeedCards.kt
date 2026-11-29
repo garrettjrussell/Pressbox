@@ -80,6 +80,14 @@ private fun statusColor(game: Game): Color = when (game.state) {
     else -> MaterialTheme.colorScheme.onSurface
 }
 
+/** Finished games: normal weight, except winners in bold when that setting is on. */
+@Composable
+private fun finalWeight(team: TeamScore, game: Game, otherwise: FontWeight): FontWeight = when {
+    game.state != GameState.FINAL -> otherwise
+    team.isWinner && com.scorecheck.app.ui.theme.LocalGameColors.current.boldWinners -> FontWeight.Bold
+    else -> FontWeight.Normal
+}
+
 private fun TeamScore.isDimmed(game: Game) = game.state == GameState.FINAL && !isWinner
 
 @Composable
@@ -153,7 +161,7 @@ private fun GridTeamLine(team: TeamScore, game: Game, large: Boolean = false) {
                 // The large grid has room for the short name ("Ohio State"), the small one only for "OSU".
                 if (large) team.shortName else team.abbreviation.ifBlank { team.shortName },
                 style = if (large) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.labelMedium,
-                fontWeight = if (game.state == GameState.FINAL) FontWeight.Normal else FontWeight.SemiBold,
+                fontWeight = finalWeight(team, game, FontWeight.SemiBold),
                 color = teamColor(team, game),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -165,7 +173,7 @@ private fun GridTeamLine(team: TeamScore, game: Game, large: Boolean = false) {
             Text(
                 it,
                 style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
-                fontWeight = if (game.state == GameState.FINAL) FontWeight.Normal else FontWeight.Bold,
+                fontWeight = finalWeight(team, game, FontWeight.Bold),
                 color = teamColor(team, game),
             )
         }
