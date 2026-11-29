@@ -728,12 +728,17 @@ private fun LineScore(game: Game, rules: Periods) {
  * ("J. Smith 24 Yd pass to T. Ross"), without the extra-point note.
  */
 @Composable
-private fun ScoringPlayCell(play: ScoringPlay, logo: String?, alignEnd: Boolean, modifier: Modifier) {
+private fun ScoringPlayCell(play: ScoringPlay, logo: String?, alignEnd: Boolean, modifier: Modifier, rules: Periods = Periods.FOOTBALL) {
+    val kind = scoreKind(play.type, play.text, rules)
     val textAlign = if (alignEnd) TextAlign.End else TextAlign.Start
     val score = if (play.awayScore != null && play.homeScore != null) "${play.awayScore}–${play.homeScore}" else null
     Column(modifier, horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (!alignEnd) { TeamLogo(logo, 16.dp); Spacer(Modifier.width(5.dp)) }
+            // Team logo on the outside edge, then the play's icon (touchdown, field goal, goal…).
+            if (!alignEnd) {
+                TeamLogo(logo, 16.dp); Spacer(Modifier.width(5.dp))
+                if (kind != ScoreKind.OTHER) { ScoringIcon(kind); Spacer(Modifier.width(5.dp)) }
+            }
             Text(
                 listOfNotNull(play.type?.let(::shortPlayType), play.clock).joinToString(" "),
                 style = MaterialTheme.typography.labelMedium,
@@ -751,7 +756,10 @@ private fun ScoringPlayCell(play: ScoringPlay, logo: String?, alignEnd: Boolean,
                     maxLines = 1,
                 )
             }
-            if (alignEnd) { Spacer(Modifier.width(5.dp)); TeamLogo(logo, 16.dp) }
+            if (alignEnd) {
+                if (kind != ScoreKind.OTHER) { Spacer(Modifier.width(5.dp)); ScoringIcon(kind) }
+                Spacer(Modifier.width(5.dp)); TeamLogo(logo, 16.dp)
+            }
         }
         Text(
             shortPlayText(play.text),
@@ -807,11 +815,11 @@ private fun ScoringSummary(plays: List<ScoringPlay>, game: Game, rules: Periods)
                 }
                 val logo = play.teamLogo ?: side?.logoUrl
                 if (side == null) {
-                    ScoringPlayCell(play, logo, alignEnd = false, modifier = Modifier.fillMaxWidth())
+                    ScoringPlayCell(play, logo, alignEnd = false, modifier = Modifier.fillMaxWidth(), rules = rules)
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (side.isHome) Spacer(Modifier.weight(1f))
-                        ScoringPlayCell(play, logo, alignEnd = side.isHome, modifier = Modifier.weight(1f))
+                        ScoringPlayCell(play, logo, alignEnd = side.isHome, modifier = Modifier.weight(1f), rules = rules)
                         if (!side.isHome) Spacer(Modifier.weight(1f))
                     }
                 }

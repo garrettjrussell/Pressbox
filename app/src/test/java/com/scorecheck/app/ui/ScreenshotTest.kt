@@ -104,7 +104,7 @@ class ScreenshotTest {
             }
         }
         // Cards start folded with a one-line summary; open two of them.
-        compose.onNodeWithText("Chakra Petch · 85%").assertExists()
+        compose.onNodeWithText("Chakra Petch · Small").assertExists()
         compose.onNodeWithText("Theme").performClick()
         compose.onNodeWithText("Text").performClick()
         compose.waitForIdle()
@@ -135,6 +135,23 @@ class ScreenshotTest {
             }
         }
         save("font_samples")
+    }
+
+    @Config(qualifiers = "w400dp-h120dp-xhdpi")
+    @Test fun scoringIcons() {
+        compose.setContent {
+            ScorecastTheme(mode = ThemeMode.PRESS_BOX) {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    com.scorecheck.app.ui.screens.ScoreKind.entries.filter { it != com.scorecheck.app.ui.screens.ScoreKind.OTHER }.forEach {
+                        com.scorecheck.app.ui.screens.ScoringIcon(it, size = 24.dp)
+                    }
+                }
+            }
+        }
+        save("scoring_icons")
     }
 
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")

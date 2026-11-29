@@ -24,7 +24,8 @@ event logos from DGPT.com. None of these need an account or an API key.
 - **Live football gamecast**: a mini field on each live game's card (ball spot, drive,
   first-down marker) and a full field in the game pop-up with end zones in team colours,
   line of scrimmage, first-down line, the drive so far and the last play.
-- **Game details**: score header washed in both teams' colours, boxscore, scoring summary in two columns (each team's plays on its own side), leaders, team
+- **Game details**: score header washed in both teams' colours, boxscore, scoring summary in two columns (each team's plays on its own side, with an icon per play:
+  touchdown, field goal, two-point, safety, goal, run), leaders, team
   stats with bars in each team's colour (never the same colour twice), game info, betting
   odds (spread, total and moneyline, live during games, plus the opening lines) and
   predictions (ESPN's matchup predictor, pregame and live win probability with a chart of
@@ -44,7 +45,8 @@ event logos from DGPT.com. None of these need an account or an API key.
   Text options: eight fonts (Roboto, Barlow Semi Condensed, Chakra Petch, Oswald, Kanit, Exo 2,
   Titillium Web and the all-capitals Bebas Neue), bundled under the SIL Open Font License
   (licenses in `app/src/main/assets/font-licenses`); an all-capitals switch for any font; and a
-  text size slider from 85% to 130%. Chakra Petch at 85% is the default. Each Settings section is
+  text size slider with named stops: Small (85%, the default), Normal (90%), Large (100%), Larger
+  (115%) and Largest (130%). Chakra Petch at Small is the default. Each Settings section is
   its own card, folded by default with a one-line summary; tap a card's title to open it.
 
 ## Repository layout

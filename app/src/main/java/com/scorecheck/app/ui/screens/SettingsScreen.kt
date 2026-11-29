@@ -58,6 +58,7 @@ import com.scorecheck.app.data.Settings
 import com.scorecheck.app.data.SettingsStore
 import com.scorecheck.app.data.ThemeMode
 import com.scorecheck.app.data.AppFont
+import com.scorecheck.app.data.TextSize
 import com.scorecheck.app.ui.theme.fontFamilyOf
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.Slider
@@ -182,7 +183,7 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
         item(key = "text") {
             SettingsCard(
                 "Text",
-                summary = "${settings.font.label} · ${(settings.textScale * 100).roundToInt()}%" + if (settings.allCaps) " · all capitals" else "",
+                summary = "${settings.font.label} · ${TextSize.nearest(settings.textScale).label}" + if (settings.allCaps) " · all capitals" else "",
             ) {
                 SubHeader("Font")
                 // Each name is drawn in its own typeface, so the list doubles as a preview.
@@ -218,11 +219,13 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 }
 
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                // Text size: a multiple of the phone's own font size, applied across the whole app.
+                // Text size: named stops (Small, Normal, Large, Larger, Largest), each a multiple of the
+                // phone's own font size, applied across the whole app.
+                val size = TextSize.nearest(settings.textScale)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Text size", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                     Text(
-                        "${(settings.textScale * 100).roundToInt()}%" + if (settings.textScale == SettingsStore.TEXT_SCALE_DEFAULT) " (default)" else "",
+                        size.label + if (size == TextSize.SMALL) " (default)" else "",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -230,15 +233,15 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("A", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Slider(
-                        value = settings.textScale,
-                        onValueChange = { store.setTextScale((it * 20).roundToInt() / 20f) },   // 5% steps
-                        valueRange = SettingsStore.TEXT_SCALE_MIN..SettingsStore.TEXT_SCALE_MAX,
-                        steps = ((SettingsStore.TEXT_SCALE_MAX - SettingsStore.TEXT_SCALE_MIN) * 20).roundToInt() - 1,
+                        value = size.ordinal.toFloat(),
+                        onValueChange = { store.setTextScale(TextSize.entries[it.roundToInt()].scale) },
+                        valueRange = 0f..TextSize.entries.lastIndex.toFloat(),
+                        steps = TextSize.entries.size - 2,
                         modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                     )
                     Text("A", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (settings.textScale != SettingsStore.TEXT_SCALE_DEFAULT) {
+                if (size != TextSize.SMALL) {
                     TextButton(onClick = { store.setTextScale(SettingsStore.TEXT_SCALE_DEFAULT) }) { Text("Reset to default") }
                 }
             }

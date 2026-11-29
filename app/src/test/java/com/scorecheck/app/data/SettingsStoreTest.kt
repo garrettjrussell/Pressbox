@@ -163,4 +163,12 @@ class SettingsStoreTest {
         SettingsStore(context).setAllCaps(true)
         assertEquals(true, SettingsStore(context).settings.value.allCaps)
     }
+
+    @Test fun namedTextSizes() {
+        assertEquals(TextSize.SMALL, TextSize.nearest(0.85f))
+        assertEquals(TextSize.NORMAL, TextSize.nearest(0.9f))
+        assertEquals(TextSize.LARGE, TextSize.nearest(1f))
+        assertEquals(TextSize.LARGE, TextSize.nearest(1.05f))     // an older in-between size snaps to the nearest name
+        assertEquals(TextSize.SMALL, TextSize.nearest(SettingsStore.TEXT_SCALE_DEFAULT))
+    }
 }

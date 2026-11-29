@@ -33,6 +33,20 @@ enum class ThemeMode(val label: String) {
     }
 }
 
+/** Named text sizes, as multiples of the phone's own size. Small is the default. */
+enum class TextSize(val label: String, val scale: Float) {
+    SMALL("Small", 0.85f),
+    NORMAL("Normal", 0.9f),
+    LARGE("Large", 1.0f),
+    LARGER("Larger", 1.15f),
+    LARGEST("Largest", 1.3f);
+
+    companion object {
+        /** The named size closest to [scale] (sizes saved by older versions snap to one). */
+        fun nearest(scale: Float): TextSize = entries.minBy { kotlin.math.abs(it.scale - scale) }
+    }
+}
+
 /** The app's typeface. Every one keeps tabular figures so scores don't shift. Fonts removed in
  * later versions (Inter, Geist, Manrope, Plus Jakarta Sans) fall back to the default. */
 enum class AppFont(val label: String, val note: String) {
@@ -200,6 +214,7 @@ class SettingsStore internal constructor(context: Context) {
         /** New installs start compact: 85% of the phone's text size. */
         const val TEXT_SCALE_DEFAULT = 0.85f
         const val TEXT_SCALE_MAX = 1.3f
+
 
         /** Saved order, minus unknown names; sports added in later versions go on the end. */
         internal fun decodeTabOrder(raw: String?): List<Sport> {
