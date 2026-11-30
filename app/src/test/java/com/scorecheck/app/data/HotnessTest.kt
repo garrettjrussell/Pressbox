@@ -156,8 +156,8 @@ class HotnessTest {
         assertTrue(good.isHot(HotSensitivity.NORMAL))
         assertFalse(bad.isHot(HotSensitivity.NORMAL))
         assertTrue(bad.score < good.score * 0.7)
-        // One losing team isn't enough to cool it.
-        assertEquals(good.score, Hotness.of(game(17, 17, 4, 120.0, awayRecord = "3-8", homeRecord = "8-3"), nfl)!!.score)
+        // One losing team isn't enough to cool it (close records, so no upset alert either).
+        assertEquals(good.score, Hotness.of(game(17, 17, 4, 120.0, awayRecord = "5-6", homeRecord = "6-5"), nfl)!!.score)
     }
 
     @Test fun upsetAlertIsAlwaysHot() {
@@ -169,5 +169,16 @@ class HotnessTest {
         val back = game(14, 24, 3, 600.0, awayRecord = "6-4", homeRecord = "9-1")
         assertFalse(Hotness.upsetAlert(back, nfl))
         assertFalse(Hotness.of(back, nfl)!!.isHot(HotSensitivity.NORMAL))
+    }
+
+    @Test fun tiedFavoriteIsUpsetAlert() {
+        // 6-4 tied with 9-1 in the 3rd: upset alert. A tie early on isn't, nor a finished tie.
+        assertTrue(Hotness.upsetAlert(game(17, 17, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        assertFalse(Hotness.upsetAlert(game(3, 3, 1, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        assertFalse(Hotness.upsetResult(game(17, 17, 5, 0.0, state = GameState.FINAL, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        // Unranked tied with #3 in college.
+        assertTrue(Hotness.upsetAlert(game(21, 21, 3, 300.0, homeRank = 3), League.COLLEGE_FOOTBALL))
+        // Evenly matched and tied: nothing.
+        assertFalse(Hotness.upsetAlert(game(17, 17, 3, 300.0, awayRecord = "8-2", homeRecord = "9-1"), nfl))
     }
 }

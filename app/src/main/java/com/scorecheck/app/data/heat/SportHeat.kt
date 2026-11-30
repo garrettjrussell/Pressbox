@@ -176,12 +176,15 @@ abstract class SportHeat(val league: League) {
         return Heat((score * damp(game)).toInt().coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
     }
 
-    /** Live, far enough in, and the favorite is behind. */
+    /** Live, far enough in, and the favorite is behind or tied. */
     fun upsetAlert(game: Game): Boolean {
         if (game.state != GameState.LIVE) return false
         val away = game.away.score?.toIntOrNull() ?: return false
         val home = game.home.score?.toIntOrNull() ?: return false
-        return progress(game) >= upsetFrom && underdogAhead(game, away, home)
+        if (progress(game) < upsetFrom) return false
+        val fav = favorite(game) ?: return false
+        val (mine, theirs) = if (fav === game.away) away to home else home to away
+        return mine <= theirs
     }
 
     /** Finished, and the favorite lost. */
@@ -192,19 +195,37 @@ abstract class SportHeat(val league: League) {
         return underdogAhead(game, away, home)
     }
 
-    /** Who's favored: rankings first, then records. */
-    open fun underdogAhead(game: Game, away: Int, home: Int): Boolean {
+    /** The favorite won't be ahead: they trail (finished games: they lost). */
+    fun underdogAhead(game: Game, away: Int, home: Int): Boolean {
         if (away == home) return false
-        val leading = if (away > home) game.away else game.home
-        val trailing = if (away > home) game.home else game.away
-        val tr = trailing.rank
-        if (tr != null) {
-            val lr = leading.rank
-            return lr == null || lr - tr >= upsetRankGap
+        val fav = favorite(game) ?: return false
+        return if (fav === game.away) away < home else home < away
+    }
+
+    /**
+     * The team expected to win, or null when neither clearly is. Rankings first: a ranked team over
+     * an unranked one, or the better rank by at least [upsetRankGap]. Otherwise records: a win
+     * percentage at least [upsetRecordGap] better.
+     */
+    open fun favorite(game: Game): com.scorecheck.app.data.TeamScore? {
+        val ra = game.away.rank
+        val rh = game.home.rank
+        if (ra != null || rh != null) {
+            val a = ra ?: Int.MAX_VALUE
+            val h = rh ?: Int.MAX_VALUE
+            return when {
+                h.toLong() - a >= upsetRankGap -> game.away
+                a.toLong() - h >= upsetRankGap -> game.home
+                else -> null
+            }
         }
-        val tp = winPct(trailing.record) ?: return false
-        val lp = winPct(leading.record) ?: return false
-        return tp - lp >= upsetRecordGap
+        val pa = winPct(game.away.record) ?: return null
+        val ph = winPct(game.home.record) ?: return null
+        return when {
+            pa - ph >= upsetRecordGap -> game.away
+            ph - pa >= upsetRecordGap -> game.home
+            else -> null
+        }
     }
 
     /** [losingDamp] when both teams are under .500, else 1. */
