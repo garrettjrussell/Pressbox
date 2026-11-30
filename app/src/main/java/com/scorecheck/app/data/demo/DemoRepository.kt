@@ -109,6 +109,10 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
         val a = shown.filter { !it.home }.sumOf { it.pts }
         val h = shown.filter { it.home }.sumOf { it.pts }
         val ot = s.scores.any { it.at > REGULATION }
+        // Who has the ball: whoever received the last kickoff, i.e. not the last team to score
+        // (the away team takes the opening kickoff).
+        val homeBall = state == GameState.LIVE && (shown.lastOrNull()?.let { !it.home } ?: false)
+        val awayBall = state == GameState.LIVE && !homeBall
         fun lines(home: Boolean): List<String> {
             if (t == null) return emptyList()
             val periods = if (t >= REGULATION) 5 else (t / 900).toInt() + 1
@@ -125,7 +129,7 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
         fun team(tm: Team, home: Boolean, score: Int) = TeamScore(
             id = tm.id, name = tm.name, shortName = tm.name, abbreviation = tm.abbr, logoUrl = logo(tm.id), color = tm.color,
             score = if (state == GameState.PRE) null else "$score", rank = tm.rank, record = tm.record, isHome = home,
-            isWinner = done && (if (home) h > a else a > h), hasPossession = false, lineScores = lines(home),
+            isWinner = done && (if (home) h > a else a > h), hasPossession = if (home) homeBall else awayBall, lineScores = lines(home),
         )
         return Game(
             id = s.id,

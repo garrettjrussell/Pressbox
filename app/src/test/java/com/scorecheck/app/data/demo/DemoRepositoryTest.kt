@@ -23,6 +23,9 @@ class DemoRepositoryTest {
             assertTrue(GameRules.excitement(g, League.COLLEGE_FOOTBALL, tl) != null)
             tl.lastOrNull()?.let { (a, h) -> assertEquals("$a-$h", "${g.away.score}-${g.home.score}") }
         }
+        // Exactly one team has the ball in each live game.
+        live.forEach { g -> assertEquals(1, listOf(g.away.hasPossession, g.home.hasPossession).count { it }) }
+        board.games.filter { it.state != GameState.LIVE }.forEach { assertTrue(!it.away.hasPossession && !it.home.hasPossession) }
         assertEquals(5, DemoRepository(League.NFL).scoreboard().games.size)
     }
 
