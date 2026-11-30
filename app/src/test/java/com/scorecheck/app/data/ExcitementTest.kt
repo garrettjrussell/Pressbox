@@ -53,11 +53,13 @@ class ExcitementTest {
         assertEquals(TENSE, ex(game(14, 17, 3, 600.0), tl3).level)
         assertEquals(RACING, ex(game(21, 17, 3, 600.0), tl3 + (21 to 17)).level)
         val tl6 = tl3 + listOf(21 to 17, 21 to 24, 28 to 24)
-        val six = ex(game(28, 24, 3, 600.0), tl6)
+        val six = ex(game(28, 24, 4, 600.0), tl6)
         assertEquals(NAIL_BITER, six.level)
+        // The same seesaw in the 3rd: Racing at most (Nail-biters are for the 4th).
+        assertEquals(RACING, ex(game(28, 24, 3, 600.0), tl6).level)
         assertEquals("Seesaw · 6 lead changes", six.reasons.first())
         // All those changes, but now a two-score game and more: rests.
-        assertEquals(RESTING, ex(game(45, 24, 3, 600.0), tl6 + (45 to 24)).level)
+        assertEquals(RESTING, ex(game(45, 24, 4, 600.0), tl6 + (45 to 24)).level)
     }
 
     @Test fun shootoutMeasuresTheTrailingTeam() {

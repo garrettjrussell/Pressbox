@@ -31,6 +31,7 @@ import kotlin.math.abs
  *    while within one score, from kickoff; +1 for a conference/division game, +1 in the 4th.
  *    Two losing teams: a level less.
  *  - Margin past [coolOffMargin]: back to resting (not in overtime).
+ *  - Nail-biter only from [nailBiterFrom] (the 4th quarter) or in overtime; before, Racing at most.
  *  - A live upset: orange at least Tense, red at least Racing, whatever else; red within
  *    [upsetNailMargin] from [upsetNailFrom] on (the last 8 minutes in football): Nail-biter.
  *
@@ -77,6 +78,8 @@ abstract class SportRules(val league: League) {
 
     /** Tied from here on (the start of the 4th quarter) is at least Tense. */
     open val tiedLateFrom = 0.75
+    /** Nail-biter only from here on (the 4th quarter); before it, Racing at most. */
+    open val nailBiterFrom: Double get() = tiedLateFrom
 
     // ---- Matchup quality ----
     /** Both ranked with ranks adding to this or less (#9 vs #11): a heavyweight matchup. */
@@ -197,6 +200,8 @@ abstract class SportRules(val league: League) {
             found += upsetFloor
             if (level < upsetFloor.first) level = upsetFloor.first
         }
+        // Nail-biters belong to the 4th quarter (and overtime): earlier, Racing at most.
+        if (level == ExciteLevel.NAIL_BITER && p < nailBiterFrom && !ot) level = ExciteLevel.RACING
         val reasons = if (level == ExciteLevel.RESTING) emptyList()
             else found.sortedByDescending { it.first }.map { it.second }.distinct()
         return Excitement(level, reasons)
