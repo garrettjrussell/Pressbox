@@ -181,4 +181,40 @@ class HotnessTest {
         // Evenly matched and tied: nothing.
         assertFalse(Hotness.upsetAlert(game(17, 17, 3, 300.0, awayRecord = "8-2", homeRecord = "9-1"), nfl))
     }
+
+    @Test fun collegeUpsetRules() {
+        val cfb = League.COLLEGE_FOOTBALL
+        fun final(a: Int, h: Int, ar: Int?, hr: Int?) = game(a, h, 4, 0.0, state = GameState.FINAL, awayRank = ar, homeRank = hr)
+        // Ranked teams need 4 spots between them: #12 over #9 isn't an upset, #13 over #9 is.
+        assertFalse(Hotness.upsetResult(final(30, 20, 12, 9), cfb))
+        assertTrue(Hotness.upsetResult(final(30, 20, 13, 9), cfb))
+        // #1 losing is always an upset, even to #2.
+        assertTrue(Hotness.upsetResult(final(30, 20, 2, 1), cfb))
+        assertFalse(Hotness.upsetResult(final(20, 30, 2, 1), cfb))
+        // Unranked beating anyone ranked still counts.
+        assertTrue(Hotness.upsetResult(final(30, 20, null, 25), cfb))
+        // Other sports keep any rank gap (none use rankings except college basketball).
+        assertTrue(Hotness.upsetResult(final(30, 20, 12, 9), League.COLLEGE_BASKETBALL))
+    }
+
+    @Test fun collegeUpsetColors() {
+        val cfb = League.COLLEGE_FOOTBALL
+        // Unranked vs #5 in the 3rd: red while the underdog leads, orange tied or favorite up 7 or less.
+        assertEquals(UpsetLevel.ON, Hotness.upsetLevel(game(24, 21, 3, 300.0, homeRank = 5), cfb))
+        assertEquals(UpsetLevel.CLOSE, Hotness.upsetLevel(game(21, 21, 3, 300.0, homeRank = 5), cfb))
+        assertEquals(UpsetLevel.CLOSE, Hotness.upsetLevel(game(14, 21, 3, 300.0, homeRank = 5), cfb))
+        assertNull(Hotness.upsetLevel(game(13, 21, 3, 300.0, homeRank = 5), cfb))
+        // Orange counts as an upset alert, so it's hot.
+        assertTrue(Hotness.of(game(14, 21, 3, 300.0, homeRank = 5), cfb)!!.isHot(HotSensitivity.FEWER))
+        // Finished: red.
+        assertEquals(UpsetLevel.DONE, Hotness.upsetLevel(game(24, 21, 4, 0.0, state = GameState.FINAL, homeRank = 5), cfb))
+        // Before kickoff: green when the sportsbook favors the lower-ranked team, nothing otherwise.
+        val pre = game(0, 0, 1, 900.0, state = GameState.PRE, awayRank = 20, homeRank = 8)
+        assertEquals(UpsetLevel.PREGAME, Hotness.upsetLevel(pre.copy(oddsFavoriteId = "A"), cfb))
+        assertNull(Hotness.upsetLevel(pre.copy(oddsFavoriteId = "H"), cfb))
+        assertNull(Hotness.upsetLevel(pre, cfb))
+        // NFL keeps the old colours: a tie is a full upset alert.
+        assertEquals(UpsetLevel.ON, Hotness.upsetLevel(game(17, 17, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        assertNull(Hotness.upsetLevel(game(14, 17, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+    }
 }

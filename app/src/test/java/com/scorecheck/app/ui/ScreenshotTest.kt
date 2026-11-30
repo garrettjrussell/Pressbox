@@ -162,13 +162,18 @@ class ScreenshotTest {
             PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id, games.last().id),
-                    com.scorecheck.app.ui.components.LocalUpsetIds provides setOf(live.id, games.first { it.state == com.scorecheck.app.data.GameState.FINAL }.id),
+                    com.scorecheck.app.ui.components.LocalUpsetLevels provides mapOf(
+                        live.id to com.scorecheck.app.data.UpsetLevel.ON,
+                        "close" to com.scorecheck.app.data.UpsetLevel.CLOSE,
+                        games.first { it.state == com.scorecheck.app.data.GameState.FINAL }.id to com.scorecheck.app.data.UpsetLevel.DONE,
+                        games.last().id to com.scorecheck.app.data.UpsetLevel.PREGAME,
+                    ),
                     com.scorecheck.app.ui.components.LocalMatchupLabels provides games.associate { it.id to (if (it === live) "Divisional" else "Conference") } - "quiet",
                 ) {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionHeader("Live now · 1")
                         GameCard(live, setOf("194"), onClick = {})
-                        GameCard(live.copy(field = null), emptySet(), onClick = {})          // tagged, no field
+                        GameCard(live.copy(id = "close", field = null), emptySet(), onClick = {})   // orange: favorite barely ahead
                         GameCard(live.copy(id = "quiet", field = null), emptySet(), onClick = {})   // live, no tags: same height
                         games.filter { it !== live }.forEach { GameCard(it, emptySet(), onClick = {}) }
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

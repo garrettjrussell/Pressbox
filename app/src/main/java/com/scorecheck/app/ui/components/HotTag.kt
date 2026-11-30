@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.scorecheck.app.data.UpsetLevel
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -45,28 +46,39 @@ fun MatchupLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Ids of games where the favorite is losing (live) or lost (finished). */
-val LocalUpsetIds = staticCompositionLocalOf { emptySet<String>() }
+/** Games with an upset on: game id → how it's going (sets the tag's colour). */
+val LocalUpsetLevels = staticCompositionLocalOf { emptyMap<String, UpsetLevel>() }
 
 /** Upset red-pink: distinct from the Hot orange, the winner amber and the live green. */
 val UpsetRed = Color(0xFFFF5C7A)
+/** Close call: the favorite tied or barely ahead. Yellower than the Hot flame. */
+val UpsetOrange = Color(0xFFFFA62B)
+/** Before kickoff: the sportsbook likes the lower-ranked team. */
+val UpsetGreen = Color(0xFF6FDC8C)
 
-/** A small "Upset" pill with a bolt (or just the bolt on grid tiles); [finished] is kept for callers. */
+fun upsetColor(level: UpsetLevel?): Color = when (level) {
+    UpsetLevel.PREGAME -> UpsetGreen
+    UpsetLevel.CLOSE -> UpsetOrange
+    else -> UpsetRed
+}
+
+/** A small "Upset" pill with a bolt (or just the bolt on grid tiles), coloured by [level]. */
 @Composable
-fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false, finished: Boolean = false, tight: Boolean = false) {
+fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false, level: UpsetLevel? = UpsetLevel.ON, tight: Boolean = false) {
+    val color = upsetColor(level)
     if (compact) {
-        Icon(Icons.Filled.Bolt, contentDescription = "Upset", tint = UpsetRed, modifier = modifier.size(11.dp).zap())
+        Icon(Icons.Filled.Bolt, contentDescription = "Upset", tint = color, modifier = modifier.size(11.dp).zap())
         return
     }
     Row(
         modifier
-            .background(UpsetRed.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
+            .background(color.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
             .padding(horizontal = if (tight) 3.dp else 5.dp, vertical = 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Bolt, contentDescription = null, tint = UpsetRed, modifier = Modifier.size(if (tight) 11.dp else 12.dp).zap())
+        Icon(Icons.Filled.Bolt, contentDescription = null, tint = color, modifier = Modifier.size(if (tight) 11.dp else 12.dp).zap())
         Spacer(Modifier.width(if (tight) 1.dp else 2.dp))
-        Text("Upset", style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp), fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
+        Text("Upset", style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp), fontWeight = FontWeight.Bold, color = color, maxLines = 1)
     }
 }
 

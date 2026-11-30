@@ -11,6 +11,15 @@ enum class HotSensitivity(val label: String, val threshold: Int, val note: Strin
     }
 }
 
+/**
+ * How an upset is going, for the tag's colour:
+ *  - [PREGAME] (green): before kickoff, the sportsbook favors the lower-ranked team.
+ *  - [CLOSE] (orange): live, the favorite is tied or only a little ahead.
+ *  - [ON] (red): live, the underdog is winning.
+ *  - [DONE] (red): finished, the underdog won.
+ */
+enum class UpsetLevel { PREGAME, CLOSE, ON, DONE }
+
 /** How a live game rates, 0 to 100, and the reasons, best first ("Division rivals", "2 lead changes"). */
 data class Heat(val score: Int, val reasons: List<String>) {
     fun isHot(sensitivity: HotSensitivity) = score >= sensitivity.threshold
@@ -44,6 +53,9 @@ object Hotness {
         favoriteIds: Set<String> = emptySet(),
         boostFavorites: Boolean = true,
     ): Heat? = rules(league).preview(game, divisions, favoriteIds, boostFavorites)
+
+    /** How the upset is going, or null for none. */
+    fun upsetLevel(game: Game, league: League): UpsetLevel? = rules(league).upsetLevel(game)
 
     /** Live, and the favorite is behind. */
     fun upsetAlert(game: Game, league: League): Boolean = rules(league).upsetAlert(game)

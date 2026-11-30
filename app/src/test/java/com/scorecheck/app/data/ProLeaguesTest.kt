@@ -36,6 +36,8 @@ class ProLeaguesTest {
         val board = ScoreboardParser.parse(text("mls_scoreboard.json"))
         assertEquals(2026, board.season)
         assertEquals("Sat, Nov 28", board.currentWeek?.label)
+        // Betting favorite from the odds: Chicago (away) at +135 against +160.
+        assertEquals("182", board.games.first { it.id == "401933737" }.oddsFavoriteId)
         assertEquals("2026", League.MLS.seasonLabel(2026))
     }
 

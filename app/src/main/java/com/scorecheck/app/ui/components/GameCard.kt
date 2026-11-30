@@ -211,7 +211,8 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         // Hot and Upset side by side, wrapping to two lines only if a big text size needs it.
         val hot = game.id in LocalHotIds.current
-        val upset = game.id in LocalUpsetIds.current
+        val upsetLevel = LocalUpsetLevels.current[game.id]
+        val upset = upsetLevel != null
         if (hot || upset) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(
@@ -220,7 +221,7 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
             ) {
                 if (hot) HotTag(tight = upset)
-                if (upset) UpsetTag(tight = hot)
+                if (upset) UpsetTag(tight = hot, level = upsetLevel)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

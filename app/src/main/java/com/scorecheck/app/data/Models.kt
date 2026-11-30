@@ -202,6 +202,8 @@ data class Game(
     val clockSeconds: Double? = null,
     /** Both teams in the same conference (ESPN's flag; reliable for college). */
     val conferenceGame: Boolean = false,
+    /** The betting favorite's team id, from the scoreboard's odds (null when there are none). */
+    val oddsFavoriteId: String? = null,
 ) {
     val isRankedMatchup: Boolean get() = away.rank != null || home.rank != null
 

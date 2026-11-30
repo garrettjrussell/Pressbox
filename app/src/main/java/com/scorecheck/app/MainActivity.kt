@@ -270,7 +270,7 @@ private fun HomeScreen(
                 com.scorecheck.app.ui.screens.DetailBadges(
                     heat = heat,
                     matchupLabel = com.scorecheck.app.data.Hotness.matchupLabel(g, league, divisions),
-                    upset = showTags && com.scorecheck.app.data.Hotness.upset(g, league),
+                    upsetLevel = if (showTags) com.scorecheck.app.data.Hotness.upsetLevel(g, league) else null,
                     finished = g.state == com.scorecheck.app.data.GameState.FINAL,
                 )
             },

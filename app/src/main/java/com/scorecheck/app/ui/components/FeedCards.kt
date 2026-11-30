@@ -119,9 +119,10 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, larg
                         HotTag(compact = true)
                         Spacer(Modifier.width(2.dp))
                     }
-                    val upset = game.id in LocalUpsetIds.current
+                    val upsetLevel = LocalUpsetLevels.current[game.id]
+                    val upset = upsetLevel != null
                     if (upset && game.state != GameState.FINAL) {
-                        UpsetTag(compact = true)
+                        UpsetTag(compact = true, level = upsetLevel)
                         Spacer(Modifier.width(2.dp))
                     }
                     if (game.state == GameState.LIVE) {

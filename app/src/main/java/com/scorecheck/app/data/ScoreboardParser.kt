@@ -134,6 +134,7 @@ object ScoreboardParser {
             period = (comp["status"].obj ?: fallbackStatus)?.get("period").int?.takeIf { it > 0 },
             clockSeconds = (comp["status"].obj ?: fallbackStatus)?.get("clock").str?.toDoubleOrNull(),
             conferenceGame = comp["conferenceCompetition"].bool == true,
+            oddsFavoriteId = oddsFavorite(comp["odds"].arr?.firstOrNull()?.obj, away.id, home.id),
             field = if (state == GameState.LIVE) parseField(situation) else null,
             situation = if (state == GameState.LIVE) {
                 situation?.get("downDistanceText").str
@@ -141,6 +142,28 @@ object ScoreboardParser {
                     ?: situation?.get("outs").int?.let { if (it == 1) "1 out" else "$it outs" }
             } else null,
         )
+    }
+
+    /**
+     * Who the sportsbook favors: ESPN's favorite flags, else the lower moneyline, else the spread
+     * (negative for the home side means home is favored).
+     */
+    private fun oddsFavorite(o: JsonObject?, awayId: String, homeId: String): String? {
+        o ?: return null
+        if (o["homeTeamOdds"].obj?.get("favorite").bool == true) return homeId
+        if (o["awayTeamOdds"].obj?.get("favorite").bool == true) return awayId
+        fun ml(side: String) = (o["moneyline"].obj?.get(side).obj?.let { it["close"].obj ?: it["open"].obj }?.get("odds").str
+            ?: o["${side}TeamOdds"].obj?.get("moneyLine").str)?.replace("+", "")?.toIntOrNull()
+        val a = ml("away"); val h = ml("home")
+        if (a != null && h != null && a != h) return if (a < h) awayId else homeId
+        val spread = o["spread"].str?.toDoubleOrNull()
+            ?: o["pointSpread"].obj?.get("home").obj?.let { it["close"].obj ?: it["open"].obj }?.get("line").str
+                ?.replace("+", "")?.toDoubleOrNull()
+        return when {
+            spread == null || spread == 0.0 -> null
+            spread < 0 -> homeId
+            else -> awayId
+        }
     }
 
     /** Football only: other sports' situations have no yard line. */

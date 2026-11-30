@@ -27,6 +27,13 @@ object CollegeFootballHeat : SportHeat(League.COLLEGE_FOOTBALL) {
     override val previewTop10 = 15
 
     override val overtimeBonus = 20.0
-    override val upsetRankGap = 1
+    /** Ranked teams need to be at least 4 spots apart for the lower one winning to be an upset... */
+    override val upsetRankGap = 4
+    /** ...except #1, who losing to anyone is an upset. */
+    override val numberOneAlwaysFavored = true
+    /** Orange while the favorite is tied or up by a touchdown or less; red once they trail. */
+    override val upsetCloseMargin = 7
+    /** Green before kickoff when the sportsbook favors the lower-ranked team. */
+    override val pregameUpsets = true
     override val upsetRecordGap = 0.2
 }

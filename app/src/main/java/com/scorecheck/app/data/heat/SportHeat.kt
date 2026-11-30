@@ -72,6 +72,15 @@ abstract class SportHeat(val league: League) {
     open val upsetRankGap = 1
     /** Unranked teams: the loser's win percentage has to be this much better than the winner's. */
     open val upsetRecordGap = 0.2
+    /** #1 losing is always an upset, whoever they play (no [upsetRankGap] needed). */
+    open val numberOneAlwaysFavored = false
+    /**
+     * Orange "close" alerts: the favorite tied or ahead by at most this many points. Below 0: off,
+     * and a tie counts as a full (red) upset alert.
+     */
+    open val upsetCloseMargin = -1
+    /** Green pregame alert when the sportsbook favors the lower-ranked team. */
+    open val pregameUpsets = false
     /** A live upset alert is always tagged Hot, at every sensitivity. */
     open val upsetAlwaysHot = true
 
@@ -176,15 +185,31 @@ abstract class SportHeat(val league: League) {
         return Heat((score * damp(game)).toInt().coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
     }
 
-    /** Live, far enough in, and the favorite is behind or tied. */
-    fun upsetAlert(game: Game): Boolean {
-        if (game.state != GameState.LIVE) return false
-        val away = game.away.score?.toIntOrNull() ?: return false
-        val home = game.home.score?.toIntOrNull() ?: return false
-        if (progress(game) < upsetFrom) return false
-        val fav = favorite(game) ?: return false
-        val (mine, theirs) = if (fav === game.away) away to home else home to away
-        return mine <= theirs
+    /** Live and far enough in, with the favorite behind, tied, or (orange) barely ahead. */
+    fun upsetAlert(game: Game): Boolean = upsetLevel(game).let { it == com.scorecheck.app.data.UpsetLevel.ON || it == com.scorecheck.app.data.UpsetLevel.CLOSE }
+
+    /** How the upset is going right now, or null for none. See [com.scorecheck.app.data.UpsetLevel]. */
+    fun upsetLevel(game: Game): com.scorecheck.app.data.UpsetLevel? {
+        val fav = favorite(game) ?: return null
+        val other = if (fav === game.away) game.home else game.away
+        return when (game.state) {
+            GameState.PRE ->
+                if (pregameUpsets && game.oddsFavoriteId != null && game.oddsFavoriteId == other.id) com.scorecheck.app.data.UpsetLevel.PREGAME else null
+            GameState.LIVE -> {
+                val mine = fav.score?.toIntOrNull() ?: return null
+                val theirs = other.score?.toIntOrNull() ?: return null
+                if (progress(game) < upsetFrom) return null
+                val lead = mine - theirs
+                when {
+                    lead < 0 -> com.scorecheck.app.data.UpsetLevel.ON
+                    upsetCloseMargin < 0 -> if (lead == 0) com.scorecheck.app.data.UpsetLevel.ON else null
+                    lead <= upsetCloseMargin -> com.scorecheck.app.data.UpsetLevel.CLOSE
+                    else -> null
+                }
+            }
+            GameState.FINAL -> if (upsetResult(game)) com.scorecheck.app.data.UpsetLevel.DONE else null
+            else -> null
+        }
     }
 
     /** Finished, and the favorite lost. */
@@ -204,15 +229,20 @@ abstract class SportHeat(val league: League) {
 
     /**
      * The team expected to win, or null when neither clearly is. Rankings first: a ranked team over
-     * an unranked one, or the better rank by at least [upsetRankGap]. Otherwise records: a win
+     * an unranked one, #1 over anyone (when [numberOneAlwaysFavored]), or the better rank by at
+     * least [upsetRankGap]. Otherwise records: a win
      * percentage at least [upsetRecordGap] better.
      */
     open fun favorite(game: Game): com.scorecheck.app.data.TeamScore? {
         val ra = game.away.rank
         val rh = game.home.rank
         if (ra != null || rh != null) {
-            val a = ra ?: Int.MAX_VALUE
-            val h = rh ?: Int.MAX_VALUE
+            if (ra == null) return game.home                      // ranked over unranked
+            if (rh == null) return game.away
+            if (numberOneAlwaysFavored && ra == 1) return game.away
+            if (numberOneAlwaysFavored && rh == 1) return game.home
+            val a = ra
+            val h = rh
             return when {
                 h.toLong() - a >= upsetRankGap -> game.away
                 a.toLong() - h >= upsetRankGap -> game.home

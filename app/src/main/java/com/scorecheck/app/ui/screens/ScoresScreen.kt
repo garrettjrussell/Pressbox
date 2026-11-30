@@ -101,9 +101,9 @@ fun ScoresScreen(
         }.toMap()
     }
     // Upsets: live games where the favorite is losing, finished ones the underdog won.
-    val upsetIds = remember(state.games, showUpsets) {
-        if (!showUpsets) emptySet()
-        else state.games.filter { com.scorecheck.app.data.Hotness.upset(it, viewModel.league) }.map { it.id }.toSet()
+    val upsetLevels = remember(state.games, showUpsets) {
+        if (!showUpsets) emptyMap()
+        else state.games.mapNotNull { g -> com.scorecheck.app.data.Hotness.upsetLevel(g, viewModel.league)?.let { g.id to it } }.toMap()
     }
     // "Divisional" / "Conference" on every game it applies to, finished ones included.
     val matchupLabels = remember(state.games, divisions) {
@@ -193,7 +193,7 @@ fun ScoresScreen(
 
         CompositionLocalProvider(
             com.scorecheck.app.ui.components.LocalHotIds provides hotIds,
-            com.scorecheck.app.ui.components.LocalUpsetIds provides upsetIds,
+            com.scorecheck.app.ui.components.LocalUpsetLevels provides upsetLevels,
             com.scorecheck.app.ui.components.LocalMatchupLabels provides matchupLabels,
         ) {
         PullToRefreshBox(
