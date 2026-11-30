@@ -174,6 +174,8 @@ data class TeamScore(
     val lineScores: List<String> = emptyList(),
     /** ESPN's second team colour (hex, no #). */
     val alternateColor: String? = null,
+    /** College: the team's conference (ESPN group id, as in [League.conferences]). */
+    val conferenceId: String? = null,
 ) {
     fun toFavorite(league: League) = FavoriteTeam(id, shortName, logoUrl, league)
 }

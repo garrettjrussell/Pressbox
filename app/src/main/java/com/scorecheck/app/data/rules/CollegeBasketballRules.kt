@@ -34,7 +34,7 @@ object CollegeBasketballRules : SportRules(League.COLLEGE_BASKETBALL) {
 
     // ---- Matchups ----
     override fun matchupLabel(game: Game, divisions: Map<String, String>) =
-        if (game.conferenceGame) "Conference" else null
+        if (game.conferenceGame) conferenceName(game) else null
 
     // ---- Upsets ----
     override val upsetRankGap = 1

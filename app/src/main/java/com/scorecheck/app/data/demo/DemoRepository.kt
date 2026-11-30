@@ -24,7 +24,7 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
     /** One scoring play: when (game seconds from kickoff; past 3600 is overtime), who, how many. */
     private data class Score(val at: Int, val home: Boolean, val pts: Int, val text: String)
 
-    private data class Team(val id: String, val name: String, val abbr: String, val rank: Int? = null, val record: String? = null, val color: String? = null)
+    private data class Team(val id: String, val name: String, val abbr: String, val rank: Int? = null, val record: String? = null, val color: String? = null, val conf: String? = null)
 
     private data class Script(
         val id: String,
@@ -131,6 +131,7 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
             id = tm.id, name = tm.name, shortName = tm.name, abbreviation = tm.abbr, logoUrl = logo(tm.id), color = tm.color,
             score = if (state == GameState.PRE) null else "$score", rank = tm.rank, record = tm.record, isHome = home,
             isWinner = done && (if (home) h > a else a > h), hasPossession = if (home) homeBall else awayBall, lineScores = lines(home),
+            conferenceId = tm.conf,
         )
         return Game(
             id = s.id,
@@ -229,7 +230,7 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
         ),
         // Shootout: touchdown for touchdown.
         Script(
-            "demo-shootout", Team("2483", "Oregon", "ORE", 14, "9-2"), Team("30", "USC", "USC", 19, "8-3"),
+            "demo-shootout", Team("2483", "Oregon", "ORE", 14, "9-2", conf = "5"), Team("30", "USC", "USC", 19, "8-3", conf = "5"),
             listOf(td(200, false), td(420, true), td(700, false), td(950, true), td(1250, false), td(1500, true), td(1800, false),
                 td(2050, true), td(2400, false), td(2650, true), fg(3000, false), td(3350, true), td(3520, false)),
             offset = 45, oddsFavoriteHome = false, conference = true,
@@ -242,7 +243,7 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
         ),
         // Comeback from 21 down.
         Script(
-            "demo-comeback", Team("2633", "Tennessee", "TENN", 16, "8-3"), Team("145", "Ole Miss", "MISS", 22, "8-3"),
+            "demo-comeback", Team("2633", "Tennessee", "TENN", 16, "8-3", conf = "8"), Team("145", "Ole Miss", "MISS", 22, "8-3", conf = "8"),
             listOf(td(300, true), td(800, true), td(1400, true), td(1950, false), td(2500, false), td(3050, false), fg(3480, false)),
             offset = 135, oddsFavoriteHome = true, conference = true,
         ),

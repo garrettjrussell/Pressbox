@@ -169,4 +169,11 @@ class ExcitementTest {
         // Even an underdog blowout stays exciting.
         assertEquals(RACING, ex(game(31, 7, 4, 600.0, homeRank = 4)).level)
     }
+
+    @Test fun situationFitsOnOneLine() {
+        val fits = { max: Int -> { s: String -> s.length <= max } }
+        assertEquals("3rd & 2 at IOWA 34", com.scorecheck.app.ui.components.fitSituation("3rd & 2 at IOWA 34", fits(20)))
+        assertEquals("3rd & 2 at IO 34", com.scorecheck.app.ui.components.fitSituation("3rd & 2 at IOWA 34", fits(16)))
+        assertEquals("3rd&2 IO 34", com.scorecheck.app.ui.components.fitSituation("3rd & 2 at IOWA 34", fits(12)))
+    }
 }

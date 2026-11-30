@@ -29,10 +29,14 @@ class GameRulesTest {
     private val otherDivisions = mapOf("A" to "AFC East", "H" to "NFC West")
 
     @Test fun matchupLabels() {
-        assertEquals("Divisional", GameRules.matchupLabel(game(0, 0, 1, 900.0, state = GameState.FINAL), nfl, sameDivision))
+        // Pros name the division; MLS the conference; college the conference by its short name.
+        assertEquals("AFC East", GameRules.matchupLabel(game(0, 0, 1, 900.0, state = GameState.FINAL), nfl, sameDivision))
         assertNull(GameRules.matchupLabel(game(0, 0, 1, 900.0), nfl, otherDivisions))
-        assertEquals("Conference", GameRules.matchupLabel(game(0, 0, 1, 900.0, conference = true), League.COLLEGE_FOOTBALL, emptyMap()))
-        assertEquals("Conference", GameRules.matchupLabel(game(0, 0, 1, 900.0), League.MLS, mapOf("A" to "East", "H" to "East")))
+        assertEquals("East", GameRules.matchupLabel(game(0, 0, 1, 900.0), League.MLS, mapOf("A" to "Eastern Conference", "H" to "Eastern Conference")))
+        val conf = game(0, 0, 1, 900.0, conference = true)
+        assertEquals("Conference", GameRules.matchupLabel(conf, League.COLLEGE_FOOTBALL, emptyMap()))
+        assertEquals("B1G", GameRules.matchupLabel(conf.copy(away = conf.away.copy(conferenceId = "5")), League.COLLEGE_FOOTBALL, emptyMap()))
+        assertEquals("SEC", GameRules.matchupLabel(conf.copy(home = conf.home.copy(conferenceId = "8")), League.COLLEGE_FOOTBALL, emptyMap()))
     }
 
     @Test fun conferenceChampionshipLabels() {

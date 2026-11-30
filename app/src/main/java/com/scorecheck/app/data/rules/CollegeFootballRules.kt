@@ -33,9 +33,9 @@ object CollegeFootballRules : SportRules(League.COLLEGE_FOOTBALL) {
     override val coolOffMargin = 16
 
     // ---- Matchups ----
-    /** "SEC Champ" for a title game, else "Conference" for a conference game. */
+    /** "SEC Champ" for a title game, else the conference ("SEC", "B1G") for a conference game. */
     override fun matchupLabel(game: Game, divisions: Map<String, String>) =
-        championshipLabel(game) ?: if (game.conferenceGame) "Conference" else null
+        championshipLabel(game) ?: if (game.conferenceGame) conferenceName(game) else null
 
     // ---- Upsets ----
     /** Ranked teams need to be at least 4 spots apart for the lower one winning to be an upset... */

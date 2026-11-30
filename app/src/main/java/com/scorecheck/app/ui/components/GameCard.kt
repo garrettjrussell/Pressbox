@@ -257,12 +257,20 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
             )
         }
         secondary?.let {
+            // One line: "3rd & 2 at IOWA 34" when it fits, else the team cut to two letters
+            // ("3rd & 2 at IO 34"), then tighter still ("3rd&2 IO 34").
+            val style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp)
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val maxPx = with(density) { 84.dp.roundToPx() }
+            val raw = caps(it)
+            val text = androidx.compose.runtime.remember(raw, style, maxPx) { fitSituation(raw) { s -> measurer.measure(s, style).size.width <= maxPx } }
             Text(
-                it,
-                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
+                text,
+                style = style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -305,4 +313,14 @@ internal fun spreadText(game: Game, withTotal: Boolean = false): String? {
     val fav = listOf(game.away, game.home).firstOrNull { it.id == game.oddsFavoriteId }
     val line = if (spread == "PK") "Pick'em" else "${fav?.abbreviation ?: ""} ${spread.replace("-", "−")}".trim()
     return if (withTotal && game.overUnder != null) "$line · O/U ${game.overUnder}" else line
+}
+
+/** The first version of a down-and-distance line that [fits]: as is, team cut to two letters, then squeezed. */
+internal fun fitSituation(text: String, fits: (String) -> Boolean): String {
+    if (fits(text)) return text
+    val m = Regex("""^(.*) at ([A-Za-z&.]+) (\d+)$""").find(text) ?: return text
+    val (down, team, yard) = m.destructured
+    val short = "$down at ${team.take(2)} $yard"
+    if (fits(short)) return short
+    return "${down.replace(" & ", "&")} ${team.take(2)} $yard"
 }

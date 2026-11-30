@@ -209,6 +209,7 @@ object ScoreboardParser {
         val logo = team["logo"].str ?: team["logos"].arr?.firstOrNull()?.obj?.get("href").str
         val possession = possessionId?.let { it == id } ?: (c["possession"].bool == true)
         return TeamScore(
+            conferenceId = team["conferenceId"].str,
             id = id,
             name = team["displayName"].str ?: team["shortDisplayName"].str ?: team["location"].str ?: team["name"].str ?: "TBD",
             shortName = team["shortDisplayName"].str ?: team["location"].str ?: team["name"].str ?: "TBD",

@@ -336,12 +336,40 @@ abstract class SportRules(val league: League) {
         return "$conf Champ"
     }
 
+    /**
+     * The shared division or conference by name, shortened ("AFC West", "Atlantic", "East"), when
+     * both teams are in it; null otherwise.
+     */
+    protected fun sharedGroup(game: Game, divisions: Map<String, String>): String? {
+        val a = divisions[game.away.id] ?: return null
+        if (a != divisions[game.home.id]) return null
+        return when {
+            a.startsWith("Eastern Conference") -> "East"
+            a.startsWith("Western Conference") -> "West"
+            else -> a.removeSuffix(" Division").removeSuffix(" Conference")
+                .replace("American League", "AL").replace("National League", "NL")
+        }
+    }
+
+    /** College: the conference both teams play in, by its short name ("SEC", "B1G"); "Conference" if unknown. */
+    protected fun conferenceName(game: Game): String {
+        val id = game.away.conferenceId ?: game.home.conferenceId ?: return "Conference"
+        val name = league.conferences.firstOrNull { it.id == id }?.name ?: return "Conference"
+        return COLLEGE_SHORT[name] ?: name
+    }
+
     protected fun sameGroup(game: Game, divisions: Map<String, String>): Boolean {
         val a = divisions[game.away.id]
         return a != null && a == divisions[game.home.id]
     }
 
     companion object {
+        /** Conference names (as in the filters) → how they read on a game card. */
+        private val COLLEGE_SHORT = mapOf(
+            "Big Ten" to "B1G", "American" to "AAC", "Mountain West" to "MWC", "Conference USA" to "C-USA",
+            "Mid-American" to "MAC", "Atlantic 10" to "A-10", "West Coast" to "WCC", "Missouri Valley" to "MVC",
+        )
+
         /** Conference names in game notes → their short form, longest names first. */
         private val CONFERENCE_SHORT = linkedMapOf(
             "Mid-American" to "MAC", "Conference USA" to "C-USA", "Mountain West" to "MWC",

@@ -32,7 +32,7 @@ object NflRules : SportRules(League.NFL) {
 
     // ---- Matchups ----
     override fun matchupLabel(game: Game, divisions: Map<String, String>) =
-        if (sameGroup(game, divisions)) "Divisional" else null
+        sharedGroup(game, divisions)
 
     // ---- Upsets ----
     /** The betting favorite is the favorite (the better record when there are no odds)... */

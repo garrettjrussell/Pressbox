@@ -33,7 +33,7 @@ object NbaRules : SportRules(League.NBA) {
 
     // ---- Matchups ----
     override fun matchupLabel(game: Game, divisions: Map<String, String>) =
-        if (sameGroup(game, divisions)) "Divisional" else null
+        sharedGroup(game, divisions)
 
     // ---- Upsets ----
     override val upsetRecordGap = 0.2
