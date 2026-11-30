@@ -263,8 +263,7 @@ private fun HomeScreen(
                 // Rate from the live scoreboard's copy (the one the list uses): the summary's clock
                 // can be missing, which would make the game look later than it is.
                 val g = it.game
-                val heat = (com.scorecheck.app.data.Hotness.of(g, league, divisions, favoriteIds, settings.hotBoostFavorites)
-                    ?: com.scorecheck.app.data.Hotness.preview(g, league, divisions, favoriteIds, settings.hotBoostFavorites))
+                val heat = com.scorecheck.app.data.Hotness.of(g, league, divisions, favoriteIds, settings.hotBoostFavorites)
                     ?.takeIf { h -> settings.hotTags && league in settings.hotLeagues && h.isHot(settings.hotSensitivity) }
                 val showTags = settings.upsetTags && league in settings.hotLeagues
                 com.scorecheck.app.ui.screens.DetailBadges(

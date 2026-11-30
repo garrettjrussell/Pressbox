@@ -161,7 +161,7 @@ class ScreenshotTest {
         compose.setContent {
             PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id, games.last().id),
+                    com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id),
                     com.scorecheck.app.ui.components.LocalUpsetLevels provides mapOf(
                         live.id to com.scorecheck.app.data.UpsetLevel.ON,
                         "close" to com.scorecheck.app.data.UpsetLevel.CLOSE,

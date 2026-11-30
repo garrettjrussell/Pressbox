@@ -45,14 +45,6 @@ object Hotness {
         boostFavorites: Boolean = true,
     ): Heat? = rules(league).of(game, divisions, favoriteIds, boostFavorites)
 
-    /** How big an upcoming game is; null for games that aren't upcoming or have nothing at stake. */
-    fun preview(
-        game: Game,
-        league: League,
-        divisions: Map<String, String> = emptyMap(),
-        favoriteIds: Set<String> = emptySet(),
-        boostFavorites: Boolean = true,
-    ): Heat? = rules(league).preview(game, divisions, favoriteIds, boostFavorites)
 
     /** How the upset is going, or null for none. */
     fun upsetLevel(game: Game, league: League): UpsetLevel? = rules(league).upsetLevel(game)

@@ -18,13 +18,10 @@ object CollegeBasketballHeat : SportHeat(League.COLLEGE_BASKETBALL) {
         if (game.conferenceGame) "Conference" else null
     override val matchupBonus = 10.0
     override val matchupReason = "Conference game"
-    override val previewMatchupBonus = 10
 
     override val bothRankedBonus = 10.0
     override val top10Bonus = 5.0
     override val oneRankedBonus = 4.0
-    override val previewBothRanked = 30
-    override val previewTop10 = 15
 
     override val overtimeBonus = 20.0
     override val upsetRankGap = 1

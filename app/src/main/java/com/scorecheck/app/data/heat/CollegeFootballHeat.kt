@@ -14,17 +14,15 @@ object CollegeFootballHeat : SportHeat(League.COLLEGE_FOOTBALL) {
         return ((p - 1) * 900 + (900 - clock).coerceIn(0.0, 900.0)) / 3600.0
     }
 
+    /** "SEC Champ" for a title game, else "Conference" for a conference game. */
     override fun matchupLabel(game: Game, divisions: Map<String, String>) =
-        if (game.conferenceGame) "Conference" else null
+        championshipLabel(game) ?: if (game.conferenceGame) "Conference" else null
     override val matchupBonus = 10.0
     override val matchupReason = "Conference game"
-    override val previewMatchupBonus = 10
 
     override val bothRankedBonus = 10.0
     override val top10Bonus = 5.0
     override val oneRankedBonus = 4.0
-    override val previewBothRanked = 30
-    override val previewTop10 = 15
 
     override val overtimeBonus = 20.0
     /** Ranked teams need to be at least 4 spots apart for the lower one winning to be an upset... */

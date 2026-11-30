@@ -21,7 +21,6 @@ object MlbHeat : SportHeat(League.MLB) {
         if (sameGroup(game, divisions)) "Divisional" else null
     override val matchupBonus = 14.0
     override val matchupReason = "Division rivals"
-    override val previewMatchupBonus = 20
 
     override val upsetRecordGap = 0.2
 }

@@ -21,7 +21,6 @@ object MlsHeat : SportHeat(League.MLS) {
         if (sameGroup(game, divisions)) "Conference" else null
     override val matchupBonus = 8.0
     override val matchupReason = "Conference rivals"
-    override val previewMatchupBonus = 10
 
     override val upsetRecordGap = 0.2
 

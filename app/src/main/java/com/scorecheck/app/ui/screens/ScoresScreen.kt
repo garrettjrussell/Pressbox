@@ -95,8 +95,7 @@ fun ScoresScreen(
     // Live games rate on how the game is going; upcoming ones on what's at stake. Finished: neither.
     val heats = remember(state.games, divisions, favoriteIds, hotBoostFavorites) {
         state.games.mapNotNull { g ->
-            (com.scorecheck.app.data.Hotness.of(g, viewModel.league, divisions, favoriteIds, hotBoostFavorites)
-                ?: com.scorecheck.app.data.Hotness.preview(g, viewModel.league, divisions, favoriteIds, hotBoostFavorites))
+            com.scorecheck.app.data.Hotness.of(g, viewModel.league, divisions, favoriteIds, hotBoostFavorites)
                 ?.let { g.id to it }
         }.toMap()
     }

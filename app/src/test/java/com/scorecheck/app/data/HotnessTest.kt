@@ -107,21 +107,21 @@ class HotnessTest {
         assertEquals("Conference", Hotness.matchupLabel(game(0, 0, 1, 900.0), League.MLS, mapOf("A" to "East", "H" to "East")))
     }
 
-    @Test fun upcomingBigGamesPreviewHot() {
-        val pre = GameState.PRE
-        // Two 9-1 and 8-2 division rivals: worth a tag.
-        val big = Hotness.preview(game(0, 0, 0, 0.0, state = pre, awayRecord = "9-1", homeRecord = "8-2"), nfl, sameDivision)!!
-        assertTrue("${big.score}", big.isHot(HotSensitivity.NORMAL))
-        assertEquals(listOf("Two winning teams", "Division rivals"), big.reasons)
-        // A .500 division game isn't.
-        val meh = Hotness.preview(game(0, 0, 0, 0.0, state = pre, awayRecord = "5-5", homeRecord = "4-6"), nfl, sameDivision)!!
-        assertFalse(meh.isHot(HotSensitivity.NORMAL))
-        // #4 at #7 in college: yes.
-        val top = Hotness.preview(game(0, 0, 0, 0.0, state = pre, awayRank = 4, homeRank = 7, awayRecord = "10-1", homeRecord = "9-2"), League.COLLEGE_FOOTBALL)!!
-        assertTrue(top.isHot(HotSensitivity.FEWER))
-        // Live and finished games use the live rating instead.
-        assertNull(Hotness.preview(game(1, 0, 2, 100.0), nfl))
-        assertNull(Hotness.preview(game(1, 0, 4, 0.0, state = GameState.FINAL), nfl))
+    @Test fun upcomingGamesAreNeverHot() {
+        // Even a top-10 title game: Hot is only for live games.
+        val pre = game(0, 0, 0, 0.0, state = GameState.PRE, awayRank = 1, homeRank = 3, awayRecord = "11-1", homeRecord = "10-2")
+        assertNull(Hotness.of(pre, League.COLLEGE_FOOTBALL))
+    }
+
+    @Test fun conferenceChampionshipLabels() {
+        val cfb = League.COLLEGE_FOOTBALL
+        val g = game(0, 0, 0, 0.0, state = GameState.PRE, conference = true)
+        assertEquals("SEC Champ", Hotness.matchupLabel(g.copy(note = "SEC Championship"), cfb, emptyMap()))
+        assertEquals("Big 12 Champ", Hotness.matchupLabel(g.copy(note = "Dr Pepper Big 12 Championship"), cfb, emptyMap()))
+        assertEquals("MAC Champ", Hotness.matchupLabel(g.copy(note = "Mid-American Championship"), cfb, emptyMap()))
+        assertEquals("C-USA Champ", Hotness.matchupLabel(g.copy(note = "Conference USA Championship"), cfb, emptyMap()))
+        assertEquals("Conference", Hotness.matchupLabel(g.copy(note = "Rivalry Week"), cfb, emptyMap()))
+        assertEquals("Conference", Hotness.matchupLabel(g.copy(note = "CFP National Championship"), cfb, emptyMap()))
     }
 
     @Test fun upsetAlertFromLateFirstHalf() {

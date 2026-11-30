@@ -24,7 +24,7 @@ import kotlin.math.pow
  *  - Both teams under .500: the total is multiplied by [losingDamp].
  *  - An upset alert is always hot when [upsetAlwaysHot], until the favorite gets back in front.
  *
- * Upcoming games: the stakes only ([preview]). Finished games: never hot.
+ * Only live games can be hot.
  */
 abstract class SportHeat(val league: League) {
 
@@ -99,18 +99,6 @@ abstract class SportHeat(val league: League) {
         return (parts[0] + (parts.getOrNull(2) ?: 0) * 0.5) / games
     }
 
-    // ---- Upcoming games -----------------------------------------------------------------------
-
-    open val previewBothRanked = 30
-    open val previewTop10 = 15
-    open val previewMatchupBonus = 0
-    /** Both teams winning at least this share of games... */
-    open val previewWinningPct = 0.6
-    open val previewWinning = 25
-    /** ...and more still when their records are this close. */
-    open val previewSimilarGap = 0.1
-    open val previewSimilar = 10
-    open val previewFavorite = 15
 
     // ---- The recipe ---------------------------------------------------------------------------
 
@@ -159,31 +147,6 @@ abstract class SportHeat(val league: League) {
         return Heat(score.toInt().coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
     }
 
-    fun preview(game: Game, divisions: Map<String, String>, favoriteIds: Set<String>, boostFavorites: Boolean): Heat? {
-        if (game.state != GameState.PRE) return null
-        val reasons = mutableListOf<Pair<Int, String>>()
-        var score = 0
-        val ra = game.away.rank
-        val rh = game.home.rank
-        if (ra != null && rh != null) {
-            val top10 = ra <= 10 && rh <= 10
-            score += previewBothRanked + if (top10) previewTop10 else 0
-            reasons += 40 to if (top10) "Top-10 matchup" else "Ranked matchup"
-        }
-        if (matchupLabel(game, divisions) != null && previewMatchupBonus > 0) {
-            score += previewMatchupBonus; reasons += 30 to matchupReason
-        }
-        val pa = winPct(game.away.record)
-        val ph = winPct(game.home.record)
-        if (pa != null && ph != null && pa >= previewWinningPct && ph >= previewWinningPct) {
-            score += previewWinning
-            if (abs(pa - ph) <= previewSimilarGap) score += previewSimilar
-            reasons += 35 to "Two winning teams"
-        }
-        if (boostFavorites && game.involvesAny(favoriteIds)) { score += previewFavorite; reasons += 10 to "Your team" }
-        if (score == 0) return null
-        return Heat((score * damp(game)).toInt().coerceIn(0, 100), reasons.sortedByDescending { it.first }.map { it.second })
-    }
 
     /** Live and far enough in, with the favorite behind, tied, or (orange) barely ahead. */
     fun upsetAlert(game: Game): Boolean = upsetLevel(game).let { it == com.scorecheck.app.data.UpsetLevel.ON || it == com.scorecheck.app.data.UpsetLevel.CLOSE }
@@ -283,12 +246,30 @@ abstract class SportHeat(val league: League) {
         return changes
     }
 
+    /**
+     * College title games read e.g. "SEC Champ" or "Big 12 Champ" (from ESPN's game note,
+     * "Dr Pepper Big 12 Championship"); null for any other game.
+     */
+    protected fun championshipLabel(game: Game): String? {
+        val note = game.note ?: return null
+        if (!note.contains("Championship", ignoreCase = true) || note.contains("National", ignoreCase = true)) return null
+        val conf = CONFERENCE_SHORT.entries.firstOrNull { note.contains(it.key, ignoreCase = true) }?.value ?: "Conf"
+        return "$conf Champ"
+    }
+
     protected fun sameGroup(game: Game, divisions: Map<String, String>): Boolean {
         val a = divisions[game.away.id]
         return a != null && a == divisions[game.home.id]
     }
 
     companion object {
+        /** Conference names in game notes → their short form, longest names first. */
+        private val CONFERENCE_SHORT = linkedMapOf(
+            "Mid-American" to "MAC", "Conference USA" to "C-USA", "Mountain West" to "MWC",
+            "Sun Belt" to "Sun Belt", "Big Ten" to "Big Ten", "Big 12" to "Big 12", "Big East" to "Big East",
+            "American" to "AAC", "Pac-12" to "Pac-12", "SEC" to "SEC", "ACC" to "ACC", "MAC" to "MAC",
+        )
+
         /** Hot at every sensitivity. */
         val ALWAYS_HOT = HotSensitivity.entries.maxOf { it.threshold }
 
