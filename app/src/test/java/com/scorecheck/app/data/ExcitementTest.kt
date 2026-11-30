@@ -119,12 +119,13 @@ class ExcitementTest {
         assertEquals(TENSE, GameRules.excitement(nba, League.NBA, tl)!!.level)
     }
 
-    @Test fun tiesThenRetakingTheLeadCount() {
+    @Test fun tyingTheGameCountsAsALeadChange() {
         // Raiders at Browns: CLE 3-0, 3-3, CLE 10-3, 10-10, CLE 13-10. Cleveland never trailed, but
-        // the Raiders tied it twice and the Browns went back ahead each time: 2 lead changes.
+        // the Raiders tied it twice: 2 lead changes (a tie counts at once; retaking adds nothing).
         val tl = listOf(0 to 3, 3 to 3, 3 to 10, 10 to 10, 10 to 13)
         assertEquals(2, GameRules.rules(League.NFL).leadChanges(tl))
-        // One more tie and retake makes 3: a Tense seesaw.
+        // Tied again at 13 makes 3 (a Tense seesaw), and the Browns going back ahead keeps it at 3.
+        assertEquals(3, GameRules.rules(League.NFL).leadChanges(tl + (13 to 13)))
         val e = ex(game(13, 16, 4, 800.0), tl + listOf(13 to 13, 13 to 16), League.NFL)
         assertEquals(TENSE, e.level)
         assertEquals("Seesaw · 3 lead changes", e.reasons.first())

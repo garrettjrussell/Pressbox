@@ -150,20 +150,16 @@ abstract class SportRules(val league: League) {
     }
 
     /**
-     * Lead changes: each time a team goes ahead when it wasn't already ahead, after the first lead
-     * of the game. A straight flip counts once, and so does a tie followed by a team (either one)
-     * going back in front: "Raiders tie it, Browns retake the lead" is one.
+     * Lead changes: the lead flipping straight from one team to the other, or the trailing team
+     * tying it (counted the moment it's tied; whoever then goes back ahead doesn't add another).
+     * Browns 3-0, 3-3, Browns 10-3, 10-10, Browns 13-10, 13-13 is three.
      */
     fun leadChanges(timeline: List<Pair<Int, Int>>): Int {
         var state = 0
-        var anyLead = false
         var changes = 0
         for ((a, h) in timeline) {
             val now = when { a > h -> 1; h > a -> -1; else -> 0 }
-            if (now != 0 && now != state) {
-                if (anyLead) changes++
-                anyLead = true
-            }
+            if (state != 0 && now != state) changes++          // tied up, or flipped
             state = now
         }
         return changes
