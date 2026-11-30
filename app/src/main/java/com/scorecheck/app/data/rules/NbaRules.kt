@@ -24,6 +24,8 @@ object NbaRules : SportRules(League.NBA) {
     override val defensivePace = 200.0
     override val defensiveMargin = 5
     override val comebackDeficit = 15
+    /** Two possessions in the final 2 minutes. */
+    override val crunchFrom = 46.0 / 48.0
     /** The underdog up 6 or less in the last 8 minutes: Nail-biter. */
     override val upsetNailFrom = 40.0 / 48.0
     override val finalStretch = 43.0 / 48.0

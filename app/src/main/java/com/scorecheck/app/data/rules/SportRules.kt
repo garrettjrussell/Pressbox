@@ -26,6 +26,7 @@ import kotlin.math.abs
  *  - Tied from [tiedLateFrom] on (the 4th quarter): at least Tense.
  *  - Overtime: Nail-biter.
  *  - Close in the final stretch ([finalStretch], within [closeMargin]): one level up.
+ *  - Close in the final couple of minutes ([crunchFrom], within [closeMargin]): Nail-biter.
  *  - Margin past [coolOffMargin]: back to resting (not in overtime).
  *  - A live upset: orange at least Tense, red at least Racing, whatever else; red within
  *    [upsetNailMargin] from [upsetNailFrom] on (the last 8 minutes in football): Nail-biter.
@@ -67,6 +68,9 @@ abstract class SportRules(val league: League) {
     /** The underdog leading by at most [upsetNailMargin] from here on is a Nail-biter. */
     abstract val upsetNailFrom: Double
     open val upsetNailMargin: Int get() = closeMargin
+
+    /** Within [closeMargin] from here on (the final 2 minutes) is a Nail-biter, whatever else. */
+    abstract val crunchFrom: Double
 
     /** Tied from here on (the start of the 4th quarter) is at least Tense. */
     open val tiedLateFrom = 0.75
@@ -129,6 +133,10 @@ abstract class SportRules(val league: League) {
         if (p >= finalStretch && margin <= closeMargin && level < ExciteLevel.NAIL_BITER) {
             level = ExciteLevel.entries[level.ordinal + 1]
             found += level to "Close late"
+        }
+        if (p >= crunchFrom && margin <= closeMargin) {
+            level = ExciteLevel.NAIL_BITER
+            found += ExciteLevel.NAIL_BITER to "Close finish"
         }
         if (!ot && margin > coolOffMargin) level = ExciteLevel.RESTING
         // An upset on is always exciting: orange (the favorite tied or barely ahead) at least Tense,

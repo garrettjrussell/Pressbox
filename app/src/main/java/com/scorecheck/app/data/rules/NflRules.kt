@@ -22,6 +22,8 @@ object NflRules : SportRules(League.NFL) {
     override val defensivePace = 27.0
     override val defensiveMargin = 7
     override val comebackDeficit = 14
+    /** One score in the final 2 minutes. */
+    override val crunchFrom = 58.0 / 60.0
     /** The underdog up a touchdown or less in the last 8 minutes: Nail-biter. */
     override val upsetNailFrom = 52.0 / 60.0
     override val upsetNailMargin = 7

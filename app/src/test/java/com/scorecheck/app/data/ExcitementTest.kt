@@ -94,13 +94,13 @@ class ExcitementTest {
     }
 
     @Test fun closeLateBumpsALevel() {
-        // A 3-point game with 2:00 left and nothing else: Tense.
-        val e = ex(game(20, 17, 4, 120.0), listOf(7 to 0, 14 to 0, 14 to 7, 20 to 7, 20 to 17))
+        // A 3-point game with 3:00 left and nothing else: Tense.
+        val e = ex(game(20, 17, 4, 180.0), listOf(7 to 0, 14 to 0, 14 to 7, 20 to 7, 20 to 17))
         assertEquals(TENSE, e.level)
         assertEquals(listOf("Close late"), e.reasons)
-        // A Racing seesaw in the last 2 minutes becomes a Nail-biter.
+        // A Racing seesaw in the last 5 minutes becomes a Nail-biter.
         val tl = listOf(7 to 0, 7 to 10, 14 to 10, 14 to 17, 21 to 17)
-        assertEquals(NAIL_BITER, ex(game(21, 17, 4, 120.0), tl).level)
+        assertEquals(NAIL_BITER, ex(game(21, 17, 4, 240.0), tl).level)
     }
 
     @Test fun lineScoreStandsInUntilTheFeedLoads() {
@@ -142,6 +142,16 @@ class ExcitementTest {
         assertEquals(RESTING, ex(game(10, 10, 3, 300.0), listOf(3 to 0, 3 to 10, 10 to 10)).level)
         // Tied in the last 5 minutes: Tense, bumped to Racing.
         assertEquals(RACING, ex(game(10, 10, 4, 200.0), listOf(3 to 0, 3 to 10, 10 to 10)).level)
+    }
+
+    @Test fun oneScoreInTheFinalTwoMinutesIsANailBiter() {
+        // Raiders 16, Browns 13 with 1:31 left, no upset tag: a Nail-biter.
+        val tl = listOf(0 to 3, 3 to 3, 3 to 10, 10 to 10, 10 to 13, 13 to 13, 16 to 13)
+        val e = ex(game(16, 13, 4, 91.0), tl, League.NFL)
+        assertEquals(NAIL_BITER, e.level)
+        assertTrue(e.reasons.contains("Close finish"))
+        // Two scores apart with 1:31 left: not a Nail-biter.
+        assertTrue(ex(game(23, 13, 4, 91.0), null, League.NFL).level < NAIL_BITER)
     }
 
     @Test fun upsetsAreAlwaysExciting() {

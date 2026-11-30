@@ -23,6 +23,8 @@ object MlsRules : SportRules(League.MLS) {
     /** Low scores are normal in soccer: no defensive battles. */
     override val defensiveBattles = false
     override val comebackDeficit = 2
+    /** Within a goal from the 88th minute. */
+    override val crunchFrom = 88.0 / 90.0
     /** The underdog up a goal from the 82nd minute: Nail-biter. */
     override val upsetNailFrom = 82.0 / 90.0
     /** From the 85th minute. */
