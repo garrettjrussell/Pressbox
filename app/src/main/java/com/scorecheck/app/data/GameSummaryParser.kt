@@ -53,8 +53,24 @@ object GameSummaryParser {
             odds = parseOdds(root),
             betting = parseBetting(root, live = game.state == GameState.LIVE),
             predictions = parsePredictions(root, game).takeIf { !it.isEmpty },
+            videos = parseVideos(root),
         )
     }
+
+    /** Highlight clips: the HD MP4 (or the plain one), with headline, length and thumbnail. */
+    private fun parseVideos(root: JsonObject): List<VideoClip> =
+        root["videos"].arr.orEmpty().mapNotNull { it.obj }.mapNotNull { v ->
+            val source = v["links"].obj?.get("source").obj
+            val url = source?.get("HD").obj?.get("href").str ?: source?.get("href").str ?: return@mapNotNull null
+            if (!url.startsWith("https://")) return@mapNotNull null
+            VideoClip(
+                id = v["id"].str ?: url,
+                headline = v["headline"].str ?: v["title"].str ?: "Highlight",
+                durationSec = v["duration"].int?.takeIf { it > 0 },
+                thumbnail = v["thumbnail"].str,
+                url = url,
+            )
+        }.distinctBy { it.url }
 
     /**
      * Soccer and baseball summaries have no "scoringPlays": goals are the scoring key events,

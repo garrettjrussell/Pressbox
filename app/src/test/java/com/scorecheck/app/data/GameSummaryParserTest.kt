@@ -97,4 +97,15 @@ class GameSummaryParserTest {
         assertEquals("-440", b.homeMoneyline)
         assertEquals(OddsLine("-10", "-118"), b.homeSpread)
     }
+
+    @Test fun highlightClips() {
+        val text = javaClass.classLoader!!.getResource("summary_videos.json")!!.readText()
+        val clips = GameSummaryParser.parse("401", text)!!.videos
+        assertEquals(1, clips.size)
+        val c = clips.single()
+        assertEquals("Crucial Rashee Rice catch on third down overturned after review", c.headline)
+        assertEquals(23, c.durationSec)
+        org.junit.Assert.assertTrue(c.url.startsWith("https://") && c.url.endsWith(".mp4"))
+        org.junit.Assert.assertTrue(c.thumbnail!!.endsWith(".jpg"))
+    }
 }

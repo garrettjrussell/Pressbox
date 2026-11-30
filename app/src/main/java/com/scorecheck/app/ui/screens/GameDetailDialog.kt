@@ -611,6 +611,11 @@ internal fun LazyListScope.gameDetailItems(
     if (detail.game.away.lineScores.isNotEmpty() || detail.game.home.lineScores.isNotEmpty()) {
         item(contentType = "boxscore") { LineScore(detail.game, periods) }
     }
+    if (detail.videos.isNotEmpty()) {
+        item(contentType = "highlights") {
+            Section("Highlights") { com.scorecheck.app.ui.components.HighlightsRow(detail.videos) }
+        }
+    }
     val field = detail.game.field
     if (field != null) {
         item(contentType = "gamecast") {

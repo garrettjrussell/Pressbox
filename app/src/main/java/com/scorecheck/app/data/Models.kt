@@ -289,6 +289,17 @@ data class GameDetail(
     val odds: String?,
     val betting: BettingOdds? = null,
     val predictions: Predictions? = null,
+    /** Highlight clips, when ESPN has any (often none, especially for the NFL). */
+    val videos: List<VideoClip> = emptyList(),
+)
+
+/** One highlight clip from the game feed: an MP4 to play in the app. */
+data class VideoClip(
+    val id: String,
+    val headline: String,
+    val durationSec: Int?,
+    val thumbnail: String?,
+    val url: String,
 )
 
 /** A price and, for spreads and totals, its line: "-5.5" at "-105", or "o47.5" at "-110". */
