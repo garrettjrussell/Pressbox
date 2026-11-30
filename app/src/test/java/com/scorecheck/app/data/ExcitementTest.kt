@@ -118,4 +118,17 @@ class ExcitementTest {
         val tl = (1..9).map { i -> if (i % 2 == 1) (i * 8 to i * 8 - 2) else (i * 8 - 2 to i * 8) } + (80 to 76)
         assertEquals(TENSE, GameRules.excitement(nba, League.NBA, tl)!!.level)
     }
+
+    @Test fun tiesThenRetakingTheLeadCount() {
+        // Raiders at Browns: CLE 3-0, 3-3, CLE 10-3, 10-10, CLE 13-10. Cleveland never trailed, but
+        // the Raiders tied it twice and the Browns went back ahead each time: 2 lead changes.
+        val tl = listOf(0 to 3, 3 to 3, 3 to 10, 10 to 10, 10 to 13)
+        assertEquals(2, GameRules.rules(League.NFL).leadChanges(tl))
+        // One more tie and retake makes 3: a Tense seesaw.
+        val e = ex(game(13, 16, 4, 800.0), tl + listOf(13 to 13, 13 to 16), League.NFL)
+        assertEquals(TENSE, e.level)
+        assertEquals("Seesaw · 3 lead changes", e.reasons.first())
+        // A straight flip still counts once, not twice.
+        assertEquals(1, GameRules.rules(League.NFL).leadChanges(listOf(7 to 0, 7 to 10)))
+    }
 }
