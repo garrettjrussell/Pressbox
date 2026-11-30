@@ -48,12 +48,12 @@ class GameRulesTest {
 
     @Test fun upsetAlertFromLateFirstHalf() {
         // Seahawks (6-4) up 14-3 on the 49ers (9-1) with 2:00 left in the 2nd: upset alert.
-        val g = game(14, 3, 2, 120.0, awayRecord = "6-4", homeRecord = "9-1")
+        val g = game(14, 3, 2, 120.0, awayRecord = "2-8", homeRecord = "9-1")
         assertTrue(GameRules.upsetAlert(g, nfl))
         // Early in the game: too soon to call.
-        assertFalse(GameRules.upsetAlert(game(7, 0, 1, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        assertFalse(GameRules.upsetAlert(game(7, 0, 1, 300.0, awayRecord = "2-8", homeRecord = "9-1"), nfl))
         // The favorite leading: no upset.
-        assertFalse(GameRules.upsetAlert(game(3, 14, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        assertFalse(GameRules.upsetAlert(game(3, 14, 3, 300.0, awayRecord = "2-8", homeRecord = "9-1"), nfl))
     }
 
     @Test fun finishedUpsets() {
@@ -70,9 +70,9 @@ class GameRulesTest {
 
     @Test fun tiedFavoriteIsUpsetAlert() {
         // 6-4 tied with 9-1 in the 3rd: upset alert. A tie early on isn't, nor a finished tie.
-        assertTrue(GameRules.upsetAlert(game(17, 17, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
-        assertFalse(GameRules.upsetAlert(game(3, 3, 1, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
-        assertFalse(GameRules.upsetResult(game(17, 17, 5, 0.0, state = GameState.FINAL, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        assertTrue(GameRules.upsetAlert(game(17, 17, 3, 300.0, awayRecord = "2-8", homeRecord = "9-1"), nfl))
+        assertFalse(GameRules.upsetAlert(game(3, 3, 1, 300.0, awayRecord = "2-8", homeRecord = "9-1"), nfl))
+        assertFalse(GameRules.upsetResult(game(17, 17, 5, 0.0, state = GameState.FINAL, awayRecord = "2-8", homeRecord = "9-1"), nfl))
         // Unranked tied with #3 in college.
         assertTrue(GameRules.upsetAlert(game(21, 21, 3, 300.0, homeRank = 3), League.COLLEGE_FOOTBALL))
         // Evenly matched and tied: nothing.
@@ -96,11 +96,13 @@ class GameRulesTest {
 
     @Test fun collegeUpsetColors() {
         val cfb = League.COLLEGE_FOOTBALL
-        // Unranked vs #5 in the 3rd: red while the underdog leads, orange tied or favorite up 7 or less.
-        assertEquals(UpsetLevel.ON, GameRules.upsetLevel(game(24, 21, 3, 300.0, homeRank = 5), cfb))
+        // Unranked vs #5 in the 3rd: orange from a tie to the underdog up 6, red at 7 or more, nothing
+        // while the favorite leads.
         assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(game(21, 21, 3, 300.0, homeRank = 5), cfb))
-        assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(game(14, 21, 3, 300.0, homeRank = 5), cfb))
-        assertNull(GameRules.upsetLevel(game(13, 21, 3, 300.0, homeRank = 5), cfb))
+        assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(game(24, 21, 3, 300.0, homeRank = 5), cfb))
+        assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(game(27, 21, 3, 300.0, homeRank = 5), cfb))
+        assertEquals(UpsetLevel.ON, GameRules.upsetLevel(game(28, 21, 3, 300.0, homeRank = 5), cfb))
+        assertNull(GameRules.upsetLevel(game(18, 21, 3, 300.0, homeRank = 5), cfb))
         // Finished: red.
         assertEquals(UpsetLevel.DONE, GameRules.upsetLevel(game(24, 21, 4, 0.0, state = GameState.FINAL, homeRank = 5), cfb))
         // Before kickoff: green when the sportsbook favors the lower-ranked team, nothing otherwise.
@@ -108,23 +110,22 @@ class GameRulesTest {
         assertEquals(UpsetLevel.PREGAME, GameRules.upsetLevel(pre.copy(oddsFavoriteId = "A"), cfb))
         assertNull(GameRules.upsetLevel(pre.copy(oddsFavoriteId = "H"), cfb))
         assertNull(GameRules.upsetLevel(pre, cfb))
-        // NFL now uses the same colours: a tie is orange.
-        assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(game(17, 17, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        // NFL: a tie is orange (records .700 apart).
+        assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(game(17, 17, 3, 300.0, awayRecord = "2-8", homeRecord = "9-1"), nfl))
     }
 
-    @Test fun nflUpsetsUseTheBettingFavorite() {
-        // Raiders 4-7 at Browns 6-4, tied in the 3rd: records alone are only .236 apart (under .300),
-        // so no favorite and no tag...
-        val tied = game(10, 10, 3, 427.0, awayRecord = "4-7", homeRecord = "6-4")
-        assertNull(GameRules.upsetLevel(tied, nfl))
-        // ...but with Cleveland favored on the odds: orange while tied, red once Las Vegas leads.
+    @Test fun nflUpsetsNeedRecordsHalfAGameApart() {
+        // Raiders 4-7 at Browns 6-4 (.236 apart): no upset tags, even with Cleveland favored on the odds.
+        assertNull(GameRules.upsetLevel(game(17, 10, 3, 427.0, awayRecord = "4-7", homeRecord = "6-4").copy(oddsFavoriteId = "H"), nfl))
+        // 2-9 at 9-2 (.636 apart), the 9-2 team favored: orange tied, red once the 2-9 team leads.
+        val tied = game(10, 10, 3, 427.0, awayRecord = "2-9", homeRecord = "9-2")
         assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(tied.copy(oddsFavoriteId = "H"), nfl))
-        assertEquals(UpsetLevel.ON, GameRules.upsetLevel(game(17, 10, 3, 427.0, awayRecord = "4-7", homeRecord = "6-4").copy(oddsFavoriteId = "H"), nfl))
-        // Favored by the odds, the worse-record team well ahead isn't an upset (up 7 would still be orange).
-        assertNull(GameRules.upsetLevel(game(24, 10, 3, 427.0, awayRecord = "4-7", homeRecord = "6-4").copy(oddsFavoriteId = "A"), nfl))
-        // Favorite up 8 or more: no tag.
-        assertNull(GameRules.upsetLevel(game(10, 18, 3, 427.0).copy(oddsFavoriteId = "H"), nfl))
-        // Finished: the odds favorite lost.
-        assertEquals(UpsetLevel.DONE, GameRules.upsetLevel(game(20, 17, 4, 0.0, state = GameState.FINAL).copy(oddsFavoriteId = "H"), nfl))
+        assertEquals(UpsetLevel.ON, GameRules.upsetLevel(game(17, 10, 3, 427.0, awayRecord = "2-9", homeRecord = "9-2").copy(oddsFavoriteId = "H"), nfl))
+        // No odds: the better record is the favorite.
+        assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(tied, nfl))
+        // The odds favor the 2-9 team: then it's the favorite, and the 9-2 team leading is the upset.
+        assertEquals(UpsetLevel.ON, GameRules.upsetLevel(game(10, 17, 3, 427.0, awayRecord = "2-9", homeRecord = "9-2").copy(oddsFavoriteId = "A"), nfl))
+        // Finished: the favorite lost.
+        assertEquals(UpsetLevel.DONE, GameRules.upsetLevel(game(20, 17, 4, 0.0, state = GameState.FINAL, awayRecord = "2-9", homeRecord = "9-2").copy(oddsFavoriteId = "H"), nfl))
     }
 }

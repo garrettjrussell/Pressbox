@@ -182,7 +182,7 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
         // Upset: unranked Iowa against #4 Ohio State (orange while Ohio State is barely ahead, red once Iowa leads).
         Script(
             "demo-upset", Team("2294", "Iowa", "IOWA", null, "7-4"), Team("194", "Ohio State", "OSU", 4, "10-1"),
-            listOf(fg(500, false), td(1300, true), td(2000, false), fg(2600, false), fg(3300, true)),
+            listOf(fg(500, false), td(1300, true), td(2000, false), td(2600, false), fg(3300, true)),
             offset = 20, oddsFavoriteHome = true,
         ),
         // Blowout: rests.
@@ -214,8 +214,8 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
         ),
         // Upset: the favored Browns fall behind the Raiders.
         Script(
-            "demo-nfl-upset", Team("lv", "Raiders", "LV", record = "4-7"), Team("cle", "Browns", "CLE", record = "6-4"),
-            listOf(fg(1000, true), fg(1500, false), td(1790, true), td(2000, false), td(2600, false), fg(3400, true)),
+            "demo-nfl-upset", Team("lv", "Raiders", "LV", record = "2-9"), Team("cle", "Browns", "CLE", record = "9-2"),
+            listOf(fg(1000, true), fg(1500, false), td(1790, true), td(2000, false), td(2600, false), td(3000, false), fg(3400, true)),
             offset = 50, oddsFavoriteHome = true,
         ),
         // Defensive battle between winning teams.

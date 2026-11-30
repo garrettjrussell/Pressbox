@@ -92,10 +92,10 @@ private fun ecg(u: Float): Float = when {
 fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.dp, height: Dp = 12.dp) {
     val color = exciteColor(level)
     val (beatMs, amp) = when (level) {
-        ExciteLevel.RESTING -> 8000 to 0f          // a flatline, with the dot drifting slowly across
-        ExciteLevel.TENSE -> 1100 to 0.65f
-        ExciteLevel.RACING -> 750 to 0.85f
-        ExciteLevel.NAIL_BITER -> 480 to 1f
+        ExciteLevel.RESTING -> 14000 to 0f         // a flatline, the dot barely drifting across
+        ExciteLevel.TENSE -> 1800 to 0.65f         // slow
+        ExciteLevel.RACING -> 850 to 0.85f         // medium-fast
+        ExciteLevel.NAIL_BITER -> 350 to 1f        // really fast
     }
     val sweep by rememberInfiniteTransition(label = "ecg").animateFloat(
         initialValue = 0f, targetValue = 1f,

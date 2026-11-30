@@ -141,11 +141,15 @@ abstract class SportRules(val league: League) {
         if (!ot && margin > coolOffMargin) level = ExciteLevel.RESTING
         // An upset on is always exciting: orange (the favorite tied or barely ahead) at least Tense,
         // red (the underdog leading) at least Racing, however lopsided.
-        val upsetFloor = when (upsetLevel(game)) {
+        val upset = upsetLevel(game)
+        val fav = favorite(game)
+        val underdogLead = if (fav == null) 0 else if (fav === game.away) h - a else a - h
+        val upsetFloor = when {
+            upset == null -> null
             // The underdog ahead by a little with the end in sight: a Nail-biter.
-            UpsetLevel.ON -> if (p >= upsetNailFrom && margin <= upsetNailMargin) ExciteLevel.NAIL_BITER to "Upset brewing"
-                else ExciteLevel.RACING to "Upset brewing"
-            UpsetLevel.CLOSE -> ExciteLevel.TENSE to "Upset watch"
+            underdogLead in 1..upsetNailMargin && p >= upsetNailFrom -> ExciteLevel.NAIL_BITER to "Upset brewing"
+            upset == UpsetLevel.ON -> ExciteLevel.RACING to "Upset brewing"
+            upset == UpsetLevel.CLOSE -> ExciteLevel.TENSE to "Upset watch"
             else -> null
         }
         if (upsetFloor != null) {
@@ -220,6 +224,10 @@ abstract class SportRules(val league: League) {
      * and a tie counts as a full (red) upset alert.
      */
     open val upsetCloseMargin = -1
+    /** Red needs the underdog ahead by at least this much; less is orange. */
+    open val upsetRedFrom = 1
+    /** Records must differ by at least this much for any upset, odds or not (null: no such rule). */
+    open val upsetRecordGate: Double? = null
     /** Green pregame alert when the sportsbook favors the lower-ranked team. */
     open val pregameUpsets = false
     /** The sportsbook's favorite is the favorite (records only when there are no odds). */
@@ -252,7 +260,7 @@ abstract class SportRules(val league: League) {
                 if (progress(game) < upsetFrom) return null
                 val lead = mine - theirs
                 when {
-                    lead < 0 -> UpsetLevel.ON
+                    lead < 0 -> if (-lead >= upsetRedFrom) UpsetLevel.ON else UpsetLevel.CLOSE
                     upsetCloseMargin < 0 -> if (lead == 0) UpsetLevel.ON else null
                     lead <= upsetCloseMargin -> UpsetLevel.CLOSE
                     else -> null
@@ -280,6 +288,11 @@ abstract class SportRules(val league: League) {
      * With [oddsFavorites], the sportsbook's favorite comes first.
      */
     open fun favorite(game: Game): TeamScore? {
+        upsetRecordGate?.let { gate ->
+            val pa = winPct(game.away.record) ?: return null
+            val ph = winPct(game.home.record) ?: return null
+            if (kotlin.math.abs(pa - ph) < gate - 1e-9) return null
+        }
         if (oddsFavorites) when (game.oddsFavoriteId) {
             game.away.id -> return game.away
             game.home.id -> return game.home

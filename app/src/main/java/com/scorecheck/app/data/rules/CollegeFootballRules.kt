@@ -42,8 +42,9 @@ object CollegeFootballRules : SportRules(League.COLLEGE_FOOTBALL) {
     override val upsetRankGap = 4
     /** ...except #1, who losing to anyone is an upset. */
     override val numberOneAlwaysFavored = true
-    /** Orange while the favorite is tied or up by a touchdown or less; red once they trail. */
-    override val upsetCloseMargin = 7
+    /** Orange from a tie until the underdog is up 6; red once the underdog leads by 7 or more. */
+    override val upsetCloseMargin = 0
+    override val upsetRedFrom = 7
     /** Green before kickoff when the sportsbook favors the lower-ranked team. */
     override val pregameUpsets = true
     override val upsetRecordGap = 0.2
