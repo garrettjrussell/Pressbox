@@ -55,8 +55,7 @@ fun PressboxTheme(
             LocalGameColors provides gameColors,
             LocalDensity provides scaled,
             com.scorecheck.app.ui.components.LocalAllCaps provides allCaps,
-            content = content,
-        )
+        ) { com.scorecheck.app.ui.components.ProvideHeartClock(content) }
     }
 }
 

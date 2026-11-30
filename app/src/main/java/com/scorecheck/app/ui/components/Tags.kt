@@ -1,11 +1,9 @@
 package com.scorecheck.app.ui.components
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -92,15 +90,16 @@ private fun ecg(u: Float): Float = when {
 fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.dp, height: Dp = 12.dp) {
     val color = exciteColor(level)
     val (beatMs, amp) = when (level) {
+        // Each divides HEART_PERIOD exactly, so one shared clock drives them all.
         ExciteLevel.RESTING -> 14000 to 0f         // a flatline, the dot barely drifting across
-        ExciteLevel.TENSE -> 1800 to 0.65f         // slow
-        ExciteLevel.RACING -> 850 to 0.85f         // medium-fast
+        ExciteLevel.TENSE -> 1750 to 0.65f         // slow
+        ExciteLevel.RACING -> 875 to 0.85f         // medium-fast
         ExciteLevel.NAIL_BITER -> 350 to 1f        // really fast
     }
-    val sweep by rememberInfiniteTransition(label = "ecg").animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(beatMs, easing = LinearEasing)),
-        label = "sweep",
+    // Every heartbeat reads the app's one heart clock (see ProvideHeartClock), so all of a level
+    // beat at the same speed and in step, wherever they are on screen. Read while drawing only.
+    val clock = LocalHeartClock.current ?: rememberInfiniteTransition(label = "heart").animateFloat(
+        0f, HEART_PERIOD.toFloat(), infiniteRepeatable(androidx.compose.animation.core.tween(HEART_PERIOD, easing = androidx.compose.animation.core.LinearEasing)), label = "clock",
     )
     val samples = remember { FloatArray(SAMPLES + 1) { ecg(it / SAMPLES.toFloat()) } }
     val path = remember { androidx.compose.ui.graphics.Path() }
@@ -115,6 +114,7 @@ fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.
             val y = mid - samples[i] * up
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
+        val sweep = (clock.value % beatMs) / beatMs
         val headX = sweep * w
         val style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         val clear = color.copy(alpha = 0f)
@@ -132,6 +132,23 @@ fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.
 }
 
 private const val SAMPLES = 40
+
+/** The heart clock's loop, in ms: every level's beat length divides it. */
+private const val HEART_PERIOD = 14000
+
+/** The shared heart clock: milliseconds into [HEART_PERIOD]. */
+val LocalHeartClock = staticCompositionLocalOf<androidx.compose.runtime.State<Float>?> { null }
+
+/** One clock for every heartbeat in [content]. */
+@Composable
+fun ProvideHeartClock(content: @Composable () -> Unit) {
+    val clock = rememberInfiniteTransition(label = "heart").animateFloat(
+        0f, HEART_PERIOD.toFloat(),
+        infiniteRepeatable(androidx.compose.animation.core.tween(HEART_PERIOD, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "clock",
+    )
+    androidx.compose.runtime.CompositionLocalProvider(LocalHeartClock provides clock, content = content)
+}
 
 /**
  * The excitement tag: a coloured pill with the heartbeat and its level ("Racing"); just a faded

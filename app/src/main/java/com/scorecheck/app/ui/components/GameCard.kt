@@ -74,24 +74,38 @@ private fun CardRow(game: Game, favoriteIds: Set<String>, showField: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            // "Divisional" / "Conference" sits between the two teams, just left of the scores,
-            // so it adds no height. The names leave room for it.
+            // The Upset tag and "Divisional" / "Conference" sit between the two teams, just left of
+            // the scores (Upset above the label when there are both), so they add no height. The
+            // names leave room for them.
             val matchup = LocalMatchupLabels.current[game.id]
+            val upsetLevel = LocalUpsetLevels.current[game.id]
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val density = androidx.compose.ui.platform.LocalDensity.current
             val labelStyle = MaterialTheme.typography.labelSmall
             val scoreStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-            val labelW = matchup?.let { with(density) { measurer.measure(caps(it), labelStyle).size.width.toDp() } } ?: 0.dp
+            val labelW = maxOf(
+                matchup?.let { with(density) { measurer.measure(caps(it), labelStyle).size.width.toDp() } } ?: 0.dp,
+                // The Upset pill: bolt, gap, word, padding.
+                if (upsetLevel != null) with(density) { measurer.measure(caps("Upset"), labelStyle.copy(fontWeight = FontWeight.Bold)).size.width.toDp() } + 24.dp else 0.dp,
+            )
+            val middle = matchup != null || upsetLevel != null
             val scoreW = listOfNotNull(game.away.score, game.home.score).maxOfOrNull {
                 with(density) { measurer.measure(it, scoreStyle).size.width.toDp() }
             } ?: 0.dp
             Box {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    TeamLine(game.away, game, game.away.id in favoriteIds, reserve = if (matchup != null) labelW + 6.dp else 0.dp)
-                    TeamLine(game.home, game, game.home.id in favoriteIds, reserve = if (matchup != null) labelW + 6.dp else 0.dp)
+                    TeamLine(game.away, game, game.away.id in favoriteIds, reserve = if (middle) labelW + 6.dp else 0.dp)
+                    TeamLine(game.home, game, game.home.id in favoriteIds, reserve = if (middle) labelW + 6.dp else 0.dp)
                 }
-                if (matchup != null) {
-                    MatchupLabel(matchup, Modifier.align(Alignment.CenterEnd).padding(end = scoreW + if (scoreW > 0.dp) 8.dp else 0.dp))
+                if (middle) {
+                    Column(
+                        Modifier.align(Alignment.CenterEnd).padding(end = scoreW + if (scoreW > 0.dp) 8.dp else 0.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (upsetLevel != null) UpsetTag(level = upsetLevel)
+                        if (matchup != null) MatchupLabel(matchup)
+                    }
                 }
             }
             // Live football: a mini field under the teams only, lined up with their names
@@ -209,20 +223,17 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
     }
     val tertiary = if (game.state == GameState.PRE) game.broadcast else null
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        // The heartbeat first, always with its word (resting is a wordless flatline), then Upset,
-        // which drops to a second line when the two don't fit side by side.
+        // The heartbeat on top, always with its word (resting is a wordless flatline). The Upset tag
+        // lives beside the scores, so every card keeps the same height.
         val excite = LocalExcitement.current[game.id]
-        val upsetLevel = LocalUpsetLevels.current[game.id]
-        val upset = upsetLevel != null
-        if (excite != null || upset) {
+        if (excite != null) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.padding(bottom = 1.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
             ) {
-                if (excite != null) ExciteTag(excite)
-                if (upset) UpsetTag(level = upsetLevel)
+                ExciteTag(excite)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
