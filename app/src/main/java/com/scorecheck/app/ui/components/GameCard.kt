@@ -209,8 +209,8 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
     }
     val tertiary = if (game.state == GameState.PRE) game.broadcast else null
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        // Heartbeat and Upset side by side, wrapping to two lines only if a big text size needs it.
-        // Every live game has a heartbeat; with an Upset beside it, it keeps its colour but drops the word.
+        // The heartbeat first, always with its word (resting is a wordless flatline), then Upset,
+        // which drops to a second line when the two don't fit side by side.
         val excite = LocalExcitement.current[game.id]
         val upsetLevel = LocalUpsetLevels.current[game.id]
         val upset = upsetLevel != null
@@ -221,8 +221,8 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
             ) {
-                if (excite != null) ExciteTag(excite, iconOnly = upset)
-                if (upset) UpsetTag(tight = excite != null, level = upsetLevel)
+                if (excite != null) ExciteTag(excite)
+                if (upset) UpsetTag(level = upsetLevel)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

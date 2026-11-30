@@ -86,13 +86,13 @@ private fun ecg(u: Float): Float = when {
 
 /**
  * A tiny heart monitor: the trace sweeps left to right once per beat, bright at the leading dot
- * and fading behind it. Resting beats slowly and small; each level beats faster and taller.
+ * and fading behind it. Resting is a flat line with a slow dot; each level beats faster and taller.
  */
 @Composable
 fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.dp, height: Dp = 12.dp) {
     val color = exciteColor(level)
     val (beatMs, amp) = when (level) {
-        ExciteLevel.RESTING -> 1600 to 0.35f
+        ExciteLevel.RESTING -> 4000 to 0f          // a flatline, with the dot drifting slowly across
         ExciteLevel.TENSE -> 1100 to 0.65f
         ExciteLevel.RACING -> 750 to 0.85f
         ExciteLevel.NAIL_BITER -> 480 to 1f
@@ -135,8 +135,7 @@ private const val SAMPLES = 40
 
 /**
  * The excitement tag: a coloured pill with the heartbeat and its level ("Racing"); just a faded
- * heartbeat while the game is resting. [iconOnly] keeps the colour but drops the word (when the
- * Upset tag shares the row).
+ * flatline, no words, while the game is resting. [iconOnly] drops the word (unused on cards now).
  */
 @Composable
 fun ExciteTag(level: ExciteLevel, modifier: Modifier = Modifier, iconOnly: Boolean = false) {
