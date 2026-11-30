@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
-                PressboxTheme(mode = settings.themeMode, font = settings.font, textScale = settings.textScale, allCaps = settings.allCaps) {
+                PressboxTheme(mode = settings.themeMode, font = settings.font, textScale = settings.textScale, allCaps = settings.allCaps, exciteIcon = settings.exciteIcon) {
                     AppBackdrop(settings.themeMode) {
                         HomeScreen(settings, store, openRequest.value) { openRequest.value = null }
                     }

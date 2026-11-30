@@ -83,8 +83,8 @@ private fun ecg(u: Float): Float = when {
 }
 
 /**
- * A tiny heart monitor: the trace sweeps left to right once per beat, bright at the leading dot
- * and fading behind it. Resting is a flat line with a slow dot; each level beats faster and taller.
+ * The excitement meter in the chosen style (heart monitor by default), beating on the shared
+ * heart clock: the trace sweeps left to right once per beat, bright at the leading dot and fading behind it. Resting is a flat line with a slow dot; each level beats faster and taller.
  */
 @Composable
 fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.dp, height: Dp = 12.dp) {
@@ -94,16 +94,29 @@ fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.
         ExciteLevel.RESTING -> 14000 to 0f         // a flatline, the dot barely drifting across
         ExciteLevel.TENSE -> 1750 to 0.65f         // slow
         ExciteLevel.RACING -> 875 to 0.85f         // medium-fast
-        ExciteLevel.NAIL_BITER -> 350 to 1f        // really fast
+        ExciteLevel.NAIL_BITER -> 500 to 1f        // really fast
     }
     // Every heartbeat reads the app's one heart clock (see ProvideHeartClock), so all of a level
     // beat at the same speed and in step, wherever they are on screen. Read while drawing only.
     val clock = LocalHeartClock.current ?: rememberInfiniteTransition(label = "heart").animateFloat(
         0f, HEART_PERIOD.toFloat(), infiniteRepeatable(androidx.compose.animation.core.tween(HEART_PERIOD, easing = androidx.compose.animation.core.LinearEasing)), label = "clock",
     )
+    val style = LocalExciteIcon.current
+    val desc = Modifier.semantics { contentDescription = level.label.ifEmpty { "Resting" } }
+    when (style) {
+        com.scorecheck.app.data.ExciteIcon.HEARTBEAT -> HeartTrace(clock, beatMs, amp, color, modifier.size(width, height).then(desc))
+        com.scorecheck.app.data.ExciteIcon.METER -> MeterIcon(clock, beatMs, level, color, modifier.size(width, height).then(desc))
+        com.scorecheck.app.data.ExciteIcon.GAUGE -> GaugeIcon(clock, beatMs, level, color, modifier.size(height + 4.dp, height).then(desc))
+        com.scorecheck.app.data.ExciteIcon.ROAR -> RoarIcon(clock, beatMs, amp, color, modifier.size(width, height).then(desc))
+    }
+}
+
+/** The heart monitor: the trace sweeps left to right once per beat, bright at the dot, fading behind. */
+@Composable
+private fun HeartTrace(clock: androidx.compose.runtime.State<Float>, beatMs: Int, amp: Float, color: Color, modifier: Modifier) {
     val samples = remember { FloatArray(SAMPLES + 1) { ecg(it / SAMPLES.toFloat()) } }
     val path = remember { androidx.compose.ui.graphics.Path() }
-    Canvas(modifier.size(width, height).semantics { contentDescription = level.label.ifEmpty { "Resting" } }) {
+    Canvas(modifier) {
         val stroke = 1.5.dp.toPx()
         val w = size.width
         val mid = size.height * 0.62f
@@ -130,6 +143,90 @@ fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.
         drawCircle(color, radius = stroke * 1.1f, center = Offset(headX, mid - samples[i] * up))
     }
 }
+
+
+/** Signal bars: more of the four light up as it heats up, with a ripple running up them each beat. */
+@Composable
+private fun MeterIcon(clock: androidx.compose.runtime.State<Float>, beatMs: Int, level: ExciteLevel, color: Color, modifier: Modifier) {
+    val lit = level.ordinal + 1                                   // resting 1 dim bar … nail-biter 4
+    Canvas(modifier) {
+        val phase = (clock.value % beatMs) / beatMs
+        val gap = size.width * 0.08f
+        val bw = (size.width - gap * 3) / 4
+        for (k in 0 until 4) {
+            val h = size.height * (0.35f + 0.65f * (k + 1) / 4f)
+            val on = k < lit && level != ExciteLevel.RESTING
+            // The ripple: each lit bar brightens as the wave passes it.
+            val wave = (1f - kotlin.math.abs(phase * 5f - 0.5f - k).coerceAtMost(1f))
+            val a = when {
+                level == ExciteLevel.RESTING -> if (k == 0) 0.5f + 0.3f * wave else 0.18f
+                on -> 0.65f + 0.35f * wave
+                else -> 0.18f
+            }
+            drawRoundRect(
+                color.copy(alpha = color.alpha * a),
+                topLeft = Offset(k * (bw + gap), size.height - h),
+                size = androidx.compose.ui.geometry.Size(bw, h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(bw / 3),
+            )
+        }
+    }
+}
+
+/** A little speedometer: the arc fills and the needle swings right as it heats up, twitching each beat. */
+@Composable
+private fun GaugeIcon(clock: androidx.compose.runtime.State<Float>, beatMs: Int, level: ExciteLevel, color: Color, modifier: Modifier) {
+    val target = when (level) {
+        ExciteLevel.RESTING -> 0.06f
+        ExciteLevel.TENSE -> 0.4f
+        ExciteLevel.RACING -> 0.7f
+        ExciteLevel.NAIL_BITER -> 0.93f
+    }
+    Canvas(modifier) {
+        val phase = (clock.value % beatMs) / beatMs
+        val twitch = if (level == ExciteLevel.RESTING) 0f else 0.06f * kotlin.math.sin(phase * 2 * Math.PI.toFloat())
+        val v = (target + twitch).coerceIn(0f, 1f)
+        val stroke = 1.8.dp.toPx()
+        val hub = stroke * 0.9f
+        val r = minOf(size.width / 2 - stroke / 2, size.height - hub - stroke / 2)
+        val c = Offset(size.width / 2, size.height - hub)
+        val box = androidx.compose.ui.geometry.Rect(c.x - r, c.y - r, c.x + r, c.y + r)
+        drawArc(color.copy(alpha = color.alpha * 0.3f), 180f, 180f, false, box.topLeft, box.size,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(color, 180f, 180f * v, false, box.topLeft, box.size,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round))
+        val ang = Math.PI * (1 + v)
+        val tip = Offset(c.x + (r * 0.85f * kotlin.math.cos(ang)).toFloat(), c.y + (r * 0.85f * kotlin.math.sin(ang)).toFloat())
+        drawLine(color, c, tip, stroke * 0.85f, StrokeCap.Round)
+        drawCircle(color, hub, c)
+    }
+}
+
+/** Crowd roar: five sound bars bouncing, taller and faster as it heats up; still and low at rest. */
+@Composable
+private fun RoarIcon(clock: androidx.compose.runtime.State<Float>, beatMs: Int, amp: Float, color: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val phase = (clock.value % beatMs) / beatMs
+        val n = 5
+        val gap = size.width * 0.07f
+        val bw = (size.width - gap * (n - 1)) / n
+        for (k in 0 until n) {
+            // Each bar on its own offset, so they bounce like a level meter.
+            val wobble = 0.5f + 0.5f * kotlin.math.sin((phase + k * 0.23f) * 2 * Math.PI.toFloat())
+            val shape = floatArrayOf(0.55f, 0.8f, 1f, 0.8f, 0.55f)[k]
+            val h = size.height * (0.18f + 0.82f * amp * shape * (0.45f + 0.55f * wobble))
+            drawRoundRect(
+                color,
+                topLeft = Offset(k * (bw + gap), (size.height - h) / 2),
+                size = androidx.compose.ui.geometry.Size(bw, h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(bw / 2),
+            )
+        }
+    }
+}
+
+/** Which excitement icon to draw (Settings → Theme). */
+val LocalExciteIcon = staticCompositionLocalOf { com.scorecheck.app.data.ExciteIcon.DEFAULT }
 
 private const val SAMPLES = 40
 

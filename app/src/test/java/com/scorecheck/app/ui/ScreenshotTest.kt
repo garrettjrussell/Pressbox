@@ -211,6 +211,27 @@ class ScreenshotTest {
         }
     }
 
+    /** Every excitement icon style at every level. */
+    @Config(qualifiers = "w320dp-h300dp-xxhdpi")
+    @Test fun exciteIcons() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    com.scorecheck.app.data.ExciteIcon.entries.forEach { icon ->
+                        androidx.compose.runtime.CompositionLocalProvider(com.scorecheck.app.ui.components.LocalExciteIcon provides icon) {
+                            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                com.scorecheck.app.data.ExciteLevel.entries.forEach { com.scorecheck.app.ui.components.ExciteTag(it) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(300)
+        save("excite_icons")
+    }
+
     @Config(qualifiers = "w400dp-h1400dp-xhdpi")
     @Test fun excitementSettings() {
         val store = SettingsStore(compose.activity)

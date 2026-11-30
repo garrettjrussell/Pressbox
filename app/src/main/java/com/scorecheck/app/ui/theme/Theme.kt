@@ -42,6 +42,8 @@ fun PressboxTheme(
     textScale: Float = com.scorecheck.app.data.SettingsStore.TEXT_SCALE_DEFAULT,
     /** Show all text in capitals. */
     allCaps: Boolean = false,
+    /** How the excitement meter is drawn. */
+    exciteIcon: com.scorecheck.app.data.ExciteIcon = com.scorecheck.app.data.ExciteIcon.DEFAULT,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = remember(mode) { pressBoxScheme(surfacesFor(mode)) }
@@ -55,6 +57,7 @@ fun PressboxTheme(
             LocalGameColors provides gameColors,
             LocalDensity provides scaled,
             com.scorecheck.app.ui.components.LocalAllCaps provides allCaps,
+            com.scorecheck.app.ui.components.LocalExciteIcon provides exciteIcon,
         ) { com.scorecheck.app.ui.components.ProvideHeartClock(content) }
     }
 }

@@ -286,6 +286,26 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     },
                     top = 4.dp,
                 )
+
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SubHeader("Excitement icon")
+                // Each choice previews itself, beating at Tense, Racing and Nail-biter.
+                com.scorecheck.app.data.ExciteIcon.entries.forEach { icon ->
+                    RadioRow(selected = settings.exciteIcon == icon, onClick = { store.setExciteIcon(icon) }, height = 52.dp) {
+                        Column(Modifier.weight(1f)) {
+                            Text(icon.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            Text(icon.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        androidx.compose.runtime.CompositionLocalProvider(com.scorecheck.app.ui.components.LocalExciteIcon provides icon) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                listOf(com.scorecheck.app.data.ExciteLevel.RESTING, com.scorecheck.app.data.ExciteLevel.TENSE,
+                                    com.scorecheck.app.data.ExciteLevel.RACING, com.scorecheck.app.data.ExciteLevel.NAIL_BITER).forEach {
+                                    com.scorecheck.app.ui.components.Heartbeat(it)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

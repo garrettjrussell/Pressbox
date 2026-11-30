@@ -60,6 +60,18 @@ enum class AppFont(val label: String, val note: String) {
     }
 }
 
+/** How the excitement meter is drawn. Every style keeps the same colours and beat speeds. */
+enum class ExciteIcon(val label: String, val note: String) {
+    HEARTBEAT("Heartbeat", "A heart monitor trace"),
+    METER("Pulse meter", "Signal bars that fill up"),
+    GAUGE("Gauge", "A needle that swings right"),
+    ROAR("Crowd roar", "Bouncing sound bars");
+
+    companion object {
+        val DEFAULT = HEARTBEAT
+    }
+}
+
 /** How the Live and Scores feeds lay out games. */
 enum class FeedView(val label: String) {
     STANDARD("Standard"),
@@ -97,6 +109,8 @@ data class Settings(
     /** Grid or standard, chosen per sport; sports not set yet use [feedView]. */
     val feedViews: Map<League, FeedView> = emptyMap(),
     val font: AppFont = AppFont.DEFAULT,
+    /** The excitement meter's icon. */
+    val exciteIcon: ExciteIcon = ExciteIcon.DEFAULT,
     /** Text size relative to the phone's own setting: 1 = as is. */
     val textScale: Float = SettingsStore.TEXT_SCALE_DEFAULT,
     /** Show every label in capital letters, whatever the font. */
@@ -133,6 +147,7 @@ class SettingsStore internal constructor(context: Context) {
             favoriteEvents = decodeEvents(prefs.getString(KEY_FAVORITE_EVENTS, null)),
             tabOrder = decodeTabOrder(prefs.getString(KEY_TAB_ORDER, null)),
             font = prefs.enum(KEY_FONT, AppFont.DEFAULT),
+            exciteIcon = prefs.enum(KEY_EXCITE_ICON, ExciteIcon.DEFAULT),
             textScale = prefs.getFloat(KEY_TEXT_SCALE, TEXT_SCALE_DEFAULT).coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
             allCaps = prefs.getBoolean(KEY_ALL_CAPS, false),
             tagLeagues = prefs.getString(KEY_TAG_LEAGUES, null)
@@ -154,6 +169,7 @@ class SettingsStore internal constructor(context: Context) {
     fun setDetailRefresh(v: RefreshInterval) = save(KEY_DETAIL, v) { it.copy(detailRefresh = v) }
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
     fun setFont(v: AppFont) = save(KEY_FONT, v) { it.copy(font = v) }
+    fun setExciteIcon(v: ExciteIcon) = save(KEY_EXCITE_ICON, v) { it.copy(exciteIcon = v) }
 
     fun setHeartbeat(v: Boolean) = saveBool(KEY_HEARTBEAT, v) { it.copy(heartbeat = v) }
     fun setUpsetTags(v: Boolean) = saveBool(KEY_UPSET_TAGS, v) { it.copy(upsetTags = v) }
@@ -234,6 +250,7 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_FAVORITE_EVENTS = "favorite_events"
         private const val KEY_TAB_ORDER = "tab_order"
         private const val KEY_FONT = "font"
+        private const val KEY_EXCITE_ICON = "excite_icon"
         private const val KEY_TEXT_SCALE = "text_scale"
         private const val KEY_ALL_CAPS = "all_caps"
         /** Kept from the old hot-games setting, so the sports you'd picked carry over. */
