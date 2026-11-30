@@ -289,6 +289,22 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
             }
         }
 
+        item(key = "demo") {
+            SettingsCard("Demo mode", summary = if (settings.demoMode) "On: sample games in CFB and NFL" else "Off") {
+                Hint(
+                    "Swaps the CFB and NFL tabs for sample live games that play out in about three minutes each, on a " +
+                        "loop: a seesaw into overtime, a shootout, a defensive battle, a comeback, upsets and blowouts. " +
+                        "For seeing the heartbeat and upset tags change without waiting for real games.",
+                )
+                SwitchRow(
+                    title = "Demo mode",
+                    subtitle = "Sample games in the CFB and NFL tabs",
+                    checked = settings.demoMode,
+                    onChange = store::setDemoMode,
+                )
+            }
+        }
+
         item(key = "about") {
             SettingsCard("About", summary = "Version ${BuildConfig.VERSION_NAME}") {
                 val built = java.time.Instant.ofEpochMilli(BuildConfig.BUILD_TIME)

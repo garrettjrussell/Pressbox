@@ -107,6 +107,8 @@ data class Settings(
     val heartbeat: Boolean = true,
     /** Show the Upset tag. */
     val upsetTags: Boolean = true,
+    /** Demo mode: sample football games that play out in a few minutes. */
+    val demoMode: Boolean = false,
 ) {
     fun feedViewFor(league: League): FeedView = feedViews[league] ?: feedView
 
@@ -138,6 +140,7 @@ class SettingsStore internal constructor(context: Context) {
                 ?: League.entries.toSet(),
             heartbeat = prefs.getBoolean(KEY_HEARTBEAT, true),
             upsetTags = prefs.getBoolean(KEY_UPSET_TAGS, true),
+            demoMode = prefs.getBoolean(KEY_DEMO, false),
             feedViews = League.entries.mapNotNull { l ->
                 prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
                     ?.let { n -> FeedView.entries.firstOrNull { it.name == n } }
@@ -154,6 +157,7 @@ class SettingsStore internal constructor(context: Context) {
 
     fun setHeartbeat(v: Boolean) = saveBool(KEY_HEARTBEAT, v) { it.copy(heartbeat = v) }
     fun setUpsetTags(v: Boolean) = saveBool(KEY_UPSET_TAGS, v) { it.copy(upsetTags = v) }
+    fun setDemoMode(v: Boolean) = saveBool(KEY_DEMO, v) { it.copy(demoMode = v) }
 
     fun toggleTagLeague(league: League) {
         val now = _settings.value.tagLeagues
@@ -236,6 +240,7 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_TAG_LEAGUES = "hot_leagues"
         private const val KEY_HEARTBEAT = "heartbeat"
         private const val KEY_UPSET_TAGS = "upset_tags"
+        private const val KEY_DEMO = "demo_mode"
         const val TEXT_SCALE_MIN = 0.85f
         /** New installs start at Normal: 90% of the phone's text size. */
         const val TEXT_SCALE_DEFAULT = 0.9f

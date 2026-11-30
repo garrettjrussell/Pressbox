@@ -149,8 +149,12 @@ private fun HomeScreen(
     var sport by rememberSaveable { mutableStateOf(settings.tabOrder.first()) }
     // Football: one ViewModel per league, so each keeps its own scores, week and filters.
     val league = sport.league ?: League.COLLEGE_FOOTBALL
-    val viewModel: ScoresViewModel = viewModel(key = "scores-${league.name}") {
-        ScoresViewModel(this[APPLICATION_KEY]!!, ScoresRepository(league), league)
+    // Demo mode swaps college football and the NFL for sample games (a separate ViewModel, so the
+    // real scores are back as they were when it's switched off).
+    val demo = settings.demoMode && league in com.scorecheck.app.data.demo.DemoRepository.LEAGUES
+    val viewModel: ScoresViewModel = viewModel(key = "scores-${league.name}" + if (demo) "-demo" else "") {
+        val repo = if (demo) com.scorecheck.app.data.demo.DemoRepository(league) else ScoresRepository(league)
+        ScoresViewModel(this[APPLICATION_KEY]!!, repo, league)
     }
     val discGolf: DiscGolfViewModel = viewModel(key = "discgolf") {
         DiscGolfViewModel(this[APPLICATION_KEY]!!, DiscGolfRepository())
@@ -223,6 +227,7 @@ private fun HomeScreen(
             isDiscGolf -> DiscGolfLiveScreen(discGolf, padding, settings.liveRefresh, settings.favoriteEvents, discGolf::openEvent)
             else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), { store.setFeedView(league, it) },
                 showHeartbeat = settings.heartbeat && league in settings.tagLeagues,
+                pollMillis = if (demo) 2_000L else null,
                 showUpsets = settings.upsetTags && league in settings.tagLeagues,
                 onGameClick = onGameClick,
             )

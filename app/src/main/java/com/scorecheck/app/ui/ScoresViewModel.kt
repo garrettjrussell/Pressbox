@@ -386,7 +386,7 @@ class ScoresViewModel(
             timelineFetched[g.id] = score to now
             timelineJobs[g.id] = viewModelScope.launch {
                 val tl = feedLimit.withPermit { runCatching { repo.scoreTimeline(g.id) }.getOrNull() } ?: return@launch
-                if (tl.isNotEmpty()) _timelines.update { it + (g.id to tl) }
+                _timelines.update { it + (g.id to tl) }
             }
         }
     }

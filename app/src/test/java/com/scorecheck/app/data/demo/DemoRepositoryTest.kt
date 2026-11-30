@@ -1,0 +1,56 @@
+package com.scorecheck.app.data.demo
+
+import com.scorecheck.app.data.GameRules
+import com.scorecheck.app.data.GameState
+import com.scorecheck.app.data.League
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DemoRepositoryTest {
+    @Test fun demoGamesPlayOut() = runBlocking {
+        val repo = DemoRepository(League.COLLEGE_FOOTBALL)
+        val board = repo.scoreboard()
+        assertEquals(8, board.games.size)
+        assertEquals("Demo", board.currentWeek?.label)
+        // Staggered starts: some games are live right away, and live ones have a heartbeat.
+        val live = board.games.filter { it.state == GameState.LIVE }
+        assertTrue(live.isNotEmpty())
+        live.forEach { g ->
+            val tl = repo.scoreTimeline(g.id)
+            assertTrue(GameRules.excitement(g, League.COLLEGE_FOOTBALL, tl) != null)
+            tl.lastOrNull()?.let { (a, h) -> assertEquals("$a-$h", "${g.away.score}-${g.home.score}") }
+        }
+        assertEquals(5, DemoRepository(League.NFL).scoreboard().games.size)
+    }
+
+    @Test fun eachDemoReachesItsMoment() = runBlocking {
+        for (league in listOf(League.COLLEGE_FOOTBALL, League.NFL)) {
+            val repo = DemoRepository(league)
+            val t0 = System.currentTimeMillis()
+            val best = HashMap<String, com.scorecheck.app.data.ExciteLevel>()
+            val upsets = HashMap<String, MutableSet<com.scorecheck.app.data.UpsetLevel>>()
+            for (sec in 0..260 step 2) {
+                repo.nowMs = { t0 + sec * 1000L }
+                for (g in repo.scoreboard().games) {
+                    val e = GameRules.excitement(g, league, repo.scoreTimeline(g.id))
+                    if (e != null && e.level > (best[g.id] ?: com.scorecheck.app.data.ExciteLevel.RESTING)) best[g.id] = e.level
+                    GameRules.upsetLevel(g, league)?.let { upsets.getOrPut(g.id) { mutableSetOf() } += it }
+                }
+            }
+            val n = com.scorecheck.app.data.ExciteLevel.NAIL_BITER
+            val u = com.scorecheck.app.data.UpsetLevel
+            if (league == League.COLLEGE_FOOTBALL) {
+                listOf("demo-seesaw", "demo-shootout", "demo-defense", "demo-comeback").forEach { assertEquals(it, n, best[it]) }
+                assertEquals(null, best["demo-blowout"])                                  // always resting
+                assertTrue(upsets["demo-upset"]!!.containsAll(listOf(u.CLOSE, u.ON, u.DONE)))
+                assertTrue(u.PREGAME in upsets["demo-pregame"]!!)
+            } else {
+                listOf("demo-nfl-seesaw", "demo-nfl-shootout", "demo-nfl-defense").forEach { assertEquals(it, n, best[it]) }
+                assertEquals(null, best["demo-nfl-blowout"])
+                assertTrue(upsets["demo-nfl-upset"]!!.containsAll(listOf(u.CLOSE, u.ON, u.DONE)))
+            }
+        }
+    }
+}

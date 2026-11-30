@@ -82,6 +82,8 @@ fun ScoresScreen(
     onViewChange: (FeedView) -> Unit = {},
     /** Show the excitement heartbeat on live games. */
     showHeartbeat: Boolean = true,
+    /** Overrides [refresh] (demo mode polls every couple of seconds). */
+    pollMillis: Long? = null,
     /** Show Upset tags. */
     showUpsets: Boolean = true,
     onGameClick: (Game) -> Unit,
@@ -115,7 +117,7 @@ fun ScoresScreen(
     }
 
     // Poll only while the week in progress is on screen and the app is in the foreground.
-    val intervalMs = refresh.millis
+    val intervalMs = pollMillis ?: refresh.millis
     LaunchedEffect(lifecycleOwner, intervalMs, viewModel, state.isCurrentWeek) {
         if (intervalMs == null || !state.isCurrentWeek) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
