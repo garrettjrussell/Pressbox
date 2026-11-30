@@ -23,6 +23,7 @@ import kotlin.math.abs
  *  - Defensive battle: [defensiveEligible] teams (college: both ranked) combining for at most
  *    [defensivePace] per full game, within [defensiveMargin], from [defensiveFrom] on.
  *  - Comeback: a team erased a [comebackDeficit] deficit (tied or ahead now): Racing.
+ *  - Tied from [tiedLateFrom] on (the 4th quarter): at least Tense.
  *  - Overtime: Nail-biter.
  *  - Close in the final stretch ([finalStretch], within [closeMargin]): one level up.
  *  - Margin past [coolOffMargin]: back to resting (not in overtime).
@@ -60,6 +61,9 @@ abstract class SportRules(val league: League) {
     open val defensiveLate = 0.75
     /** Who a defensive battle is worth watching between: both ranked by default. */
     open fun defensiveEligible(game: Game): Boolean = game.away.rank != null && game.home.rank != null
+
+    /** Tied from here on (the start of the 4th quarter) is at least Tense. */
+    open val tiedLateFrom = 0.75
 
     abstract val comebackDeficit: Int
     /** The last few minutes: close games here get a level more. */
@@ -109,6 +113,8 @@ abstract class SportRules(val league: League) {
             }
             found += level to "Defensive battle"
         }
+
+        if (margin == 0 && p >= tiedLateFrom) found += ExciteLevel.TENSE to "Tied late"
 
         val comeback = comeback(tl)
         if (comeback >= comebackDeficit) found += ExciteLevel.RACING to "Comeback from $comeback down"

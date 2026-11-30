@@ -26,6 +26,8 @@ object MlbRules : SportRules(League.MLB) {
     override val defensivePace = 3.0
     override val defensiveMargin = 1
     override val comebackDeficit = 4
+    /** Tied from the 7th inning on. */
+    override val tiedLateFrom = 6.5 / 9.0
     /** The 9th inning. */
     override val finalStretch = 0.94
     override val coolOffMargin = 5

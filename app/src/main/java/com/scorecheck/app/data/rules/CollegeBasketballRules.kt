@@ -22,6 +22,8 @@ object CollegeBasketballRules : SportRules(League.COLLEGE_BASKETBALL) {
     override val defensivePace = 120.0
     override val defensiveMargin = 5
     override val comebackDeficit = 12
+    /** Tied in the last 10 minutes. */
+    override val tiedLateFrom = 0.75
     /** The last 5 minutes. */
     override val finalStretch = 35.0 / 40.0
     override val coolOffMargin = 15

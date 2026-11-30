@@ -131,4 +131,15 @@ class ExcitementTest {
         // A straight flip still counts once, not twice.
         assertEquals(1, GameRules.rules(League.NFL).leadChanges(listOf(7 to 0, 7 to 10)))
     }
+
+    @Test fun tiedInTheFourthIsAtLeastTense() {
+        // Tied at the start of the 4th, nothing else going on: Tense.
+        val e = ex(game(10, 10, 4, 900.0), listOf(3 to 0, 3 to 10, 10 to 10))
+        assertEquals(TENSE, e.level)
+        assertTrue(e.reasons.contains("Tied late"))
+        // Tied in the 3rd: not yet.
+        assertEquals(RESTING, ex(game(10, 10, 3, 300.0), listOf(3 to 0, 3 to 10, 10 to 10)).level)
+        // Tied in the last 5 minutes: Tense, bumped to Racing.
+        assertEquals(RACING, ex(game(10, 10, 4, 200.0), listOf(3 to 0, 3 to 10, 10 to 10)).level)
+    }
 }
