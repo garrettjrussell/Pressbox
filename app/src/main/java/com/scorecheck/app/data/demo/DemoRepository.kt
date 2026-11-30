@@ -13,7 +13,7 @@ import com.scorecheck.app.data.Week
 import java.time.Instant
 
 /**
- * Demo mode: made-up football games that play out on a loop, about three minutes each (20 game
+ * Demo mode: made-up football games that play out on a loop, about twelve minutes each (5 game
  * seconds every real second), so the excitement heartbeat and upset tags can be watched changing.
  * Each game is scripted to show one thing: a seesaw into overtime, a shootout, a defensive battle,
  * a comeback, an upset (orange, then red), a blowout, an ordinary game, a green pregame upset.
@@ -89,7 +89,7 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
     private fun gameSeconds(s: Script, now: Double): Double? {
         val live = s.end / SPEED
         val cycle = PRE_SECONDS + live + FINAL_SECONDS
-        val phase = ((now + s.offset) % cycle + cycle) % cycle
+        val phase = ((now + s.offset * OFFSET_SCALE) % cycle + cycle) % cycle
         if (phase < PRE_SECONDS) return null
         return ((phase - PRE_SECONDS) * SPEED).coerceAtMost(s.end.toDouble() + 1)
     }
@@ -308,10 +308,12 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
 
     companion object {
         private const val REGULATION = 3600
-        /** Game seconds per real second: a game in about three minutes. */
-        private const val SPEED = 20.0
-        private const val PRE_SECONDS = 12
-        private const val FINAL_SECONDS = 25
+        /** Game seconds per real second: a game in about twelve minutes. */
+        private const val SPEED = 5.0
+        private const val PRE_SECONDS = 30
+        private const val FINAL_SECONDS = 60
+        /** The scripts' start offsets were set for a 20x clock; stretch them to keep games staggered. */
+        private const val OFFSET_SCALE = 4
         private val DEMO_WEEK = Week("Demo", "Sample games", 1, 2, null, null)
         /** Shared by every league's demo, so switching tabs doesn't restart the games. */
         private val START = System.currentTimeMillis()

@@ -41,7 +41,7 @@ class DemoRepositoryTest {
             val t0 = System.currentTimeMillis()
             val best = HashMap<String, com.scorecheck.app.data.ExciteLevel>()
             val upsets = HashMap<String, MutableSet<com.scorecheck.app.data.UpsetLevel>>()
-            for (sec in 0..260 step 2) {
+            for (sec in 0..1000 step 5) {
                 repo.nowMs = { t0 + sec * 1000L }
                 for (g in repo.scoreboard().games) {
                     val e = GameRules.excitement(g, league, repo.scoreTimeline(g.id))
