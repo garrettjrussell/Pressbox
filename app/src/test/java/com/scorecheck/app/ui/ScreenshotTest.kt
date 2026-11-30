@@ -168,6 +168,7 @@ class ScreenshotTest {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionHeader("Live now · 1")
                         GameCard(live, setOf("194"), onClick = {})
+                        GameCard(live.copy(field = null), emptySet(), onClick = {})          // tagged, no field
                         GameCard(live.copy(id = "quiet", field = null), emptySet(), onClick = {})   // live, no tags: same height
                         games.filter { it !== live }.forEach { GameCard(it, emptySet(), onClick = {}) }
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

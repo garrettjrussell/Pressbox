@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -60,12 +61,12 @@ fun UpsetTag(modifier: Modifier = Modifier, compact: Boolean = false, finished: 
     Row(
         modifier
             .background(UpsetRed.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-            .padding(horizontal = if (tight) 3.dp else 5.dp, vertical = 1.dp),
+            .padding(horizontal = if (tight) 3.dp else 5.dp, vertical = 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Bolt, contentDescription = null, tint = UpsetRed, modifier = Modifier.size(if (tight) 11.dp else 12.dp).zap())
         Spacer(Modifier.width(if (tight) 1.dp else 2.dp))
-        Text("Upset", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
+        Text("Upset", style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp), fontWeight = FontWeight.Bold, color = UpsetRed, maxLines = 1)
     }
 }
 
@@ -82,12 +83,12 @@ fun HotTag(modifier: Modifier = Modifier, compact: Boolean = false, tight: Boole
     Row(
         modifier
             .background(HotOrange.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-            .padding(horizontal = if (tight) 3.dp else 5.dp, vertical = 1.dp),
+            .padding(horizontal = if (tight) 3.dp else 5.dp, vertical = 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = HotOrange, modifier = Modifier.size(if (tight) 11.dp else 12.dp).flicker())
         Spacer(Modifier.width(if (tight) 1.dp else 2.dp))
-        Text("Hot", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = HotOrange, maxLines = 1)
+        Text("Hot", style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp), fontWeight = FontWeight.Bold, color = HotOrange, maxLines = 1)
     }
 }
 

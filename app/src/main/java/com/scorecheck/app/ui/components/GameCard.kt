@@ -33,7 +33,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -75,8 +74,26 @@ private fun CardRow(game: Game, favoriteIds: Set<String>, showField: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            TeamLine(game.away, game, game.away.id in favoriteIds)
-            TeamLine(game.home, game, game.home.id in favoriteIds)
+            // "Divisional" / "Conference" sits between the two teams, just left of the scores,
+            // so it adds no height. The names leave room for it.
+            val matchup = LocalMatchupLabels.current[game.id]
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val labelStyle = MaterialTheme.typography.labelSmall
+            val scoreStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            val labelW = matchup?.let { with(density) { measurer.measure(caps(it), labelStyle).size.width.toDp() } } ?: 0.dp
+            val scoreW = listOfNotNull(game.away.score, game.home.score).maxOfOrNull {
+                with(density) { measurer.measure(it, scoreStyle).size.width.toDp() }
+            } ?: 0.dp
+            Box {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    TeamLine(game.away, game, game.away.id in favoriteIds, reserve = if (matchup != null) labelW + 6.dp else 0.dp)
+                    TeamLine(game.home, game, game.home.id in favoriteIds, reserve = if (matchup != null) labelW + 6.dp else 0.dp)
+                }
+                if (matchup != null) {
+                    MatchupLabel(matchup, Modifier.align(Alignment.CenterEnd).padding(end = scoreW + if (scoreW > 0.dp) 8.dp else 0.dp))
+                }
+            }
             // Live football: a mini field under the teams only, lined up with their names
             // (past the logos) and ending before the status column.
             game.field?.takeIf { showField }?.let { MiniFieldCast(game, it, Modifier.padding(start = 28.dp, end = 2.dp)) }
@@ -102,7 +119,7 @@ internal fun gameContainerColor(game: Game): Color {
 }
 
 @Composable
-private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
+private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean, reserve: androidx.compose.ui.unit.Dp = 0.dp) {
     // In a final, dim the losing side so the winner stands out.
     val dimmed = game.state == GameState.FINAL && !team.isWinner
     val won = game.state == GameState.FINAL && team.isWinner
@@ -163,7 +180,7 @@ private fun TeamLine(team: TeamScore, game: Game, isFavorite: Boolean) {
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(8.dp + reserve))
         team.score?.let {
             Text(
                 it,
@@ -195,21 +212,16 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
         // Hot and Upset side by side, wrapping to two lines only if a big text size needs it.
         val hot = game.id in LocalHotIds.current
         val upset = game.id in LocalUpsetIds.current
-        val matchup = LocalMatchupLabels.current[game.id]
-        // Live cards all keep room for the tags and the matchup line, so they line up evenly.
-        val live = game.state == GameState.LIVE
         if (hot || upset) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(
-                Modifier.padding(bottom = 2.dp),
+                Modifier.padding(bottom = 1.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
             ) {
                 if (hot) HotTag(tight = upset)
                 if (upset) UpsetTag(tight = hot)
             }
-        } else if (live) {
-            HotTag(Modifier.padding(bottom = 2.dp).alpha(0f))             // invisible: holds the space
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (game.state == GameState.LIVE) {
@@ -249,10 +261,6 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        when {
-            matchup != null -> MatchupLabel(matchup, Modifier.padding(top = 1.dp))
-            live -> MatchupLabel(" ", Modifier.padding(top = 1.dp))            // blank line, same height
         }
     }
 }
