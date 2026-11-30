@@ -221,7 +221,8 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
         GameState.PRE -> (zoned?.format(kickoffTime) ?: game.statusDetail) to zoned?.format(kickoffDay)
         GameState.POSTPONED -> game.statusDetail to null
     }
-    val tertiary = if (game.state == GameState.PRE) game.broadcast else null
+    // Upcoming: time, date, then the spread ("TB −3.5"), or the TV channel when there are no odds.
+    val tertiary = if (game.state == GameState.PRE) spreadText(game) ?: game.broadcast else null
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         // The heartbeat on top, always with its word (resting is a wordless flatline). The Upset tag
         // lives beside the scores, so every card keeps the same height.
@@ -296,4 +297,12 @@ fun LiveDot(modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(LocalGameColors.current.liveText),
     )
+}
+
+/** "TB −3.5" (or "Pick'em"), optionally with " · O/U 43.5". */
+internal fun spreadText(game: Game, withTotal: Boolean = false): String? {
+    val spread = game.spread ?: return null
+    val fav = listOf(game.away, game.home).firstOrNull { it.id == game.oddsFavoriteId }
+    val line = if (spread == "PK") "Pick'em" else "${fav?.abbreviation ?: ""} ${spread.replace("-", "−")}".trim()
+    return if (withTotal && game.overUnder != null) "$line · O/U ${game.overUnder}" else line
 }

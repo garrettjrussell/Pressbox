@@ -135,6 +135,9 @@ object ScoreboardParser {
             clockSeconds = (comp["status"].obj ?: fallbackStatus)?.get("clock").str?.toDoubleOrNull(),
             conferenceGame = comp["conferenceCompetition"].bool == true,
             oddsFavoriteId = oddsFavorite(comp["odds"].arr?.firstOrNull()?.obj, away.id, home.id),
+            // Only with a real point spread: soccer's "details" is a moneyline ("CHI +135").
+            spread = comp["odds"].arr?.firstOrNull()?.obj?.takeIf { it["spread"] != null }?.get("details").str?.let(::spreadOf),
+            overUnder = comp["odds"].arr?.firstOrNull()?.obj?.get("overUnder").str?.toDoubleOrNull()?.let(::lineText),
             field = if (state == GameState.LIVE) parseField(situation) else null,
             situation = if (state == GameState.LIVE) {
                 situation?.get("downDistanceText").str
@@ -165,6 +168,16 @@ object ScoreboardParser {
             else -> awayId
         }
     }
+
+    /** "TB -3.5" → "-3.5"; "EVEN" or "PK" → "PK". */
+    private fun spreadOf(details: String): String? {
+        val last = details.trim().substringAfterLast(' ')
+        val n = last.toDoubleOrNull() ?: return if (details.contains("EVEN", true) || details.contains("PK", true)) "PK" else null
+        return if (n == 0.0) "PK" else lineText(n)
+    }
+
+    /** 3.0 → "3", -3.5 → "-3.5". */
+    private fun lineText(n: Double): String = if (n % 1.0 == 0.0) n.toInt().toString() else n.toString()
 
     /** Football only: other sports' situations have no yard line. */
     private fun parseField(s: JsonObject?): FieldState? {

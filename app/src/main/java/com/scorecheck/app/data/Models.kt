@@ -204,6 +204,10 @@ data class Game(
     val conferenceGame: Boolean = false,
     /** The betting favorite's team id, from the scoreboard's odds (null when there are none). */
     val oddsFavoriteId: String? = null,
+    /** The favorite's point spread, e.g. "-3.5" ("PK" for a pick'em); null without odds. */
+    val spread: String? = null,
+    /** The over/under total, e.g. "43.5". */
+    val overUnder: String? = null,
 ) {
     val isRankedMatchup: Boolean get() = away.rank != null || home.rank != null
 

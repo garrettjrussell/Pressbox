@@ -211,6 +211,32 @@ class ScreenshotTest {
         }
     }
 
+    /** Upcoming games show the spread in place of the TV line. */
+    @Config(qualifiers = "w400dp-h1000dp-xhdpi")
+    @Test fun upcomingSpreads() {
+        val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
+        val base = games.last()
+        fun t(tm: com.scorecheck.app.data.TeamScore, id: String, name: String, abbr: String, rec: String) = tm.copy(id = id, name = name, shortName = name, abbreviation = abbr, record = rec, score = null, logoUrl = null)
+        val g1 = base.copy(id = "s1", away = t(base.away, "car", "Panthers", "CAR", "5-5"), home = t(base.home, "tb", "Buccaneers", "TB", "3-7"), oddsFavoriteId = "tb", spread = "-3.5", overUnder = "43.5", broadcast = "ESPN")
+        val g2 = base.copy(id = "s2", away = t(base.away, "iu", "Indiana", "IU", "10-2").copy(rank = 14), home = t(base.home, "ucla", "UCLA", "UCLA", "10-2").copy(rank = 9), oddsFavoriteId = "iu", spread = "-13.5", overUnder = "38.5", broadcast = "FOX")
+        compose.setContent {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.scorecheck.app.ui.components.LocalMatchupLabels provides mapOf("s1" to "Divisional", "s2" to "Big Ten Champ"),
+                    com.scorecheck.app.ui.components.LocalUpsetLevels provides mapOf("s2" to com.scorecheck.app.data.UpsetLevel.PREGAME),
+                ) {
+                    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader("Upcoming")
+                        GameCard(g1, emptySet(), onClick = {})
+                        GameCard(g2, emptySet(), onClick = {})
+                        GameCard(g1.copy(id = "s3", spread = null), emptySet(), onClick = {})   // no odds: TV
+                    }
+                }
+            }
+        }
+        save("upcoming_spreads")
+    }
+
     /** Every excitement icon style at every level. */
     @Config(qualifiers = "w320dp-h300dp-xxhdpi")
     @Test fun exciteIcons() {
