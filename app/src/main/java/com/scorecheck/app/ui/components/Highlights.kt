@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -39,8 +38,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.scorecheck.app.data.VideoClip
 
@@ -84,10 +81,16 @@ fun HighlightsRow(clips: List<VideoClip>, modifier: Modifier = Modifier) {
             }
         }
     }
-    clips.firstOrNull { it.id == playing }?.let { VideoPlayerDialog(it) { playing = null } }
+    // Keyed by clip, so each tap builds a fresh player for that clip (never the last one's).
+    clips.firstOrNull { it.id == playing }?.let { clip ->
+        androidx.compose.runtime.key(clip.id) { VideoPlayerDialog(clip) { playing = null } }
+    }
 }
 
-/** Full-screen player for one clip: plays at once, with the usual controls; closing stops it. */
+/**
+ * One clip in its own pop-up card, like the game card: swipe it away (or tap ✕, or back) to
+ * close. It plays at once, with the usual controls; closing stops it.
+ */
 @Composable
 fun VideoPlayerDialog(clip: VideoClip, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -99,31 +102,48 @@ fun VideoPlayerDialog(clip: VideoClip, onDismiss: () -> Unit) {
         }
     }
     DisposableEffect(player) { onDispose { player.release() } }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            AndroidView(
-                factory = { ctx ->
-                    androidx.media3.ui.PlayerView(ctx).apply {
-                        this.player = player
-                        useController = true
-                        setShowNextButton(false)
-                        setShowPreviousButton(false)
-                    }
-                },
-                modifier = Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(16f / 9f),
-            )
-            Column(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp)) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
+    com.scorecheck.app.ui.screens.SwipeAwayCardDialog(onDismiss = onDismiss) { dismiss, modifier ->
+        androidx.compose.material3.ElevatedCard(
+            modifier,
+            colors = androidx.compose.material3.CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Column(Modifier.padding(bottom = 12.dp)) {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        clip.headline,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+                    )
+                    IconButton(onClick = dismiss) { Icon(Icons.Filled.Close, contentDescription = "Close") }
+                }
+                AndroidView(
+                    factory = { ctx ->
+                        androidx.media3.ui.PlayerView(ctx).apply {
+                            useController = true
+                            setShowNextButton(false)
+                            setShowPreviousButton(false)
+                            setBackgroundColor(android.graphics.Color.BLACK)
+                        }
+                    },
+                    // Always the player for this clip.
+                    update = { it.player = player },
+                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black),
+                )
+                clip.durationSec?.let { d ->
+                    Text(
+                        "%d:%02d".format(d / 60, d % 60),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+                    )
                 }
             }
-            Text(
-                clip.headline,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
-                maxLines = 3,
-                modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 32.dp),
-            )
         }
     }
 }

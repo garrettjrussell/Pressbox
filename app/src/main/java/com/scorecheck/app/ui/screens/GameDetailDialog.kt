@@ -616,6 +616,11 @@ internal fun LazyListScope.gameDetailItems(
             Section("Highlights") { com.scorecheck.app.ui.components.HighlightsRow(detail.videos) }
         }
     }
+    // Upcoming games: the predictor leads, above the player stats.
+    val upcoming = detail.game.state == GameState.PRE
+    if (upcoming) detail.predictions?.let { p ->
+        item(contentType = "section") { Section("Predictions") { PredictionsPanel(p, detail.game) } }
+    }
     val field = detail.game.field
     if (field != null) {
         item(contentType = "gamecast") {
@@ -649,7 +654,7 @@ internal fun LazyListScope.gameDetailItems(
     detail.betting?.let { odds ->
         item(contentType = "section") { Section("Betting odds") { BettingOddsTable(odds, detail.game) } }
     }
-    if (field == null) detail.predictions?.let { p ->
+    if (field == null && !upcoming) detail.predictions?.let { p ->
         item(contentType = "section") { Section("Predictions") { PredictionsPanel(p, detail.game) } }
     }
 }
