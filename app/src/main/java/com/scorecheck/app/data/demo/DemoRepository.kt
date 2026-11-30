@@ -109,10 +109,11 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
         val a = shown.filter { !it.home }.sumOf { it.pts }
         val h = shown.filter { it.home }.sumOf { it.pts }
         val ot = s.scores.any { it.at > REGULATION }
-        // Who has the ball: whoever received the last kickoff, i.e. not the last team to score
-        // (the away team takes the opening kickoff).
-        val homeBall = state == GameState.LIVE && (shown.lastOrNull()?.let { !it.home } ?: false)
-        val awayBall = state == GameState.LIVE && !homeBall
+        // The drive in progress: who has the ball and where (the field and the possession football).
+        val drive = if (state == GameState.LIVE && t != null) driveAt(s, t) else null
+        val homeBall = drive?.home == true
+        val awayBall = drive?.home == false
+        val field = drive?.let { fieldOf(s, it, t!!) }
         fun lines(home: Boolean): List<String> {
             if (t == null) return emptyList()
             val periods = if (t >= REGULATION) 5 else (t / 900).toInt() + 1
@@ -140,12 +141,74 @@ class DemoRepository(private val league: League) : ScoresRepository(league) {
             home = team(s.home, true, h),
             broadcast = "Demo",
             venue = "Demo Stadium",
-            situation = null,
+            situation = field?.let { f -> listOfNotNull(f.downText, f.possessionText?.let { "at $it" }).joinToString(" ").ifBlank { null } },
+            field = field,
             period = period.takeIf { it > 0 },
             clockSeconds = clock ?: 0.0,
             conferenceGame = s.conference,
             note = s.note,
             oddsFavoriteId = s.oddsFavoriteHome?.let { if (it) s.home.id else s.away.id },
+        )
+    }
+
+    /** One drive: [home] has the ball from [t0] to [t1] (game seconds), going from [fromYtg] to [toYtg] yards to go. */
+    private data class Drive(val home: Boolean, val t0: Double, val t1: Double, val fromYtg: Int, val toYtg: Int)
+
+    /**
+     * The drive under way at [t]. Between scores, the team that received the kickoff (not the last
+     * to score; the away team to start) drives from its 25. If it scores next, that's one drive to
+     * the end zone (a field goal stops at the 18); if the other team scores next, it punts halfway
+     * through and the other team drives in from its 20. After the last score, one long drive stalls.
+     */
+    private fun driveAt(s: Script, t: Double): Drive? {
+        var t0 = 0.0
+        var lastHome: Boolean? = null
+        for (sc in s.scores) {
+            val receiving = lastHome?.let { !it } ?: false
+            val end = if (sc.pts == 3) 18 else 0
+            if (t < sc.at) {
+                return if (sc.home == receiving) Drive(receiving, t0, sc.at.toDouble(), 75, end)
+                else {
+                    val mid = (t0 + sc.at) / 2
+                    if (t < mid) Drive(receiving, t0, mid, 75, 42) else Drive(sc.home, mid, sc.at.toDouble(), 80, end)
+                }
+            }
+            t0 = sc.at.toDouble(); lastHome = sc.home
+        }
+        return Drive(lastHome?.let { !it } ?: false, t0, s.end.toDouble(), 75, 38)
+    }
+
+    /** The drive as a field: ball spot, down and distance, play by play (a play every few game seconds). */
+    private fun fieldOf(s: Script, d: Drive, t: Double): com.scorecheck.app.data.FieldState {
+        val plays = 9
+        val f = ((t - d.t0) / (d.t1 - d.t0)).coerceIn(0.0, 1.0)
+        val k = (f * plays).toInt().coerceAtMost(plays - 1)
+        val ytg = d.fromYtg - (d.fromYtg - d.toYtg) * k / plays
+        val down = k % 3 + 1
+        val gained = (d.fromYtg - d.toYtg) / plays
+        val distance = if (ytg <= 10) ytg.coerceAtLeast(1) else (10 - (down - 1) * gained.coerceAtMost(4)).coerceAtLeast(1)
+        val offense = if (d.home) s.home else s.away
+        val defense = if (d.home) s.away else s.home
+        // Yard lines run from the home goal line: home attacks toward 100, away toward 0.
+        val yardLine = if (d.home) 100 - ytg else ytg
+        val spot = when {
+            ytg == 50 -> "50"
+            ytg > 50 -> "${offense.abbr} ${100 - ytg}"
+            else -> "${defense.abbr} $ytg"
+        }
+        val downWord = when (down) { 1 -> "1st"; 2 -> "2nd"; else -> "3rd" }
+        val downText = if (ytg <= 10) "$downWord & Goal" else "$downWord & $distance"
+        return com.scorecheck.app.data.FieldState(
+            yardLine = yardLine,
+            possessionId = offense.id,
+            down = down,
+            distance = distance,
+            possessionText = spot,
+            downText = downText,
+            isRedZone = ytg <= 20,
+            driveStart = if (d.home) 100 - d.fromYtg else d.fromYtg,
+            driveSummary = "${k + 1} plays, ${d.fromYtg - ytg} yards",
+            lastPlay = if (k == 0) "${offense.name} take over at their own ${100 - d.fromYtg}" else "${offense.name} gain $gained yards",
         )
     }
 

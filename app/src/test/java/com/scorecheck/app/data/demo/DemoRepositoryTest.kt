@@ -25,6 +25,12 @@ class DemoRepositoryTest {
         }
         // Exactly one team has the ball in each live game.
         live.forEach { g -> assertEquals(1, listOf(g.away.hasPossession, g.home.hasPossession).count { it }) }
+        // ...and the field shows that team's drive.
+        live.forEach { g ->
+            val f = g.field!!
+            assertEquals(if (g.home.hasPossession) g.home.id else g.away.id, f.possessionId)
+            assertTrue(f.yardLine in 0..100 && f.downText != null)
+        }
         board.games.filter { it.state != GameState.LIVE }.forEach { assertTrue(!it.away.hasPossession && !it.home.hasPossession) }
         assertEquals(5, DemoRepository(League.NFL).scoreboard().games.size)
     }
