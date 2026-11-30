@@ -43,12 +43,13 @@ class DemoRepositoryTest {
             val n = com.scorecheck.app.data.ExciteLevel.NAIL_BITER
             if (league == League.COLLEGE_FOOTBALL) {
                 listOf("demo-seesaw", "demo-shootout", "demo-defense", "demo-comeback").forEach { assertEquals(it, n, best[it]) }
-                assertEquals(null, best["demo-blowout"])                                  // always resting
+                // A blowout: at most Tense, early on while Texas is only up a touchdown (an orange upset watch).
+                assertTrue((best["demo-blowout"] ?: com.scorecheck.app.data.ExciteLevel.RESTING) <= com.scorecheck.app.data.ExciteLevel.TENSE)
                 assertTrue(upsets["demo-upset"]!!.containsAll(listOf(UpsetLevel.CLOSE, UpsetLevel.ON, UpsetLevel.DONE)))
                 assertTrue(UpsetLevel.PREGAME in upsets["demo-pregame"]!!)
             } else {
                 listOf("demo-nfl-seesaw", "demo-nfl-shootout", "demo-nfl-defense").forEach { assertEquals(it, n, best[it]) }
-                assertEquals(null, best["demo-nfl-blowout"])
+                assertTrue((best["demo-nfl-blowout"] ?: com.scorecheck.app.data.ExciteLevel.RESTING) <= com.scorecheck.app.data.ExciteLevel.TENSE)
                 assertTrue(upsets["demo-nfl-upset"]!!.containsAll(listOf(UpsetLevel.CLOSE, UpsetLevel.ON, UpsetLevel.DONE)))
             }
         }

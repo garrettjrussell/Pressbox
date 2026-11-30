@@ -199,8 +199,8 @@ abstract class SportRules(val league: League) {
 
     // ---- Upsets -------------------------------------------------------------------------------
 
-    /** Upset alerts start this far through the game (0.4: late in the first half). */
-    open val upsetFrom = 0.4
+    /** Upset alerts start this far through the game (0.2: late in the 1st quarter). */
+    open val upsetFrom = 0.2
     /** A ranked team losing to one at least this many spots lower (or unranked) is an upset. */
     open val upsetRankGap = 1
     /** Unranked teams: the loser's win percentage has to be this much better than the winner's. */

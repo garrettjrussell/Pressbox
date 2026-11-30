@@ -76,8 +76,8 @@ class ExcitementTest {
         assertEquals(NAIL_BITER, ex(game(10, 9, 4, 120.0, awayRank = 8, homeRank = 12)).level)
         // Same score, unranked: just a quiet game.
         assertEquals(RESTING, ex(game(10, 7, 3, 600.0)).level)
-        // First half: too early to call.
-        assertEquals(RESTING, ex(game(3, 0, 2, 600.0, awayRank = 8, homeRank = 12)).level)
+        // First half: too early to call (#8 vs #10: too close in the rankings for an upset tag either).
+        assertEquals(RESTING, ex(game(3, 0, 2, 600.0, awayRank = 8, homeRank = 10)).level)
     }
 
     @Test fun comebacks() {

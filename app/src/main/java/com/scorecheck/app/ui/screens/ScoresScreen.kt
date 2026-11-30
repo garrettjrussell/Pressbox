@@ -228,7 +228,9 @@ fun ScoresScreen(
                         )
                     }
                     else -> {
+                        // Most exciting first (Nail-biter, Racing, Tense, then the flatlines), in time order within each.
                         val live = shown.filter { it.state == GameState.LIVE }
+                            .sortedByDescending { excitement[it.id]?.ordinal ?: 0 }
                         val upcoming = shown.filter { it.state == GameState.PRE || it.state == GameState.POSTPONED }
                         val finals = shown.filter { it.state == GameState.FINAL }
                         gameSection("Live now · ${live.size}", live, view, favoriteIds, onGameClick)
