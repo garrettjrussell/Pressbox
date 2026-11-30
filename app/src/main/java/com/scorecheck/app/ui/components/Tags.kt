@@ -92,9 +92,9 @@ fun Heartbeat(level: ExciteLevel, modifier: Modifier = Modifier, width: Dp = 20.
     val (beatMs, amp) = when (level) {
         // Each divides HEART_PERIOD exactly, so one shared clock drives them all.
         ExciteLevel.RESTING -> 14000 to 0f         // a flatline, the dot barely drifting across
-        ExciteLevel.TENSE -> 1750 to 0.65f         // slow
-        ExciteLevel.RACING -> 875 to 0.85f         // medium-fast
-        ExciteLevel.NAIL_BITER -> 500 to 1f        // really fast
+        ExciteLevel.TENSE -> 2500 to 0.65f         // slow
+        ExciteLevel.RACING -> 1500 to 0.85f        // medium-fast
+        ExciteLevel.NAIL_BITER -> 875 to 1f        // fast
     }
     // Every heartbeat reads the app's one heart clock (see ProvideHeartClock), so all of a level
     // beat at the same speed and in step, wherever they are on screen. Read while drawing only.
@@ -231,7 +231,7 @@ val LocalExciteIcon = staticCompositionLocalOf { com.scorecheck.app.data.ExciteI
 private const val SAMPLES = 40
 
 /** The heart clock's loop, in ms: every level's beat length divides it. */
-private const val HEART_PERIOD = 14000
+private const val HEART_PERIOD = 210_000
 
 /** The shared heart clock: milliseconds into [HEART_PERIOD]. */
 val LocalHeartClock = staticCompositionLocalOf<androidx.compose.runtime.State<Float>?> { null }
