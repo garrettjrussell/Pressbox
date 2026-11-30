@@ -131,14 +131,17 @@ class ExcitementTest {
         assertEquals("Overtime", e.reasons.first())
     }
 
-    @Test fun closeLateBumpsALevel() {
-        // A 3-point game with 3:00 left and nothing else: Tense.
-        val e = ex(game(20, 17, 4, 180.0), listOf(7 to 0, 14 to 0, 14 to 7, 20 to 7, 20 to 17))
-        assertEquals(TENSE, e.level)
-        assertEquals(listOf("Close late"), e.reasons)
-        // A Tense seesaw in the last 5 minutes becomes Racing.
+    @Test fun excitingGamesWithin10InTheLast8MinutesAreNailBiters() {
+        // A plain 3-point game with 3:00 left (nothing else going on) stays a flatline.
+        assertEquals(RESTING, ex(game(20, 17, 4, 180.0), listOf(7 to 0, 14 to 0, 14 to 7, 20 to 7, 20 to 17)).level)
+        // A Tense seesaw up 4 with 7:00 left: Nail-biter. With 9:00 left: still Tense.
         val tl = listOf(7 to 0, 7 to 10, 14 to 10, 14 to 17, 21 to 17)
-        assertEquals(RACING, ex(game(21, 17, 4, 240.0), tl).level)
+        val e = ex(game(21, 17, 4, 420.0), tl)
+        assertEquals(NAIL_BITER, e.level)
+        assertTrue(e.reasons.contains("Close finish"))
+        assertEquals(TENSE, ex(game(21, 17, 4, 540.0), tl).level)
+        // Up 11 with 7:00 left: not close enough (and past one score, the seesaw rests too).
+        assertTrue(ex(game(28, 17, 4, 420.0), tl + (28 to 17)).level < NAIL_BITER)
     }
 
     @Test fun lineScoreStandsInUntilTheFeedLoads() {
@@ -178,8 +181,8 @@ class ExcitementTest {
         assertTrue(e.reasons.contains("Tied late"))
         // Tied in the 3rd: not yet.
         assertEquals(RESTING, ex(game(10, 10, 3, 300.0), listOf(3 to 0, 3 to 10, 10 to 10)).level)
-        // Tied in the last 5 minutes: Tense, bumped to Racing.
-        assertEquals(RACING, ex(game(10, 10, 4, 200.0), listOf(3 to 0, 3 to 10, 10 to 10)).level)
+        // Tied in the last 8 minutes: a Nail-biter.
+        assertEquals(NAIL_BITER, ex(game(10, 10, 4, 200.0), listOf(3 to 0, 3 to 10, 10 to 10)).level)
     }
 
     @Test fun oneScoreInTheFinalTwoMinutesIsANailBiter() {
@@ -203,7 +206,9 @@ class ExcitementTest {
         assertEquals(NAIL_BITER, ex(game(13, 7, 4, 420.0, homeRank = 4)).level)
         assertEquals(NAIL_BITER, ex(game(14, 7, 4, 420.0, homeRank = 4)).level)
         assertEquals(TENSE, ex(game(13, 7, 4, 600.0, homeRank = 4)).level)
-        assertEquals(RACING, ex(game(17, 7, 4, 420.0, homeRank = 4)).level)
+        // Up 10 with 7 left: within 10 in the last 8 minutes, Nail-biter too; up 14 late: Racing.
+        assertEquals(NAIL_BITER, ex(game(17, 7, 4, 420.0, homeRank = 4)).level)
+        assertEquals(RACING, ex(game(21, 7, 4, 420.0, homeRank = 4)).level)
         // Even an underdog blowout stays exciting.
         assertEquals(RACING, ex(game(31, 7, 4, 600.0, homeRank = 4)).level)
     }

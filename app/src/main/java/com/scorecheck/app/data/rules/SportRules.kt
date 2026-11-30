@@ -25,7 +25,7 @@ import kotlin.math.abs
  *  - Comeback: a team erased a [comebackDeficit] deficit (tied or ahead now): Racing.
  *  - Tied from [tiedLateFrom] on (the 4th quarter): at least Tense.
  *  - Overtime: Nail-biter.
- *  - Close in the final stretch ([finalStretch], within [closeMargin]): one level up.
+ *  - Tense or better and within [lateNailMargin] from [lateNailFrom] (the last 8 minutes): Nail-biter.
  *  - Close in the final couple of minutes ([crunchFrom], within [closeMargin]): Nail-biter.
  *  - Matchup weight ([matchupTier], or a conference/division game): Tense while within one score,
  *    from kickoff; Racing once a team passes [highScore] and it's still within one score (Nail-biter
@@ -73,6 +73,10 @@ abstract class SportRules(val league: League) {
     /** The underdog leading by at most [upsetNailMargin] from here on is a Nail-biter. */
     abstract val upsetNailFrom: Double
     open val upsetNailMargin: Int get() = closeMargin
+
+    /** A Tense-or-better game within [lateNailMargin] from [lateNailFrom] on (the final 8 minutes): Nail-biter. */
+    abstract val lateNailFrom: Double
+    abstract val lateNailMargin: Int
 
     /** Within [closeMargin] from here on (the final 2 minutes) is a Nail-biter, whatever else. */
     abstract val crunchFrom: Double
@@ -155,10 +159,6 @@ abstract class SportRules(val league: League) {
         if (comeback >= comebackDeficit) found += ExciteLevel.TENSE to "Comeback from $comeback down"
 
         var level = found.maxOfOrNull { it.first } ?: ExciteLevel.RESTING
-        if (p >= finalStretch && margin <= closeMargin && level < ExciteLevel.NAIL_BITER) {
-            level = ExciteLevel.entries[level.ordinal + 1]
-            found += level to "Close late"
-        }
         if (p >= crunchFrom && margin <= closeMargin) {
             level = ExciteLevel.NAIL_BITER
             found += ExciteLevel.NAIL_BITER to "Close finish"
@@ -201,6 +201,12 @@ abstract class SportRules(val league: League) {
         if (upsetFloor != null) {
             found += upsetFloor
             if (level < upsetFloor.first) level = upsetFloor.first
+        }
+        // Anything exciting that's still within [lateNailMargin] in the last stretch ([lateNailFrom]:
+        // the final 8 minutes) is a Nail-biter.
+        if (level >= ExciteLevel.TENSE && p >= lateNailFrom && margin <= lateNailMargin && level < ExciteLevel.NAIL_BITER) {
+            level = ExciteLevel.NAIL_BITER
+            found += ExciteLevel.NAIL_BITER to "Close finish"
         }
         // Nail-biters belong to the 4th quarter (and overtime): earlier, Racing at most.
         if (level == ExciteLevel.NAIL_BITER && p < nailBiterFrom && !ot) level = ExciteLevel.RACING

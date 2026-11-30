@@ -12,6 +12,9 @@ object NbaRules : SportRules(League.NBA) {
     }
 
     // ---- Excitement ----
+    /** Within 8 with 8 minutes or less left (if already exciting): Nail-biter. */
+    override val lateNailFrom = 40.0 / 48.0
+    override val lateNailMargin = 8
     /** Over 110 points, within one score, in a weighted game: Racing. */
     override val highScore = 110
     /** Two possessions. */

@@ -12,6 +12,9 @@ object CollegeBasketballRules : SportRules(League.COLLEGE_BASKETBALL) {
     }
 
     // ---- Excitement ----
+    /** Within 8 with 8 minutes or less left (if already exciting): Nail-biter. */
+    override val lateNailFrom = 32.0 / 40.0
+    override val lateNailMargin = 8
     /** Over 75 points, within one score, in a weighted game: Racing. */
     override val highScore = 75
     /** Two possessions. */

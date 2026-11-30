@@ -14,6 +14,9 @@ object MlbRules : SportRules(League.MLB) {
     override val overtimeLabel = "Extra innings"
 
     // ---- Excitement ----
+    /** Within 2 runs from the 8th inning (if already exciting): Nail-biter. */
+    override val lateNailFrom = 7.5 / 9.0
+    override val lateNailMargin = 2
     /** Over 6 runs, within one score, in a weighted game: Racing. */
     override val highScore = 6
     /** Two runs. */

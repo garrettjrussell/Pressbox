@@ -14,6 +14,9 @@ object MlsRules : SportRules(League.MLS) {
     override val overtimeLabel = "Extra time"
 
     // ---- Excitement ----
+    /** Within a goal from the 82nd minute (if already exciting): Nail-biter. */
+    override val lateNailFrom = 82.0 / 90.0
+    override val lateNailMargin = 1
     /** Over 2 goals, within one score, in a weighted game: Racing. */
     override val highScore = 2
     /** One goal. */

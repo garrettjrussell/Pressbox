@@ -12,6 +12,9 @@ object NflRules : SportRules(League.NFL) {
     }
 
     // ---- Excitement ----
+    /** Within 10 with 8 minutes or less left (if already exciting): Nail-biter. */
+    override val lateNailFrom = 52.0 / 60.0
+    override val lateNailMargin = 10
     /** Over 30 points, within one score, in a weighted game: Racing. */
     override val highScore = 30
     override val closeMargin = 8
