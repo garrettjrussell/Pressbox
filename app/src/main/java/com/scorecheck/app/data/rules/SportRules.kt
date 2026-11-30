@@ -187,6 +187,8 @@ abstract class SportRules(val league: League) {
     open val upsetCloseMargin = -1
     /** Green pregame alert when the sportsbook favors the lower-ranked team. */
     open val pregameUpsets = false
+    /** The sportsbook's favorite is the favorite (records only when there are no odds). */
+    open val oddsFavorites = false
 
     /** Records with fewer games than this are too early to judge. */
     open val minGamesForRecord = 4
@@ -240,8 +242,13 @@ abstract class SportRules(val league: League) {
      * The team expected to win, or null when neither clearly is. Rankings first: a ranked team over
      * an unranked one, #1 over anyone (when [numberOneAlwaysFavored]), or the better rank by at
      * least [upsetRankGap]. Otherwise records: a win percentage at least [upsetRecordGap] better.
+     * With [oddsFavorites], the sportsbook's favorite comes first.
      */
     open fun favorite(game: Game): TeamScore? {
+        if (oddsFavorites) when (game.oddsFavoriteId) {
+            game.away.id -> return game.away
+            game.home.id -> return game.home
+        }
         val ra = game.away.rank
         val rh = game.home.rank
         if (ra != null || rh != null) {

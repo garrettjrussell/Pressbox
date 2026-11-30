@@ -128,6 +128,32 @@ class ScoresViewModel(
     private val timelineJobs = HashMap<String, Job>()
     private val feedLimit = kotlinx.coroutines.sync.Semaphore(4)
 
+    /**
+     * Each game's betting favorite as first seen (normally before kickoff), kept so upsets judge
+     * the game by its pregame line even if live odds swing or drop off the scoreboard.
+     */
+    private val oddsPrefs = application.getSharedPreferences("odds_favorites", Context.MODE_PRIVATE)
+
+    private fun withPregameFavorites(games: List<Game>): List<Game> {
+        val edit = oddsPrefs.edit()
+        var changed = false
+        val out = games.map { g ->
+            val saved = oddsPrefs.getString(g.id, null)
+            when {
+                saved != null -> if (saved == g.oddsFavoriteId) g else g.copy(oddsFavoriteId = saved)
+                g.oddsFavoriteId != null && g.state == GameState.PRE -> { edit.putString(g.id, g.oddsFavoriteId); changed = true; g }
+                else -> g
+            }
+        }
+        if (changed) {
+            // Keep the list small: a few hundred games is weeks of every sport.
+            val all = oddsPrefs.all
+            if (all.size > 600) all.keys.sorted().take(all.size - 400).forEach { edit.remove(it) }
+            edit.apply()
+        }
+        return out
+    }
+
     /** A game to open once the scoreboard has it. */
     private var pendingOpenId: String? = null
 
@@ -303,7 +329,7 @@ class ScoresViewModel(
                             loading = false,
                             refreshing = false,
                             error = null,
-                            games = board.games.sortedWith(compareBy<Game> { g -> g.startTime }.thenBy { g -> g.home.name }).also { games ->
+                            games = withPregameFavorites(board.games).sortedWith(compareBy<Game> { g -> g.startTime }.thenBy { g -> g.home.name }).also { games ->
                                 // An open pop-up follows the live game (field position comes from here).
                                 _detail.update { d -> d?.copy(game = games.firstOrNull { it.id == d.game.id } ?: d.game) }
                                 if (live) afterLiveBoard(games)

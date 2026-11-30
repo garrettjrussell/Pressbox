@@ -108,8 +108,23 @@ class GameRulesTest {
         assertEquals(UpsetLevel.PREGAME, GameRules.upsetLevel(pre.copy(oddsFavoriteId = "A"), cfb))
         assertNull(GameRules.upsetLevel(pre.copy(oddsFavoriteId = "H"), cfb))
         assertNull(GameRules.upsetLevel(pre, cfb))
-        // NFL keeps the old colours: a tie is a full upset alert.
-        assertEquals(UpsetLevel.ON, GameRules.upsetLevel(game(17, 17, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
-        assertNull(GameRules.upsetLevel(game(14, 17, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+        // NFL now uses the same colours: a tie is orange.
+        assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(game(17, 17, 3, 300.0, awayRecord = "6-4", homeRecord = "9-1"), nfl))
+    }
+
+    @Test fun nflUpsetsUseTheBettingFavorite() {
+        // Raiders 4-7 at Browns 6-4, tied in the 3rd: records alone are only .236 apart (under .300),
+        // so no favorite and no tag...
+        val tied = game(10, 10, 3, 427.0, awayRecord = "4-7", homeRecord = "6-4")
+        assertNull(GameRules.upsetLevel(tied, nfl))
+        // ...but with Cleveland favored on the odds: orange while tied, red once Las Vegas leads.
+        assertEquals(UpsetLevel.CLOSE, GameRules.upsetLevel(tied.copy(oddsFavoriteId = "H"), nfl))
+        assertEquals(UpsetLevel.ON, GameRules.upsetLevel(game(17, 10, 3, 427.0, awayRecord = "4-7", homeRecord = "6-4").copy(oddsFavoriteId = "H"), nfl))
+        // Favored by the odds, the worse-record team well ahead isn't an upset (up 7 would still be orange).
+        assertNull(GameRules.upsetLevel(game(24, 10, 3, 427.0, awayRecord = "4-7", homeRecord = "6-4").copy(oddsFavoriteId = "A"), nfl))
+        // Favorite up 8 or more: no tag.
+        assertNull(GameRules.upsetLevel(game(10, 18, 3, 427.0).copy(oddsFavoriteId = "H"), nfl))
+        // Finished: the odds favorite lost.
+        assertEquals(UpsetLevel.DONE, GameRules.upsetLevel(game(20, 17, 4, 0.0, state = GameState.FINAL).copy(oddsFavoriteId = "H"), nfl))
     }
 }

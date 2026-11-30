@@ -30,5 +30,10 @@ object NflRules : SportRules(League.NFL) {
         if (sameGroup(game, divisions)) "Divisional" else null
 
     // ---- Upsets ----
-    override val upsetRecordGap = 0.2
+    /** The betting favorite is the favorite... */
+    override val oddsFavorites = true
+    /** ...or, with no odds, a clearly better record (.300 or more). */
+    override val upsetRecordGap = 0.3
+    /** Orange while the favorite is tied or up by a touchdown or less; red once they trail. */
+    override val upsetCloseMargin = 7
 }
