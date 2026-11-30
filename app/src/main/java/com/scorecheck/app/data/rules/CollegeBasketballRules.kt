@@ -12,6 +12,8 @@ object CollegeBasketballRules : SportRules(League.COLLEGE_BASKETBALL) {
     }
 
     // ---- Excitement ----
+    /** Over 75 points, within one score, in a weighted game: Racing. */
+    override val highScore = 75
     /** Two possessions. */
     override val closeMargin = 6
     override val seesawAt = intArrayOf(6, 9, 13)

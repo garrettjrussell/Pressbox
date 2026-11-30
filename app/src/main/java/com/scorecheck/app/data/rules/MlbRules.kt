@@ -14,6 +14,8 @@ object MlbRules : SportRules(League.MLB) {
     override val overtimeLabel = "Extra innings"
 
     // ---- Excitement ----
+    /** Over 6 runs, within one score, in a weighted game: Racing. */
+    override val highScore = 6
     /** Two runs. */
     override val closeMargin = 2
     override val seesawAt = intArrayOf(2, 3, 4)

@@ -12,6 +12,8 @@ object NflRules : SportRules(League.NFL) {
     }
 
     // ---- Excitement ----
+    /** Over 30 points, within one score, in a weighted game: Racing. */
+    override val highScore = 30
     override val closeMargin = 8
     override val seesawAt = intArrayOf(3, 4, 6)
     /** NFL scores run lower than college: trailing team on pace for 31 / 38 / 45. */

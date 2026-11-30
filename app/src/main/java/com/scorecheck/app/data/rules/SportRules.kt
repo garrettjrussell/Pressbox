@@ -27,9 +27,10 @@ import kotlin.math.abs
  *  - Overtime: Nail-biter.
  *  - Close in the final stretch ([finalStretch], within [closeMargin]): one level up.
  *  - Close in the final couple of minutes ([crunchFrom], within [closeMargin]): Nail-biter.
- *  - Matchup quality ([matchupTier]): heavyweights at least Racing and good teams at least Tense
- *    while within one score, from kickoff; +1 for a conference/division game, +1 in the 4th.
- *    Two losing teams: a level less.
+ *  - Matchup weight ([matchupTier], or a conference/division game): Tense while within one score,
+ *    from kickoff; Racing once a team passes [highScore] and it's still within one score (Nail-biter
+ *    in the 4th); a wider margin drops it back. Two losing teams: a level less.
+ *  - Seesaws, defensive battles and comebacks are Tense; shootouts and red upsets can be Racing.
  *  - Margin past [coolOffMargin]: back to resting (not in overtime).
  *  - Nail-biter only from [nailBiterFrom] (the 4th quarter) or in overtime; before, Racing at most.
  *  - A live upset: orange at least Tense, red at least Racing, whatever else; red within
@@ -82,6 +83,8 @@ abstract class SportRules(val league: League) {
     open val nailBiterFrom: Double get() = tiedLateFrom
 
     // ---- Matchup quality ----
+    /** A weighted game with a team past this many points, still within one score, is Racing. */
+    abstract val highScore: Int
     /** Both ranked with ranks adding to this or less (#9 vs #11): a heavyweight matchup. */
     open val heavyweightRankSum = 20
     /** Pros (or unranked): both teams winning this share of games make a heavyweight matchup... */
@@ -128,11 +131,8 @@ abstract class SportRules(val league: League) {
         if (ot) found += ExciteLevel.NAIL_BITER to overtimeLabel
 
         val changes = leadChanges(tl)
-        if (margin <= closeMargin) {
-            levelFor(changes.toDouble(), seesawAt.map { it.toDouble() })?.let {
-                found += it to "Seesaw · $changes lead changes"
-            }
-        }
+        // Most things make a game Tense; Racing is for high-scoring games (and red upsets).
+        if (margin <= closeMargin && changes >= seesawAt[0]) found += ExciteLevel.TENSE to "Seesaw · $changes lead changes"
 
         if (margin <= closeMargin && p >= shootoutFrom) {
             val trailingPace = minOf(a, h) / pace
@@ -145,18 +145,14 @@ abstract class SportRules(val league: League) {
         if (defensiveBattles && defensiveEligible(game) && p >= defensiveFrom && margin <= defensiveMargin &&
             a + h <= defensivePace * pace
         ) {
-            val level = when {
-                p >= finalStretch && margin <= shootoutNailMargin -> ExciteLevel.NAIL_BITER
-                p >= defensiveLate -> ExciteLevel.RACING
-                else -> ExciteLevel.TENSE
-            }
+            val level = if (p >= finalStretch && margin <= shootoutNailMargin) ExciteLevel.NAIL_BITER else ExciteLevel.TENSE
             found += level to "Defensive battle"
         }
 
         if (margin == 0 && p >= tiedLateFrom) found += ExciteLevel.TENSE to "Tied late"
 
         val comeback = comeback(tl)
-        if (comeback >= comebackDeficit) found += ExciteLevel.RACING to "Comeback from $comeback down"
+        if (comeback >= comebackDeficit) found += ExciteLevel.TENSE to "Comeback from $comeback down"
 
         var level = found.maxOfOrNull { it.first } ?: ExciteLevel.RESTING
         if (p >= finalStretch && margin <= closeMargin && level < ExciteLevel.NAIL_BITER) {
@@ -167,20 +163,26 @@ abstract class SportRules(val league: League) {
             level = ExciteLevel.NAIL_BITER
             found += ExciteLevel.NAIL_BITER to "Close finish"
         }
-        // Matchup quality. Two bad teams rate a level lower (overtime and close finishes still count);
-        // a big matchup is at least Tense (good teams) or Racing (heavyweights) while it's within
-        // one score, from kickoff, a level more for a conference or division game between them,
-        // and a level more again in the 4th.
+        // Matchup weight. Two bad teams rate a level lower (overtime and close finishes still count).
+        // A weighted game (good or heavyweight teams, or a conference/division game) is Tense while
+        // it's within one score, from kickoff; Racing once a team has scored over [highScore] and
+        // it's still within one score (a Nail-biter in the 4th). A wider margin drops it back.
         val tier = matchupTier(game)
         val crunch = p >= crunchFrom && margin <= closeMargin
         if (tier < 0 && !ot && !crunch && level > ExciteLevel.RESTING) level = ExciteLevel.entries[level.ordinal - 1]
-        if (tier > 0 && margin <= closeMargin) {
-            val rivals = matchupLabel(game, divisions) != null
-            val points = (tier + (if (rivals) 1 else 0) + (if (p >= tiedLateFrom) 1 else 0)).coerceAtMost(3)
-            val floor = ExciteLevel.entries[points]
+        val label = matchupLabel(game, divisions)
+        val weighted = tier > 0 || (tier == 0 && label != null)
+        if (weighted && margin <= closeMargin) {
+            val high = maxOf(a, h) > highScore
+            val floor = when {
+                high && p >= tiedLateFrom -> ExciteLevel.NAIL_BITER
+                high -> ExciteLevel.RACING
+                else -> ExciteLevel.TENSE
+            }
             if (level < floor) level = floor
-            found += floor to if (tier == 2) "Heavyweight matchup" else "Quality matchup"
-            if (rivals) found += floor to (matchupLabel(game, divisions) ?: "Rivals")
+            found += floor to when { high -> "High-scoring and close"; tier == 2 -> "Heavyweight matchup"; tier == 1 -> "Quality matchup"; else -> label ?: "Rivals" }
+            if (tier > 0 && high) found += ExciteLevel.TENSE to if (tier == 2) "Heavyweight matchup" else "Quality matchup"
+            if (label != null) found += ExciteLevel.TENSE to label
         }
         if (!ot && margin > coolOffMargin) level = ExciteLevel.RESTING
         // An upset on is always exciting: orange (the favorite tied or barely ahead) at least Tense,

@@ -12,6 +12,8 @@ object NbaRules : SportRules(League.NBA) {
     }
 
     // ---- Excitement ----
+    /** Over 110 points, within one score, in a weighted game: Racing. */
+    override val highScore = 110
     /** Two possessions. */
     override val closeMargin = 6
     /** NBA leads change a lot: 9 / 13 / 17. */

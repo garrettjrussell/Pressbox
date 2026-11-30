@@ -14,6 +14,8 @@ object MlsRules : SportRules(League.MLS) {
     override val overtimeLabel = "Extra time"
 
     // ---- Excitement ----
+    /** Over 2 goals, within one score, in a weighted game: Racing. */
+    override val highScore = 2
     /** One goal. */
     override val closeMargin = 1
     override val seesawAt = intArrayOf(2, 3, 4)

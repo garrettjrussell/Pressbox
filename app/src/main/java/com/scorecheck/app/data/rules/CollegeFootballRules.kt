@@ -12,6 +12,8 @@ object CollegeFootballRules : SportRules(League.COLLEGE_FOOTBALL) {
     }
 
     // ---- Excitement ----
+    /** Over 30 points, within one score, in a weighted game: Racing. */
+    override val highScore = 30
     /** One score: a touchdown and two-point try. */
     override val closeMargin = 8
     override val seesawAt = intArrayOf(3, 4, 6)
