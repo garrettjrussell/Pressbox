@@ -32,8 +32,8 @@ object GameRules {
         rules(league).matchupLabel(game, divisions)
 
     /** The heartbeat for a live game; null otherwise. [timeline]: the score after each scoring play. */
-    fun excitement(game: Game, league: League, timeline: List<Pair<Int, Int>>? = null): Excitement? =
-        rules(league).excitement(game, timeline)
+    fun excitement(game: Game, league: League, timeline: List<Pair<Int, Int>>? = null, divisions: Map<String, String> = emptyMap()): Excitement? =
+        rules(league).excitement(game, timeline, divisions)
 
     /** How the upset is going, or null for none. */
     fun upsetLevel(game: Game, league: League): UpsetLevel? = rules(league).upsetLevel(game)

@@ -27,6 +27,9 @@ import kotlin.math.abs
  *  - Overtime: Nail-biter.
  *  - Close in the final stretch ([finalStretch], within [closeMargin]): one level up.
  *  - Close in the final couple of minutes ([crunchFrom], within [closeMargin]): Nail-biter.
+ *  - Matchup quality ([matchupTier]): heavyweights at least Racing and good teams at least Tense
+ *    while within one score, from kickoff; +1 for a conference/division game, +1 in the 4th.
+ *    Two losing teams: a level less.
  *  - Margin past [coolOffMargin]: back to resting (not in overtime).
  *  - A live upset: orange at least Tense, red at least Racing, whatever else; red within
  *    [upsetNailMargin] from [upsetNailFrom] on (the last 8 minutes in football): Nail-biter.
@@ -75,6 +78,14 @@ abstract class SportRules(val league: League) {
     /** Tied from here on (the start of the 4th quarter) is at least Tense. */
     open val tiedLateFrom = 0.75
 
+    // ---- Matchup quality ----
+    /** Both ranked with ranks adding to this or less (#9 vs #11): a heavyweight matchup. */
+    open val heavyweightRankSum = 20
+    /** Pros (or unranked): both teams winning this share of games make a heavyweight matchup... */
+    open val heavyweightPct = 0.7
+    /** ...and this share a good one. */
+    open val goodPct = 0.6
+
     abstract val comebackDeficit: Int
     /** The last few minutes: close games here get a level more. */
     abstract val finalStretch: Double
@@ -85,7 +96,22 @@ abstract class SportRules(val league: League) {
      * The heartbeat for a live game (null for any other). [timeline]: the score after each
      * scoring play, in order (away, home), from the game feed; null to use the line score.
      */
-    fun excitement(game: Game, timeline: List<Pair<Int, Int>>? = null): Excitement? {
+    /** How strong the matchup is: 2 heavyweights, 1 good (ranked or winning), 0 ordinary, -1 both losing. */
+    fun matchupTier(game: Game): Int {
+        val ra = game.away.rank
+        val rh = game.home.rank
+        if (ra != null && rh != null) return if (ra + rh <= heavyweightRankSum) 2 else 1
+        val pa = winPct(game.away.record)
+        val ph = winPct(game.home.record)
+        if (pa != null && ph != null) {
+            if (pa >= heavyweightPct && ph >= heavyweightPct) return 2
+            if (pa >= goodPct && ph >= goodPct) return 1
+            if (pa < 0.5 && ph < 0.5) return -1
+        }
+        return 0
+    }
+
+    fun excitement(game: Game, timeline: List<Pair<Int, Int>>? = null, divisions: Map<String, String> = emptyMap()): Excitement? {
         if (game.state != GameState.LIVE) return null
         val a = game.away.score?.toIntOrNull() ?: return null
         val h = game.home.score?.toIntOrNull() ?: return null
@@ -137,6 +163,21 @@ abstract class SportRules(val league: League) {
         if (p >= crunchFrom && margin <= closeMargin) {
             level = ExciteLevel.NAIL_BITER
             found += ExciteLevel.NAIL_BITER to "Close finish"
+        }
+        // Matchup quality. Two bad teams rate a level lower (overtime and close finishes still count);
+        // a big matchup is at least Tense (good teams) or Racing (heavyweights) while it's within
+        // one score, from kickoff, a level more for a conference or division game between them,
+        // and a level more again in the 4th.
+        val tier = matchupTier(game)
+        val crunch = p >= crunchFrom && margin <= closeMargin
+        if (tier < 0 && !ot && !crunch && level > ExciteLevel.RESTING) level = ExciteLevel.entries[level.ordinal - 1]
+        if (tier > 0 && margin <= closeMargin) {
+            val rivals = matchupLabel(game, divisions) != null
+            val points = (tier + (if (rivals) 1 else 0) + (if (p >= tiedLateFrom) 1 else 0)).coerceAtMost(3)
+            val floor = ExciteLevel.entries[points]
+            if (level < floor) level = floor
+            found += floor to if (tier == 2) "Heavyweight matchup" else "Quality matchup"
+            if (rivals) found += floor to (matchupLabel(game, divisions) ?: "Rivals")
         }
         if (!ot && margin > coolOffMargin) level = ExciteLevel.RESTING
         // An upset on is always exciting: orange (the favorite tied or barely ahead) at least Tense,

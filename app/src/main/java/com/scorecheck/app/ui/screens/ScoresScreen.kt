@@ -94,10 +94,10 @@ fun ScoresScreen(
     val divisions by viewModel.divisions.collectAsStateWithLifecycle()
     // Every live game's heartbeat, from the score, clock and its game feed's scoring plays.
     val timelines by viewModel.timelines.collectAsStateWithLifecycle()
-    val excitement = remember(state.games, timelines, showHeartbeat) {
+    val excitement = remember(state.games, timelines, showHeartbeat, divisions) {
         if (!showHeartbeat) emptyMap()
         else state.games.mapNotNull { g ->
-            com.scorecheck.app.data.GameRules.excitement(g, viewModel.league, timelines[g.id])?.let { g.id to it.level }
+            com.scorecheck.app.data.GameRules.excitement(g, viewModel.league, timelines[g.id], divisions)?.let { g.id to it.level }
         }.toMap()
     }
     // Upsets: live games where the favorite is losing, finished ones the underdog won.

@@ -70,14 +70,40 @@ class ExcitementTest {
     }
 
     @Test fun defensiveBattleNeedsRankedTeamsAndASecondHalf() {
-        // #8 vs #12, 10-7 midway through the 3rd: Tense; 4th: Racing; final 2 minutes within 3: Nail-biter.
-        assertEquals(TENSE, ex(game(10, 7, 3, 600.0, awayRank = 8, homeRank = 12)).level)
-        assertEquals(RACING, ex(game(10, 7, 4, 600.0, awayRank = 8, homeRank = 12)).level)
-        assertEquals(NAIL_BITER, ex(game(10, 9, 4, 120.0, awayRank = 8, homeRank = 12)).level)
+        // #18 vs #22, 10-7 midway through the 3rd: Tense; 4th: Racing; final 2 minutes within 3: Nail-biter.
+        val e = ex(game(10, 7, 3, 600.0, awayRank = 18, homeRank = 22))
+        assertEquals(TENSE, e.level)
+        assertTrue(e.reasons.contains("Defensive battle"))
+        assertEquals(RACING, ex(game(10, 7, 4, 600.0, awayRank = 18, homeRank = 22)).level)
+        assertEquals(NAIL_BITER, ex(game(10, 9, 4, 120.0, awayRank = 18, homeRank = 22)).level)
         // Same score, unranked: just a quiet game.
         assertEquals(RESTING, ex(game(10, 7, 3, 600.0)).level)
-        // First half: too early to call (#8 vs #10: too close in the rankings for an upset tag either).
-        assertEquals(RESTING, ex(game(3, 0, 2, 600.0, awayRank = 8, homeRank = 10)).level)
+        // First half: no defensive battle yet (the ranked matchup alone keeps it Tense).
+        assertTrue("Defensive battle" !in ex(game(3, 0, 2, 600.0, awayRank = 18, homeRank = 22)).reasons)
+    }
+
+    @Test fun bigMatchupsMatterFromKickoff() {
+        // #9 Penn State vs #11 Notre Dame tied 7-7 in the 1st: heavyweights, so Racing already.
+        val hw = ex(game(7, 7, 1, 150.0, awayRank = 9, homeRank = 11))
+        assertEquals(RACING, hw.level)
+        assertTrue(hw.reasons.contains("Heavyweight matchup"))
+        // In the 4th, still close: Nail-biter. Two scores apart: no floor.
+        assertEquals(NAIL_BITER, ex(game(17, 14, 4, 800.0, awayRank = 9, homeRank = 11)).level)
+        assertEquals(RESTING, ex(game(21, 7, 2, 600.0, awayRank = 9, homeRank = 11)).level)
+        // #14 vs #19: good teams, Tense; a conference game between them, Racing.
+        assertEquals(TENSE, ex(game(7, 7, 1, 150.0, awayRank = 14, homeRank = 19)).level)
+        val conf = game(7, 7, 1, 150.0, awayRank = 14, homeRank = 19).copy(conferenceGame = true)
+        assertEquals(RACING, ex(conf).level)
+        // NFL: 9-2 vs 8-3 (both .700+) tied 27-27... well, 27-21 in the 3rd: heavyweights, Racing.
+        val nfl = Game(
+            id = "n", startTime = null, state = GameState.LIVE, statusDetail = "Q3",
+            away = team("A", 27, false, record = "8-3"), home = team("H", 21, true, record = "9-2"),
+            broadcast = null, venue = null, situation = null, period = 3, clockSeconds = 400.0,
+        )
+        assertEquals(RACING, GameRules.excitement(nfl, League.NFL)!!.level)
+        // The same score between 2-9 and 3-8 teams: resting.
+        val bad = nfl.copy(away = team("A", 27, false, record = "2-9"), home = team("H", 21, true, record = "3-8"))
+        assertEquals(RESTING, GameRules.excitement(bad, League.NFL)!!.level)
     }
 
     @Test fun comebacks() {

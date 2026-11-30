@@ -264,7 +264,7 @@ private fun HomeScreen(
                 // Rate from the live scoreboard's copy (the one the list uses): the summary's clock
                 // can be missing, which would make the game look later than it is.
                 val g = it.game
-                val excitement = com.scorecheck.app.data.GameRules.excitement(g, league, timelines[g.id])
+                val excitement = com.scorecheck.app.data.GameRules.excitement(g, league, timelines[g.id], divisions)
                     ?.takeIf { settings.heartbeat && league in settings.tagLeagues }
                 val showTags = settings.upsetTags && league in settings.tagLeagues
                 com.scorecheck.app.ui.screens.DetailBadges(
