@@ -3,6 +3,7 @@ package com.scorecheck.app.data.demo
 import com.scorecheck.app.data.GameRules
 import com.scorecheck.app.data.GameState
 import com.scorecheck.app.data.League
+import com.scorecheck.app.data.UpsetLevel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,16 +41,15 @@ class DemoRepositoryTest {
                 }
             }
             val n = com.scorecheck.app.data.ExciteLevel.NAIL_BITER
-            val u = com.scorecheck.app.data.UpsetLevel
             if (league == League.COLLEGE_FOOTBALL) {
                 listOf("demo-seesaw", "demo-shootout", "demo-defense", "demo-comeback").forEach { assertEquals(it, n, best[it]) }
                 assertEquals(null, best["demo-blowout"])                                  // always resting
-                assertTrue(upsets["demo-upset"]!!.containsAll(listOf(u.CLOSE, u.ON, u.DONE)))
-                assertTrue(u.PREGAME in upsets["demo-pregame"]!!)
+                assertTrue(upsets["demo-upset"]!!.containsAll(listOf(UpsetLevel.CLOSE, UpsetLevel.ON, UpsetLevel.DONE)))
+                assertTrue(UpsetLevel.PREGAME in upsets["demo-pregame"]!!)
             } else {
                 listOf("demo-nfl-seesaw", "demo-nfl-shootout", "demo-nfl-defense").forEach { assertEquals(it, n, best[it]) }
                 assertEquals(null, best["demo-nfl-blowout"])
-                assertTrue(upsets["demo-nfl-upset"]!!.containsAll(listOf(u.CLOSE, u.ON, u.DONE)))
+                assertTrue(upsets["demo-nfl-upset"]!!.containsAll(listOf(UpsetLevel.CLOSE, UpsetLevel.ON, UpsetLevel.DONE)))
             }
         }
     }
