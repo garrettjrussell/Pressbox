@@ -101,19 +101,12 @@ data class Settings(
     val textScale: Float = SettingsStore.TEXT_SCALE_DEFAULT,
     /** Show every label in capital letters, whatever the font. */
     val allCaps: Boolean = false,
-    /** Hot games: a notification when a live game gets hot. */
-    val hotAlerts: Boolean = true,
-    val hotSensitivity: HotSensitivity = HotSensitivity.DEFAULT,
-    /** Sports watched for hot games. */
-    val hotLeagues: Set<League> = League.entries.toSet(),
-    /** Games with one of your favorite teams rate a little hotter. */
-    val hotBoostFavorites: Boolean = true,
-    /** Show the Hot tag and move hot games to the top of Live. */
-    val hotTags: Boolean = true,
-    /** Show the Upset alert / Upset tag. */
+    /** Sports that show the excitement heartbeat and upset tags. */
+    val tagLeagues: Set<League> = League.entries.toSet(),
+    /** Show the excitement heartbeat on live games. */
+    val heartbeat: Boolean = true,
+    /** Show the Upset tag. */
     val upsetTags: Boolean = true,
-    /** How often to check for hot games while the app is closed (Android allows 15 minutes at most). */
-    val hotCheckMinutes: Int = 15,
 ) {
     fun feedViewFor(league: League): FeedView = feedViews[league] ?: feedView
 
@@ -140,15 +133,11 @@ class SettingsStore internal constructor(context: Context) {
             font = prefs.enum(KEY_FONT, AppFont.DEFAULT),
             textScale = prefs.getFloat(KEY_TEXT_SCALE, TEXT_SCALE_DEFAULT).coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
             allCaps = prefs.getBoolean(KEY_ALL_CAPS, false),
-            hotAlerts = prefs.getBoolean(KEY_HOT_ALERTS, true),
-            hotSensitivity = prefs.enum(KEY_HOT_SENSITIVITY, HotSensitivity.DEFAULT),
-            hotLeagues = prefs.getString(KEY_HOT_LEAGUES, null)
+            tagLeagues = prefs.getString(KEY_TAG_LEAGUES, null)
                 ?.split(',')?.mapNotNull { n -> League.entries.firstOrNull { it.name == n } }?.toSet()
                 ?: League.entries.toSet(),
-            hotBoostFavorites = prefs.getBoolean(KEY_HOT_FAVORITES, true),
-            hotTags = prefs.getBoolean(KEY_HOT_TAGS, true),
+            heartbeat = prefs.getBoolean(KEY_HEARTBEAT, true),
             upsetTags = prefs.getBoolean(KEY_UPSET_TAGS, true),
-            hotCheckMinutes = prefs.getInt(KEY_HOT_MINUTES, 15).takeIf { it in HOT_CHECK_CHOICES } ?: 15,
             feedViews = League.entries.mapNotNull { l ->
                 prefs.getString(KEY_FEED_VIEW + "_" + l.name, null)
                     ?.let { n -> FeedView.entries.firstOrNull { it.name == n } }
@@ -163,23 +152,14 @@ class SettingsStore internal constructor(context: Context) {
     fun setThemeMode(v: ThemeMode) = save(KEY_MODE, v) { it.copy(themeMode = v) }
     fun setFont(v: AppFont) = save(KEY_FONT, v) { it.copy(font = v) }
 
-    fun setHotAlerts(v: Boolean) = saveBool(KEY_HOT_ALERTS, v) { it.copy(hotAlerts = v) }
-    fun setHotSensitivity(v: HotSensitivity) = save(KEY_HOT_SENSITIVITY, v) { it.copy(hotSensitivity = v) }
-    fun setHotBoostFavorites(v: Boolean) = saveBool(KEY_HOT_FAVORITES, v) { it.copy(hotBoostFavorites = v) }
-    fun setHotTags(v: Boolean) = saveBool(KEY_HOT_TAGS, v) { it.copy(hotTags = v) }
+    fun setHeartbeat(v: Boolean) = saveBool(KEY_HEARTBEAT, v) { it.copy(heartbeat = v) }
     fun setUpsetTags(v: Boolean) = saveBool(KEY_UPSET_TAGS, v) { it.copy(upsetTags = v) }
 
-    fun setHotCheckMinutes(v: Int) {
-        if (v !in HOT_CHECK_CHOICES) return
-        prefs.edit().putInt(KEY_HOT_MINUTES, v).apply()
-        _settings.update { it.copy(hotCheckMinutes = v) }
-    }
-
-    fun toggleHotLeague(league: League) {
-        val now = _settings.value.hotLeagues
+    fun toggleTagLeague(league: League) {
+        val now = _settings.value.tagLeagues
         val next = if (league in now) now - league else now + league
-        prefs.edit().putString(KEY_HOT_LEAGUES, next.joinToString(",") { it.name }).apply()
-        _settings.update { it.copy(hotLeagues = next) }
+        prefs.edit().putString(KEY_TAG_LEAGUES, next.joinToString(",") { it.name }).apply()
+        _settings.update { it.copy(tagLeagues = next) }
     }
 
     private fun saveBool(key: String, v: Boolean, change: (Settings) -> Settings) {
@@ -252,14 +232,10 @@ class SettingsStore internal constructor(context: Context) {
         private const val KEY_FONT = "font"
         private const val KEY_TEXT_SCALE = "text_scale"
         private const val KEY_ALL_CAPS = "all_caps"
-        private const val KEY_HOT_ALERTS = "hot_alerts"
-        private const val KEY_HOT_SENSITIVITY = "hot_sensitivity"
-        private const val KEY_HOT_LEAGUES = "hot_leagues"
-        private const val KEY_HOT_FAVORITES = "hot_favorites"
-        private const val KEY_HOT_TAGS = "hot_tags"
+        /** Kept from the old hot-games setting, so the sports you'd picked carry over. */
+        private const val KEY_TAG_LEAGUES = "hot_leagues"
+        private const val KEY_HEARTBEAT = "heartbeat"
         private const val KEY_UPSET_TAGS = "upset_tags"
-        private const val KEY_HOT_MINUTES = "hot_minutes"
-        val HOT_CHECK_CHOICES = listOf(15, 30, 60)
         const val TEXT_SCALE_MIN = 0.85f
         /** New installs start at Normal: 90% of the phone's text size. */
         const val TEXT_SCALE_DEFAULT = 0.9f

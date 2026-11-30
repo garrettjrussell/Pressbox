@@ -153,50 +153,74 @@ class ScreenshotTest {
 
     @Test fun gameCardsPressBox() = gameCards(ThemeMode.PRESS_BOX, "game_cards_press_box")
 
-    /** A hot live game: the flame tag on the standard card and the grid tile. */
-    @Config(qualifiers = "w400dp-h640dp-xhdpi")
-    @Test fun hotTag() {
+    /** The excitement heartbeat at each level, with upsets, on standard cards and grid tiles. */
+    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    @Test fun excitementTags() {
         val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
-        val live = games.first { it.state == com.scorecheck.app.data.GameState.LIVE }
+        val live = games.first { it.state == com.scorecheck.app.data.GameState.LIVE }.copy(field = null)
+        val final = games.first { it.state == com.scorecheck.app.data.GameState.FINAL }
+        val levels = com.scorecheck.app.data.ExciteLevel.entries.reversed()
+        val cards = levels.mapIndexed { i, l -> live.copy(id = "live$i") to l }
         compose.setContent {
             PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.scorecheck.app.ui.components.LocalHotIds provides setOf(live.id),
+                    com.scorecheck.app.ui.components.LocalExcitement provides cards.associate { (g, l) -> g.id to l },
                     com.scorecheck.app.ui.components.LocalUpsetLevels provides mapOf(
-                        live.id to com.scorecheck.app.data.UpsetLevel.ON,
-                        "close" to com.scorecheck.app.data.UpsetLevel.CLOSE,
-                        games.first { it.state == com.scorecheck.app.data.GameState.FINAL }.id to com.scorecheck.app.data.UpsetLevel.DONE,
+                        "live0" to com.scorecheck.app.data.UpsetLevel.ON,
+                        final.id to com.scorecheck.app.data.UpsetLevel.DONE,
                         games.last().id to com.scorecheck.app.data.UpsetLevel.PREGAME,
                     ),
-                    com.scorecheck.app.ui.components.LocalMatchupLabels provides games.associate { it.id to (if (it === live) "Divisional" else "Conference") } - "quiet",
+                    com.scorecheck.app.ui.components.LocalMatchupLabels provides mapOf("live0" to "SEC Champ", "live1" to "Conference", final.id to "Conference"),
                 ) {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionHeader("Live now · 1")
-                        GameCard(live, setOf("194"), onClick = {})
-                        GameCard(live.copy(id = "close", field = null), emptySet(), onClick = {})   // orange: favorite barely ahead
-                        GameCard(live.copy(id = "quiet", field = null), emptySet(), onClick = {})   // live, no tags: same height
-                        games.filter { it !== live }.forEach { GameCard(it, emptySet(), onClick = {}) }
+                        SectionHeader("Live now · 4")
+                        cards.forEach { (g, _) -> GameCard(g, emptySet(), onClick = {}) }
+                        GameCard(final, emptySet(), onClick = {})
+                        GameCard(games.last(), emptySet(), onClick = {})
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(width = 120.dp, height = 84.dp)) { com.scorecheck.app.ui.components.GridGameCard(live, emptySet(), onClick = {}) }
-                            Box(Modifier.size(width = 120.dp, height = 84.dp)) { com.scorecheck.app.ui.components.GridGameCard(games.first { it.state == com.scorecheck.app.data.GameState.FINAL }, emptySet(), onClick = {}) }
+                            cards.take(2).forEach { (g, _) ->
+                                Box(Modifier.size(width = 120.dp, height = 84.dp)) { com.scorecheck.app.ui.components.GridGameCard(g, emptySet(), onClick = {}) }
+                            }
+                            Box(Modifier.size(width = 120.dp, height = 84.dp)) { com.scorecheck.app.ui.components.GridGameCard(final, emptySet(), onClick = {}) }
                         }
                     }
                 }
             }
         }
-        save("hot_tag")
+        save("excitement_tags")
     }
 
-    @Config(qualifiers = "w400dp-h2200dp-xhdpi")
-    @Test fun hotSettings() {
+    /** Frames of the four heartbeats, for checking the animation (stitched into a GIF outside the test). */
+    @Config(qualifiers = "w220dp-h150dp-xxhdpi")
+    @Test fun heartbeatFrames() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.scorecheck.app.data.ExciteLevel.entries.forEach { com.scorecheck.app.ui.components.ExciteTag(it) }
+                }
+            }
+        }
+        val dir = File("build/screenshots/heartbeat").apply { mkdirs() }
+        repeat(48) { f ->
+            compose.mainClock.advanceTimeBy(40)
+            val view = compose.activity.window.decorView
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            File(dir, "f%02d.png".format(f)).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    @Config(qualifiers = "w400dp-h1400dp-xhdpi")
+    @Test fun excitementSettings() {
         val store = SettingsStore(compose.activity)
         compose.setContent {
             val settings by store.settings.collectAsState()
             PressboxTheme(mode = ThemeMode.PRESS_BOX) { Scaffold { padding -> SettingsScreen(settings, store, padding) } }
         }
-        compose.onNodeWithText("Hot games").performClick()
+        compose.onNodeWithText("Excitement & upsets").performClick()
         compose.waitForIdle()
-        save("hot_settings")
+        save("excitement_settings")
     }
 
     private fun standingsShot(state: com.scorecheck.app.ui.StandingsUiState, league: com.scorecheck.app.data.League, name: String) {
@@ -633,7 +657,7 @@ class ScreenshotTest {
                         GameCard(live, emptySet(), onClick = {})
                         androidx.compose.runtime.CompositionLocalProvider(
                             com.scorecheck.app.ui.screens.LocalDetailBadges provides com.scorecheck.app.ui.screens.DetailBadges(
-                                com.scorecheck.app.data.Heat(72, listOf("Close finish", "Division rivals", "2 lead changes")), "Divisional",
+                                com.scorecheck.app.data.Excitement(com.scorecheck.app.data.ExciteLevel.RACING, listOf("Seesaw · 4 lead changes", "Close late")), "Divisional",
                             ),
                         ) {
                             GameDetailCard(

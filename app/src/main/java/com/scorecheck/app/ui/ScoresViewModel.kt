@@ -15,6 +15,7 @@ import com.scorecheck.app.data.Week
 import com.scorecheck.app.data.Poll
 import com.scorecheck.app.data.StandingsGroup
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -111,12 +112,23 @@ class ScoresViewModel(
     val conferences: List<Conference> = league.conferences
 
     // Declared before init so the first load (which may already see live games) can use them.
-    /** Team → division/conference (pros), for the hot-game rating. Loaded once live games appear. */
+    /** Team → division/conference (pros), for the matchup labels. */
     private val _divisions = MutableStateFlow<Map<String, String>>(emptyMap())
     val divisions: StateFlow<Map<String, String>> = _divisions.asStateFlow()
     private var divisionsLoaded = false
 
-    /** A game to open once the scoreboard has it (from a hot-game notification). */
+    /**
+     * Each live game's scoring timeline (the score after every scoring play) from its game feed,
+     * for the excitement heartbeat's lead changes and comebacks. Game id → timeline.
+     */
+    private val _timelines = MutableStateFlow<Map<String, List<Pair<Int, Int>>>>(emptyMap())
+    val timelines: StateFlow<Map<String, List<Pair<Int, Int>>>> = _timelines.asStateFlow()
+    /** Per game: the score the timeline was last fetched at, and when. */
+    private val timelineFetched = HashMap<String, Pair<String, Long>>()
+    private val timelineJobs = HashMap<String, Job>()
+    private val feedLimit = kotlinx.coroutines.sync.Semaphore(4)
+
+    /** A game to open once the scoreboard has it. */
     private var pendingOpenId: String? = null
 
     private val _filters = MutableStateFlow(
@@ -322,7 +334,7 @@ class ScoresViewModel(
         if (game != null) { pendingOpenId = null; openGame(game) } else pendingOpenId = id
     }
 
-    /** Divisions (pros) for the "Divisional" labels and the hot rating: fetched once, for any board. */
+    /** Divisions (pros) for the "Divisional" labels: fetched once, for any board. */
     private suspend fun ensureDivisions() {
         if (divisionsLoaded) return
         divisionsLoaded = true
@@ -330,16 +342,25 @@ class ScoresViewModel(
             ?.let { _divisions.value = it }
     }
 
-    /** After each live scoreboard: alert for games that just turned hot. */
+    /**
+     * After each live scoreboard: refresh the game feed of any live game whose score changed
+     * (football and soccer scores change rarely; basketball's constantly, so at most once a
+     * minute there).
+     */
     private fun afterLiveBoard(games: List<Game>) {
         pendingOpenId?.let { id -> games.firstOrNull { it.id == id }?.let { pendingOpenId = null; openGame(it) } }
-        if (games.none { it.state == GameState.LIVE }) return
-        viewModelScope.launch {
-            ensureDivisions()
-            val app = getApplication<Application>()
-            val settings = com.scorecheck.app.data.SettingsStore.get(app).settings.value
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                com.scorecheck.app.hot.HotAlerts.check(app, league, games, _divisions.value, settings, settings.favoriteIds(league))
+        val now = System.currentTimeMillis()
+        val minGap = if (league == League.NBA || league == League.COLLEGE_BASKETBALL) 60_000L else 0L
+        for (g in games) {
+            if (g.state != GameState.LIVE) continue
+            val score = "${g.away.score}-${g.home.score}"
+            val last = timelineFetched[g.id]
+            if (last != null && (last.first == score || now - last.second < minGap)) continue
+            if (timelineJobs[g.id]?.isActive == true) continue
+            timelineFetched[g.id] = score to now
+            timelineJobs[g.id] = viewModelScope.launch {
+                val tl = feedLimit.withPermit { runCatching { repo.scoreTimeline(g.id) }.getOrNull() } ?: return@launch
+                if (tl.isNotEmpty()) _timelines.update { it + (g.id to tl) }
             }
         }
     }

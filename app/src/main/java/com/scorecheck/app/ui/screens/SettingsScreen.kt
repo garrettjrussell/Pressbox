@@ -167,100 +167,44 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
             }
         }
 
-        item(key = "hot") {
-            val context = androidx.compose.ui.platform.LocalContext.current
-            // Re-check on each visit to Settings, so the warning clears after you allow notifications.
-            val canNotify = remember(settings) { com.scorecheck.app.hot.HotAlerts.canNotify(context) }
+        item(key = "excitement") {
             SettingsCard(
-                "Hot games",
-                summary = (if (settings.hotAlerts) "Alerts on · ${settings.hotSensitivity.label}" else "Alerts off") +
-                    listOfNotNull("hot".takeIf { settings.hotTags }, "upset".takeIf { settings.upsetTags })
-                        .takeIf { it.isNotEmpty() }?.joinToString(" & ", prefix = " · ", postfix = " tags").orEmpty(),
+                "Excitement & upsets",
+                summary = listOfNotNull("Heartbeat".takeIf { settings.heartbeat }, "Upset tags".takeIf { settings.upsetTags })
+                    .joinToString(" · ").ifEmpty { "Off" },
             ) {
                 Hint(
-                    "A live game gets hot when it's close and late, goes to overtime, or swings back and forth. " +
-                        "Division and conference games, ranked matchups, upsets and your teams count extra.",
+                    "Every live game has a heartbeat. It rests faintly until the game gets exciting: lead changes, " +
+                        "a close shootout, a tight defensive battle between ranked teams, a comeback, a close finish " +
+                        "or overtime. Tense, Racing and Nail-biter beat faster as it heats up.",
                 )
                 SwitchRow(
-                    title = "Hot game alerts",
-                    subtitle = "A notification when a live game gets hot, once per game",
-                    checked = settings.hotAlerts,
-                    onChange = store::setHotAlerts,
-                )
-                if (settings.hotAlerts && !canNotify) {
-                    Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "Notifications are off for Pressbox",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = {
-                            context.startActivity(
-                                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }) { Text("Allow") }
-                    }
-                }
-                SwitchRow(
-                    title = "Hot tags in scores",
-                    subtitle = "Tag hot games and move them to the top of Live",
-                    checked = settings.hotTags,
-                    onChange = store::setHotTags,
+                    title = "Excitement heartbeat",
+                    subtitle = "On live games, in scores and game details",
+                    checked = settings.heartbeat,
+                    onChange = store::setHeartbeat,
                 )
                 SwitchRow(
                     title = "Upset tags in scores",
-                    subtitle = "Upset alert when the favorite is losing, Upset when they lost",
+                    subtitle = "When the favorite is losing or lost",
                     checked = settings.upsetTags,
                     onChange = store::setUpsetTags,
                 )
-                SwitchRow(
-                    title = "Boost my teams",
-                    subtitle = "Games with a favorite team rate a little hotter",
-                    checked = settings.hotBoostFavorites,
-                    onChange = store::setHotBoostFavorites,
-                )
 
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                SubHeader("How many")
-                com.scorecheck.app.data.HotSensitivity.entries.forEach { level ->
-                    RadioRow(selected = settings.hotSensitivity == level, onClick = { store.setHotSensitivity(level) }, height = 52.dp) {
-                        Column(Modifier.weight(1f)) {
-                            Text(level.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                            Text(level.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                SubHeader("Sports to watch")
+                SubHeader("Sports to show them on")
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     settings.tabOrder.mapNotNull { it.league }.forEach { lg ->
                         FilterChip(
-                            selected = lg in settings.hotLeagues,
-                            onClick = { store.toggleHotLeague(lg) },
+                            selected = lg in settings.tagLeagues,
+                            onClick = { store.toggleTagLeague(lg) },
                             label = { Text(Sport.entries.first { it.league == lg }.tabLabel, maxLines = 1) },
                         )
                     }
                 }
-
-                SubHeader("Check while the app is closed", top = 8.dp)
-                Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SettingsStore.HOT_CHECK_CHOICES.forEach { m ->
-                        FilterChip(
-                            selected = settings.hotCheckMinutes == m,
-                            enabled = settings.hotAlerts,
-                            onClick = { store.setHotCheckMinutes(m) },
-                            label = { Text(if (m == 60) "Hourly" else "Every $m min", maxLines = 1) },
-                        )
-                    }
-                }
-                Hint("While the app is open, every score refresh checks too. Android won't check more often than every 15 minutes when it's closed.", top = 4.dp)
             }
         }
 

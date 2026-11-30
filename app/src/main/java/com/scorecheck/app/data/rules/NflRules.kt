@@ -1,0 +1,34 @@
+package com.scorecheck.app.data.rules
+
+import com.scorecheck.app.data.Game
+import com.scorecheck.app.data.League
+
+/** NFL: four 15-minute quarters, division rivals, records instead of rankings. */
+object NflRules : SportRules(League.NFL) {
+    override fun progress(game: Game): Double {
+        val p = game.period ?: return 0.0
+        val clock = game.clockSeconds ?: 0.0
+        return ((p - 1) * 900 + (900 - clock).coerceIn(0.0, 900.0)) / 3600.0
+    }
+
+    // ---- Excitement ----
+    override val closeMargin = 8
+    override val seesawAt = intArrayOf(3, 4, 6)
+    /** NFL scores run lower than college: trailing team on pace for 31 / 38 / 45. */
+    override val shootoutPace = doubleArrayOf(31.0, 38.0, 45.0)
+    override val shootoutNailMargin = 3
+    /** Two winning teams, about 27 combined per game, within a touchdown. */
+    override fun defensiveEligible(game: Game) = bothWinning(game)
+    override val defensivePace = 27.0
+    override val defensiveMargin = 7
+    override val comebackDeficit = 14
+    override val finalStretch = 55.0 / 60.0
+    override val coolOffMargin = 16
+
+    // ---- Matchups ----
+    override fun matchupLabel(game: Game, divisions: Map<String, String>) =
+        if (sameGroup(game, divisions)) "Divisional" else null
+
+    // ---- Upsets ----
+    override val upsetRecordGap = 0.2
+}

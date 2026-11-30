@@ -80,36 +80,32 @@ fun ScoresScreen(
     favoriteIds: Set<String>,
     view: FeedView,
     onViewChange: (FeedView) -> Unit = {},
-    /** Hot games: how hot counts as hot; null hides the tags and keeps Live in time order. */
-    hotSensitivity: com.scorecheck.app.data.HotSensitivity? = com.scorecheck.app.data.HotSensitivity.DEFAULT,
-    hotBoostFavorites: Boolean = true,
-    /** Show Upset alert / Upset tags. */
-    showUpsets: Boolean = hotSensitivity != null,
+    /** Show the excitement heartbeat on live games. */
+    showHeartbeat: Boolean = true,
+    /** Show Upset tags. */
+    showUpsets: Boolean = true,
     onGameClick: (Game) -> Unit,
 ) {
     val state by viewModel.scores.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val shown = remember(state.games, filters, favoriteIds) { filters.apply(state.games, favoriteIds) }
-    // Heat of each live game; hot ones get the tag and lead the Live section, hottest first.
     val divisions by viewModel.divisions.collectAsStateWithLifecycle()
-    // Live games rate on how the game is going; upcoming ones on what's at stake. Finished: neither.
-    val heats = remember(state.games, divisions, favoriteIds, hotBoostFavorites) {
-        state.games.mapNotNull { g ->
-            com.scorecheck.app.data.Hotness.of(g, viewModel.league, divisions, favoriteIds, hotBoostFavorites)
-                ?.let { g.id to it }
+    // Every live game's heartbeat, from the score, clock and its game feed's scoring plays.
+    val timelines by viewModel.timelines.collectAsStateWithLifecycle()
+    val excitement = remember(state.games, timelines, showHeartbeat) {
+        if (!showHeartbeat) emptyMap()
+        else state.games.mapNotNull { g ->
+            com.scorecheck.app.data.GameRules.excitement(g, viewModel.league, timelines[g.id])?.let { g.id to it.level }
         }.toMap()
     }
     // Upsets: live games where the favorite is losing, finished ones the underdog won.
     val upsetLevels = remember(state.games, showUpsets) {
         if (!showUpsets) emptyMap()
-        else state.games.mapNotNull { g -> com.scorecheck.app.data.Hotness.upsetLevel(g, viewModel.league)?.let { g.id to it } }.toMap()
+        else state.games.mapNotNull { g -> com.scorecheck.app.data.GameRules.upsetLevel(g, viewModel.league)?.let { g.id to it } }.toMap()
     }
     // "Divisional" / "Conference" on every game it applies to, finished ones included.
     val matchupLabels = remember(state.games, divisions) {
-        state.games.mapNotNull { g -> com.scorecheck.app.data.Hotness.matchupLabel(g, viewModel.league, divisions)?.let { g.id to it } }.toMap()
-    }
-    val hotIds = remember(heats, hotSensitivity) {
-        if (hotSensitivity == null) emptySet() else heats.filterValues { it.isHot(hotSensitivity) }.keys
+        state.games.mapNotNull { g -> com.scorecheck.app.data.GameRules.matchupLabel(g, viewModel.league, divisions)?.let { g.id to it } }.toMap()
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -191,7 +187,7 @@ fun ScoresScreen(
         }
 
         CompositionLocalProvider(
-            com.scorecheck.app.ui.components.LocalHotIds provides hotIds,
+            com.scorecheck.app.ui.components.LocalExcitement provides excitement,
             com.scorecheck.app.ui.components.LocalUpsetLevels provides upsetLevels,
             com.scorecheck.app.ui.components.LocalMatchupLabels provides matchupLabels,
         ) {
@@ -230,10 +226,7 @@ fun ScoresScreen(
                         )
                     }
                     else -> {
-                        val live = shown.filter { it.state == GameState.LIVE }.let { all ->
-                            val (hot, rest) = all.partition { it.id in hotIds }
-                            hot.sortedByDescending { heats[it.id]?.score ?: 0 } + rest
-                        }
+                        val live = shown.filter { it.state == GameState.LIVE }
                         val upcoming = shown.filter { it.state == GameState.PRE || it.state == GameState.POSTPONED }
                         val finals = shown.filter { it.state == GameState.FINAL }
                         gameSection("Live now · ${live.size}", live, view, favoriteIds, onGameClick)
@@ -247,7 +240,7 @@ fun ScoresScreen(
                 }
             }
         }
-        } // hot ids
+        } // tags
     }
 }
 

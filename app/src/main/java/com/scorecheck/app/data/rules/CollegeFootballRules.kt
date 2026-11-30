@@ -1,30 +1,38 @@
-package com.scorecheck.app.data.heat
+package com.scorecheck.app.data.rules
 
 import com.scorecheck.app.data.Game
 import com.scorecheck.app.data.League
 
 /** College football: four 15-minute quarters, rankings, conference games. */
-object CollegeFootballHeat : SportHeat(League.COLLEGE_FOOTBALL) {
-    /** One touchdown and two-point try. */
-    override val closeUnit = 8.0
-
+object CollegeFootballRules : SportRules(League.COLLEGE_FOOTBALL) {
     override fun progress(game: Game): Double {
         val p = game.period ?: return 0.0
         val clock = game.clockSeconds ?: 0.0
         return ((p - 1) * 900 + (900 - clock).coerceIn(0.0, 900.0)) / 3600.0
     }
 
+    // ---- Excitement ----
+    /** One score: a touchdown and two-point try. */
+    override val closeMargin = 8
+    override val seesawAt = intArrayOf(3, 4, 6)
+    /** Trailing team on pace for 35 / 42 / 49 points. */
+    override val shootoutPace = doubleArrayOf(35.0, 42.0, 49.0)
+    override val shootoutNailMargin = 3
+    /** Both ranked, about 30 combined per game, within a touchdown. */
+    override val defensivePace = 30.0
+    override val defensiveMargin = 7
+    override val comebackDeficit = 14
+    /** The last 5 minutes. */
+    override val finalStretch = 55.0 / 60.0
+    /** Two scores. */
+    override val coolOffMargin = 16
+
+    // ---- Matchups ----
     /** "SEC Champ" for a title game, else "Conference" for a conference game. */
     override fun matchupLabel(game: Game, divisions: Map<String, String>) =
         championshipLabel(game) ?: if (game.conferenceGame) "Conference" else null
-    override val matchupBonus = 10.0
-    override val matchupReason = "Conference game"
 
-    override val bothRankedBonus = 10.0
-    override val top10Bonus = 5.0
-    override val oneRankedBonus = 4.0
-
-    override val overtimeBonus = 20.0
+    // ---- Upsets ----
     /** Ranked teams need to be at least 4 spots apart for the lower one winning to be an upset... */
     override val upsetRankGap = 4
     /** ...except #1, who losing to anyone is an upset. */

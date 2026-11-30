@@ -38,15 +38,17 @@ event logos from DGPT.com. None of these need an account or an API key.
 - **Standings**: the Standings button next to the week and season pickers opens a sheet with
   conference, division or league tables (tap a team for its schedule); college adds polls (CFP
   committee, AP, Coaches). Game pop-ups show where the game is played.
-- **Hot games**: live games are rated on closeness, how late it is, overtime and lead changes,
-  with extra weight for division and conference games, ranked matchups, upsets and your teams.
-  Upcoming games with real stakes (ranked or division matchups between winning teams) are rated
-  too. Hot games get a flame tag (live and upcoming, never finished games), live ones lead the
-  Live section hottest first and send one notification each
-  (checked on every refresh while the app is open, and every 15 to 60 minutes while it's
-  closed). Settings → Hot games has the alerts switch, how many games count as hot, which sports
-  to watch, a favorites boost, the tags and how often to check.
-- **Matchup labels**: "Divisional" (NFL, NBA, MLB) or "Conference" (college, MLS) on every game
+- **Excitement heartbeat**: every live game has an animated heart-monitor trace. It rests faintly
+  until the game qualifies, then shows Tense (cyan), Racing (violet) or Nail-biter (pink), beating
+  faster as it climbs: lead changes (from each game's feed of scoring plays), close shootouts
+  (measured by the trailing team's scoring pace), low-scoring battles between ranked teams,
+  comebacks, overtime, and a level more when it's close in the final minutes. Rules per sport
+  live in `data/rules/`.
+- **Upset tags**: the favorite (by ranking, else record) losing. College football colours them:
+  green before kickoff when the odds favor the lower-ranked team, orange when the favorite is tied
+  or up a touchdown or less, red when the underdog leads; finished upsets are always red.
+  Settings → Excitement & upsets has switches for both and which sports show them.
+- **Matchup labels**: "Divisional" (NFL, NBA, MLB), "Conference" (college, MLS) or a short title-game label ("SEC Champ") on every game
   it applies to, in the cards and the game pop-up.
 - **Team schedules**: tap a team's logo in a game pop-up for a small card with its season,
   results and upcoming games.

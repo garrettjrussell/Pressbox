@@ -5,6 +5,27 @@ import kotlinx.serialization.json.JsonObject
 /** Parses ESPN's per-game "summary" JSON into a [GameDetail]. Lenient, like [ScoreboardParser]. */
 object GameSummaryParser {
 
+    /**
+     * The score after every scoring play, in order (away, home), from the game feed: football's
+     * scoring plays, soccer's goals, or the scoring plays in basketball and baseball play-by-play.
+     * For lead changes and comebacks in the excitement heartbeat.
+     */
+    fun scoreTimeline(body: String): List<Pair<Int, Int>> {
+        val root = espnJson.parseToJsonElement(body).obj ?: return emptyList()
+        val plays = root["scoringPlays"].arr?.takeIf { it.isNotEmpty() }
+            ?: root["keyEvents"].arr?.filter { it.obj?.get("scoringPlay").bool == true }?.takeIf { it.isNotEmpty() }
+            ?: root["plays"].arr?.filter { it.obj?.get("scoringPlay").bool == true }
+            ?: return emptyList()
+        val out = ArrayList<Pair<Int, Int>>(plays.size)
+        for (p in plays) {
+            val o = p.obj ?: continue
+            val a = o["awayScore"].str?.toDoubleOrNull()?.toInt() ?: continue
+            val h = o["homeScore"].str?.toDoubleOrNull()?.toInt() ?: continue
+            if (out.lastOrNull() != (a to h)) out += a to h
+        }
+        return out
+    }
+
     fun parse(eventId: String, body: String): GameDetail? {
         val root = espnJson.parseToJsonElement(body).obj ?: return null
         val header = root["header"].obj

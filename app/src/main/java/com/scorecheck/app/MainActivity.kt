@@ -75,14 +75,19 @@ import com.scorecheck.app.ui.theme.PressboxTheme
 import androidx.compose.material3.TopAppBarDefaults
 
 class MainActivity : ComponentActivity() {
-    /** A game to open, from a tapped hot-game notification: (league, game id). */
+    /** A game to open, from an intent (for notifications later): (league, game id). */
     private val openRequest = androidx.compose.runtime.mutableStateOf<Pair<League, String>?>(null)
 
     private fun handleIntent(intent: android.content.Intent?) {
-        val league = intent?.getStringExtra(com.scorecheck.app.hot.HotAlerts.EXTRA_LEAGUE)
+        val league = intent?.getStringExtra(EXTRA_LEAGUE)
             ?.let { n -> League.entries.firstOrNull { it.name == n } } ?: return
-        val game = intent.getStringExtra(com.scorecheck.app.hot.HotAlerts.EXTRA_GAME) ?: return
+        val game = intent.getStringExtra(EXTRA_GAME) ?: return
         openRequest.value = league to game
+    }
+
+    companion object {
+        const val EXTRA_LEAGUE = "league"
+        const val EXTRA_GAME = "game"
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -105,21 +110,12 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
-            // Hot games: keep the background check in step with the settings, and ask once for
-            // permission to notify (Android 13+) while alerts are on.
-            LaunchedEffect(settings.hotAlerts, settings.hotLeagues, settings.hotCheckMinutes) {
-                com.scorecheck.app.hot.HotGamesWorker.schedule(this@MainActivity, settings)
-            }
-            val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-            ) { }
-            LaunchedEffect(settings.hotAlerts) {
-                val prefs = getSharedPreferences("hot_alerts_meta", MODE_PRIVATE)
-                if (settings.hotAlerts && android.os.Build.VERSION.SDK_INT >= 33 &&
-                    !com.scorecheck.app.hot.HotAlerts.canNotify(this@MainActivity) && !prefs.getBoolean("asked", false)
-                ) {
-                    prefs.edit().putBoolean("asked", true).apply()
-                    askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            // The old hot-game alerts are gone: stop their background check and channel on
+            // phones that had them.
+            LaunchedEffect(Unit) {
+                runCatching { androidx.work.WorkManager.getInstance(this@MainActivity).cancelUniqueWork("hot_games") }
+                if (android.os.Build.VERSION.SDK_INT >= 26) runCatching {
+                    getSystemService(android.app.NotificationManager::class.java)?.deleteNotificationChannel("hot_games")
                 }
             }
             CompositionLocalProvider(LocalActivityWindow provides window) {
@@ -159,7 +155,7 @@ private fun HomeScreen(
     val discGolf: DiscGolfViewModel = viewModel(key = "discgolf") {
         DiscGolfViewModel(this[APPLICATION_KEY]!!, DiscGolfRepository())
     }
-    // From a hot-game notification: switch to that sport's scores, then open the game there.
+    // From an intent: switch to that sport's scores, then open the game there.
     LaunchedEffect(openRequest) {
         val req = openRequest ?: return@LaunchedEffect
         tab = NavTab.SCORES
@@ -176,6 +172,7 @@ private fun HomeScreen(
     val scheduleState by viewModel.schedule.collectAsStateWithLifecycle()
     val standingsState by viewModel.standings.collectAsStateWithLifecycle()
     val divisions by viewModel.divisions.collectAsStateWithLifecycle()
+    val timelines by viewModel.timelines.collectAsStateWithLifecycle()
     val dgEvent by discGolf.event.collectAsStateWithLifecycle()
     val onGameClick: (Game) -> Unit = viewModel::openGame
     // 0..1, driven by the pop-up cards; read only in the draw phase so blurring doesn't recompose.
@@ -225,9 +222,8 @@ private fun HomeScreen(
             tab == NavTab.SETTINGS -> SettingsScreen(settings, store, padding)
             isDiscGolf -> DiscGolfLiveScreen(discGolf, padding, settings.liveRefresh, settings.favoriteEvents, discGolf::openEvent)
             else -> ScoresScreen(viewModel, padding, settings.liveRefresh, favoriteIds, settings.feedViewFor(league), { store.setFeedView(league, it) },
-                hotSensitivity = settings.hotSensitivity.takeIf { settings.hotTags && league in settings.hotLeagues },
-                hotBoostFavorites = settings.hotBoostFavorites,
-                showUpsets = settings.upsetTags && league in settings.hotLeagues,
+                showHeartbeat = settings.heartbeat && league in settings.tagLeagues,
+                showUpsets = settings.upsetTags && league in settings.tagLeagues,
                 onGameClick = onGameClick,
             )
         }
@@ -263,13 +259,13 @@ private fun HomeScreen(
                 // Rate from the live scoreboard's copy (the one the list uses): the summary's clock
                 // can be missing, which would make the game look later than it is.
                 val g = it.game
-                val heat = com.scorecheck.app.data.Hotness.of(g, league, divisions, favoriteIds, settings.hotBoostFavorites)
-                    ?.takeIf { h -> settings.hotTags && league in settings.hotLeagues && h.isHot(settings.hotSensitivity) }
-                val showTags = settings.upsetTags && league in settings.hotLeagues
+                val excitement = com.scorecheck.app.data.GameRules.excitement(g, league, timelines[g.id])
+                    ?.takeIf { settings.heartbeat && league in settings.tagLeagues }
+                val showTags = settings.upsetTags && league in settings.tagLeagues
                 com.scorecheck.app.ui.screens.DetailBadges(
-                    heat = heat,
-                    matchupLabel = com.scorecheck.app.data.Hotness.matchupLabel(g, league, divisions),
-                    upsetLevel = if (showTags) com.scorecheck.app.data.Hotness.upsetLevel(g, league) else null,
+                    excitement = excitement,
+                    matchupLabel = com.scorecheck.app.data.GameRules.matchupLabel(g, league, divisions),
+                    upsetLevel = if (showTags) com.scorecheck.app.data.GameRules.upsetLevel(g, league) else null,
                     finished = g.state == com.scorecheck.app.data.GameState.FINAL,
                 )
             },

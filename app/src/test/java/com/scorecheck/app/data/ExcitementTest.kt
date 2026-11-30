@@ -1,0 +1,121 @@
+package com.scorecheck.app.data
+
+import com.scorecheck.app.data.ExciteLevel.NAIL_BITER
+import com.scorecheck.app.data.ExciteLevel.RACING
+import com.scorecheck.app.data.ExciteLevel.RESTING
+import com.scorecheck.app.data.ExciteLevel.TENSE
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The excitement heartbeat: seesaws, shootouts, defensive battles, comebacks, overtime, close finishes. */
+class ExcitementTest {
+    private fun team(id: String, score: Int, home: Boolean, rank: Int? = null, record: String? = null, lines: List<Int> = emptyList()) =
+        TeamScore(id, "Team $id", "Team $id", id, null, null, "$score", rank, record, home, false, false, lines.map { "$it" })
+
+    /** College football by default; [clock] is seconds left in the quarter. */
+    private fun game(
+        away: Int, home: Int, period: Int, clock: Double,
+        state: GameState = GameState.LIVE,
+        awayRank: Int? = null, homeRank: Int? = null,
+        awayLines: List<Int> = emptyList(), homeLines: List<Int> = emptyList(),
+    ) = Game(
+        id = "g", startTime = null, state = state, statusDetail = "Q$period", away = team("A", away, false, awayRank, null, awayLines),
+        home = team("H", home, true, homeRank, null, homeLines), broadcast = null, venue = null, situation = null,
+        period = period, clockSeconds = clock,
+    )
+
+    private val cfb = League.COLLEGE_FOOTBALL
+    private fun ex(g: Game, timeline: List<Pair<Int, Int>>? = null, league: League = cfb) = GameRules.excitement(g, league, timeline)!!
+
+    /** A timeline where the lead flips [flips] times, ending at (a, h). */
+    private fun seesaw(flips: Int, a: Int, h: Int): List<Pair<Int, Int>> {
+        val out = mutableListOf<Pair<Int, Int>>()
+        var x = 0; var y = 0
+        repeat(flips + 1) { i -> if (i % 2 == 0) { x += 7; if (x <= y) x = y + 7 } else { y += 7; if (y <= x) y = x + 3 }; out += x to y }
+        return out + (a to h)
+    }
+
+    @Test fun onlyLiveGames() {
+        assertNull(GameRules.excitement(game(0, 0, 1, 900.0, state = GameState.PRE), cfb))
+        assertNull(GameRules.excitement(game(24, 21, 4, 0.0, state = GameState.FINAL), cfb))
+    }
+
+    @Test fun anOrdinaryGameRests() {
+        val e = ex(game(14, 10, 2, 400.0), listOf(7 to 0, 7 to 7, 14 to 7, 14 to 10))
+        assertEquals(RESTING, e.level)
+        assertTrue(e.reasons.isEmpty())
+    }
+
+    @Test fun seesawNeedsLeadChangesAndACloseGame() {
+        val tl3 = listOf(7 to 0, 7 to 10, 14 to 10, 14 to 17)
+        assertEquals(TENSE, ex(game(14, 17, 3, 600.0), tl3).level)
+        assertEquals(RACING, ex(game(21, 17, 3, 600.0), tl3 + (21 to 17)).level)
+        val tl6 = tl3 + listOf(21 to 17, 21 to 24, 28 to 24)
+        val six = ex(game(28, 24, 3, 600.0), tl6)
+        assertEquals(NAIL_BITER, six.level)
+        assertEquals("Seesaw · 6 lead changes", six.reasons.first())
+        // All those changes, but now a two-score game and more: rests.
+        assertEquals(RESTING, ex(game(45, 24, 3, 600.0), tl6 + (45 to 24)).level)
+    }
+
+    @Test fun shootoutMeasuresTheTrailingTeam() {
+        // End of the 3rd: 31 for the trailing team is a 41-point pace (Tense), 35 a 47 pace (Racing).
+        assertEquals(TENSE, ex(game(35, 31, 3, 0.0)).level)
+        assertEquals(RACING, ex(game(38, 35, 3, 0.0)).level)
+        assertEquals(NAIL_BITER, ex(game(42, 41, 3, 0.0)).level)
+        // 49-20 is a lot of points but a blowout: resting.
+        assertEquals(RESTING, ex(game(49, 20, 3, 0.0)).level)
+    }
+
+    @Test fun defensiveBattleNeedsRankedTeamsAndASecondHalf() {
+        // #8 vs #12, 10-7 midway through the 3rd: Tense; 4th: Racing; final 2 minutes within 3: Nail-biter.
+        assertEquals(TENSE, ex(game(10, 7, 3, 600.0, awayRank = 8, homeRank = 12)).level)
+        assertEquals(RACING, ex(game(10, 7, 4, 600.0, awayRank = 8, homeRank = 12)).level)
+        assertEquals(NAIL_BITER, ex(game(10, 9, 4, 120.0, awayRank = 8, homeRank = 12)).level)
+        // Same score, unranked: just a quiet game.
+        assertEquals(RESTING, ex(game(10, 7, 3, 600.0)).level)
+        // First half: too early to call.
+        assertEquals(RESTING, ex(game(3, 0, 2, 600.0, awayRank = 8, homeRank = 12)).level)
+    }
+
+    @Test fun comebacks() {
+        val tl = listOf(0 to 7, 0 to 14, 0 to 17, 7 to 17, 14 to 17, 21 to 17, 24 to 21)
+        val e = ex(game(24, 21, 4, 600.0), tl)
+        assertEquals(RACING, e.level)
+        assertTrue(e.reasons.contains("Comeback from 17 down"))
+    }
+
+    @Test fun overtimeIsMaxPulse() {
+        val e = ex(game(31, 31, 5, 0.0))
+        assertEquals(NAIL_BITER, e.level)
+        assertEquals("Overtime", e.reasons.first())
+    }
+
+    @Test fun closeLateBumpsALevel() {
+        // A 3-point game with 2:00 left and nothing else: Tense.
+        val e = ex(game(20, 17, 4, 120.0), listOf(7 to 0, 14 to 0, 14 to 7, 20 to 7, 20 to 17))
+        assertEquals(TENSE, e.level)
+        assertEquals(listOf("Close late"), e.reasons)
+        // A Racing seesaw in the last 2 minutes becomes a Nail-biter.
+        val tl = listOf(7 to 0, 7 to 10, 14 to 10, 14 to 17, 21 to 17)
+        assertEquals(NAIL_BITER, ex(game(21, 17, 4, 120.0), tl).level)
+    }
+
+    @Test fun lineScoreStandsInUntilTheFeedLoads() {
+        // Quarter by quarter: away, home, away leads → 2 changes, then 3 in the 4th from the live score.
+        val g = game(24, 27, 4, 600.0, awayLines = listOf(7, 0, 14), homeLines = listOf(0, 10, 3))
+        assertEquals(TENSE, ex(g).level)
+    }
+
+    @Test fun eachSportHasItsOwnNumbers() {
+        // NBA: 9 lead changes within 6 is Tense; in football that many would be a Nail-biter.
+        val nba = Game(
+            id = "n", startTime = null, state = GameState.LIVE, statusDetail = "Q3", away = team("A", 80, false), home = team("H", 76, true),
+            broadcast = null, venue = null, situation = null, period = 3, clockSeconds = 400.0,
+        )
+        val tl = (1..9).map { i -> if (i % 2 == 1) (i * 8 to i * 8 - 2) else (i * 8 - 2 to i * 8) } + (80 to 76)
+        assertEquals(TENSE, GameRules.excitement(nba, League.NBA, tl)!!.level)
+    }
+}

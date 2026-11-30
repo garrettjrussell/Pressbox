@@ -90,6 +90,11 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
             ?: throw IOException("Game details unavailable")
     }
 
+    /** The score after every scoring play, from the game feed (see [GameSummaryParser.scoreTimeline]). */
+    open suspend fun scoreTimeline(eventId: String): List<Pair<Int, Int>> = withContext(Dispatchers.IO) {
+        GameSummaryParser.scoreTimeline(get("$BASE/${league.sportPath}/summary?event=$eventId"))
+    }
+
     /** Cancelling the caller aborts the request at once (disconnecting unblocks a stuck read). */
     private suspend fun get(url: String): String {
         val conn = URL(url).openConnection() as HttpURLConnection

@@ -1,0 +1,306 @@
+package com.scorecheck.app.data.rules
+
+import com.scorecheck.app.data.ExciteLevel
+import com.scorecheck.app.data.Excitement
+import com.scorecheck.app.data.Game
+import com.scorecheck.app.data.GameState
+import com.scorecheck.app.data.League
+import com.scorecheck.app.data.TeamScore
+import com.scorecheck.app.data.UpsetLevel
+import kotlin.math.abs
+
+/**
+ * One sport's rules for the excitement heartbeat, upset tags and matchup labels. Each sport has
+ * its own file ([CollegeFootballRules], [NflRules], [CollegeBasketballRules], [NbaRules],
+ * [MlbRules], [MlsRules]) that sets every number below, so one sport can be tuned without
+ * touching the others. The recipes themselves live here.
+ *
+ * Excitement (live games only; every live game has a heartbeat, resting unless one of these fits):
+ *  - Seesaw: lead changes ([seesawAt]: Tense, Racing, Nail-biter) while within [closeMargin].
+ *  - Shootout: the trailing team scoring at a full-game pace of [shootoutPace] while within
+ *    [closeMargin] (Nail-biter also needs [shootoutNailMargin] or less). Blowouts never count,
+ *    because the trailing team's score is what's measured.
+ *  - Defensive battle: [defensiveEligible] teams (college: both ranked) combining for at most
+ *    [defensivePace] per full game, within [defensiveMargin], from [defensiveFrom] on.
+ *  - Comeback: a team erased a [comebackDeficit] deficit (tied or ahead now): Racing.
+ *  - Overtime: Nail-biter.
+ *  - Close in the final stretch ([finalStretch], within [closeMargin]): one level up.
+ *  - Margin past [coolOffMargin]: back to resting (not in overtime).
+ *
+ * Lead changes and comebacks come from the game feed's scoring plays (every score, in order),
+ * or from the period-by-period line score when the feed hasn't loaded.
+ */
+abstract class SportRules(val league: League) {
+
+    /** How far through regulation the game is, 0 to 1 (more than 1 in overtime). */
+    abstract fun progress(game: Game): Double
+
+    open fun inOvertime(game: Game): Boolean = (game.period ?: 0) > league.regulationPeriods
+    open val overtimeLabel = "Overtime"
+
+    // ---- Excitement ---------------------------------------------------------------------------
+
+    /** Within this, a game is close: one score. */
+    abstract val closeMargin: Int
+    /** Lead changes for Tense, Racing and Nail-biter. */
+    abstract val seesawAt: IntArray
+    /** The trailing team's full-game scoring pace for Tense, Racing and Nail-biter. */
+    abstract val shootoutPace: DoubleArray
+    /** A Nail-biter shootout must also be this close. */
+    abstract val shootoutNailMargin: Int
+    /** Too early before this to judge a scoring pace. */
+    open val shootoutFrom = 0.25
+
+    open val defensiveBattles = true
+    /** Most combined points per full game for a defensive battle. */
+    open val defensivePace = 0.0
+    open val defensiveMargin = 0
+    /** Defensive battles start here (halftime); Racing from [defensiveLate]. */
+    open val defensiveFrom = 0.5
+    open val defensiveLate = 0.75
+    /** Who a defensive battle is worth watching between: both ranked by default. */
+    open fun defensiveEligible(game: Game): Boolean = game.away.rank != null && game.home.rank != null
+
+    abstract val comebackDeficit: Int
+    /** The last few minutes: close games here get a level more. */
+    abstract val finalStretch: Double
+    /** Beyond this margin the heartbeat rests. */
+    abstract val coolOffMargin: Int
+
+    /**
+     * The heartbeat for a live game (null for any other). [timeline]: the score after each
+     * scoring play, in order (away, home), from the game feed; null to use the line score.
+     */
+    fun excitement(game: Game, timeline: List<Pair<Int, Int>>? = null): Excitement? {
+        if (game.state != GameState.LIVE) return null
+        val a = game.away.score?.toIntOrNull() ?: return null
+        val h = game.home.score?.toIntOrNull() ?: return null
+        val margin = abs(a - h)
+        val p = progress(game)
+        val pace = p.coerceAtMost(1.0)
+        val ot = inOvertime(game)
+        val tl = (timeline?.takeIf { it.isNotEmpty() } ?: lineTimeline(game)) + (a to h)
+        val found = mutableListOf<Pair<ExciteLevel, String>>()
+
+        if (ot) found += ExciteLevel.NAIL_BITER to overtimeLabel
+
+        val changes = leadChanges(tl)
+        if (margin <= closeMargin) {
+            levelFor(changes.toDouble(), seesawAt.map { it.toDouble() })?.let {
+                found += it to "Seesaw · $changes lead changes"
+            }
+        }
+
+        if (margin <= closeMargin && p >= shootoutFrom) {
+            val trailingPace = minOf(a, h) / pace
+            levelFor(trailingPace, shootoutPace.toList())?.let {
+                val level = if (it == ExciteLevel.NAIL_BITER && margin > shootoutNailMargin) ExciteLevel.RACING else it
+                found += level to "Shootout"
+            }
+        }
+
+        if (defensiveBattles && defensiveEligible(game) && p >= defensiveFrom && margin <= defensiveMargin &&
+            a + h <= defensivePace * pace
+        ) {
+            val level = when {
+                p >= finalStretch && margin <= shootoutNailMargin -> ExciteLevel.NAIL_BITER
+                p >= defensiveLate -> ExciteLevel.RACING
+                else -> ExciteLevel.TENSE
+            }
+            found += level to "Defensive battle"
+        }
+
+        val comeback = comeback(tl)
+        if (comeback >= comebackDeficit) found += ExciteLevel.RACING to "Comeback from $comeback down"
+
+        var level = found.maxOfOrNull { it.first } ?: ExciteLevel.RESTING
+        if (p >= finalStretch && margin <= closeMargin && level < ExciteLevel.NAIL_BITER) {
+            level = ExciteLevel.entries[level.ordinal + 1]
+            found += level to "Close late"
+        }
+        if (!ot && margin > coolOffMargin) level = ExciteLevel.RESTING
+        val reasons = if (level == ExciteLevel.RESTING) emptyList()
+            else found.sortedByDescending { it.first }.map { it.second }.distinct()
+        return Excitement(level, reasons)
+    }
+
+    /** The highest level whose threshold [value] reaches, or null. */
+    private fun levelFor(value: Double, thresholds: List<Double>): ExciteLevel? = when {
+        value >= thresholds[2] -> ExciteLevel.NAIL_BITER
+        value >= thresholds[1] -> ExciteLevel.RACING
+        value >= thresholds[0] -> ExciteLevel.TENSE
+        else -> null
+    }
+
+    /** The score at the end of each period, from the line score. */
+    fun lineTimeline(game: Game): List<Pair<Int, Int>> {
+        val aw = game.away.lineScores.map { it.toDoubleOrNull()?.toInt() ?: 0 }
+        val hm = game.home.lineScores.map { it.toDoubleOrNull()?.toInt() ?: 0 }
+        var ta = 0; var th = 0
+        return (0 until maxOf(aw.size, hm.size)).map { i ->
+            ta += aw.getOrElse(i) { 0 }; th += hm.getOrElse(i) { 0 }
+            ta to th
+        }
+    }
+
+    /** How often the lead flipped from one team to the other (a tie in between still counts). */
+    fun leadChanges(timeline: List<Pair<Int, Int>>): Int {
+        var leader = 0
+        var changes = 0
+        for ((a, h) in timeline) {
+            val now = when { a > h -> 1; h > a -> -1; else -> 0 }
+            if (now != 0) {
+                if (leader != 0 && now != leader) changes++
+                leader = now
+            }
+        }
+        return changes
+    }
+
+    /** The biggest deficit a team has come back from to be tied or ahead now; 0 for none. */
+    fun comeback(timeline: List<Pair<Int, Int>>): Int {
+        val (a, h) = timeline.lastOrNull() ?: return 0
+        val awayWorst = timeline.maxOf { it.second - it.first }.coerceAtLeast(0)
+        val homeWorst = timeline.maxOf { it.first - it.second }.coerceAtLeast(0)
+        return maxOf(if (a >= h) awayWorst else 0, if (h >= a) homeWorst else 0)
+    }
+
+    // ---- Matchups -----------------------------------------------------------------------------
+
+    /** "Divisional", "Conference", "SEC Champ" or null: shown on the game, finished ones included. */
+    abstract fun matchupLabel(game: Game, divisions: Map<String, String>): String?
+
+    // ---- Upsets -------------------------------------------------------------------------------
+
+    /** Upset alerts start this far through the game (0.4: late in the first half). */
+    open val upsetFrom = 0.4
+    /** A ranked team losing to one at least this many spots lower (or unranked) is an upset. */
+    open val upsetRankGap = 1
+    /** Unranked teams: the loser's win percentage has to be this much better than the winner's. */
+    open val upsetRecordGap = 0.2
+    /** #1 losing is always an upset, whoever they play (no [upsetRankGap] needed). */
+    open val numberOneAlwaysFavored = false
+    /**
+     * Orange "close" alerts: the favorite tied or ahead by at most this many points. Below 0: off,
+     * and a tie counts as a full (red) upset alert.
+     */
+    open val upsetCloseMargin = -1
+    /** Green pregame alert when the sportsbook favors the lower-ranked team. */
+    open val pregameUpsets = false
+
+    /** Records with fewer games than this are too early to judge. */
+    open val minGamesForRecord = 4
+
+    /** Share of games won, ties counting half. Records read wins-losses(-ties). */
+    open fun winPct(record: String?): Double? {
+        val parts = record?.split("-")?.mapNotNull { it.trim().toIntOrNull() } ?: return null
+        if (parts.size < 2) return null
+        val games = parts.sum().takeIf { it >= minGamesForRecord } ?: return null
+        return (parts[0] + (parts.getOrNull(2) ?: 0) * 0.5) / games
+    }
+
+    /** Live and far enough in, with the favorite behind, tied, or (orange) barely ahead. */
+    fun upsetAlert(game: Game): Boolean = upsetLevel(game).let { it == UpsetLevel.ON || it == UpsetLevel.CLOSE }
+
+    /** How the upset is going right now, or null for none. See [UpsetLevel]. */
+    fun upsetLevel(game: Game): UpsetLevel? {
+        val fav = favorite(game) ?: return null
+        val other = if (fav === game.away) game.home else game.away
+        return when (game.state) {
+            GameState.PRE ->
+                if (pregameUpsets && game.oddsFavoriteId != null && game.oddsFavoriteId == other.id) UpsetLevel.PREGAME else null
+            GameState.LIVE -> {
+                val mine = fav.score?.toIntOrNull() ?: return null
+                val theirs = other.score?.toIntOrNull() ?: return null
+                if (progress(game) < upsetFrom) return null
+                val lead = mine - theirs
+                when {
+                    lead < 0 -> UpsetLevel.ON
+                    upsetCloseMargin < 0 -> if (lead == 0) UpsetLevel.ON else null
+                    lead <= upsetCloseMargin -> UpsetLevel.CLOSE
+                    else -> null
+                }
+            }
+            GameState.FINAL -> if (upsetResult(game)) UpsetLevel.DONE else null
+            else -> null
+        }
+    }
+
+    /** Finished, and the favorite lost. */
+    fun upsetResult(game: Game): Boolean {
+        if (game.state != GameState.FINAL) return false
+        val away = game.away.score?.toIntOrNull() ?: return false
+        val home = game.home.score?.toIntOrNull() ?: return false
+        if (away == home) return false
+        val fav = favorite(game) ?: return false
+        return if (fav === game.away) away < home else home < away
+    }
+
+    /**
+     * The team expected to win, or null when neither clearly is. Rankings first: a ranked team over
+     * an unranked one, #1 over anyone (when [numberOneAlwaysFavored]), or the better rank by at
+     * least [upsetRankGap]. Otherwise records: a win percentage at least [upsetRecordGap] better.
+     */
+    open fun favorite(game: Game): TeamScore? {
+        val ra = game.away.rank
+        val rh = game.home.rank
+        if (ra != null || rh != null) {
+            if (ra == null) return game.home
+            if (rh == null) return game.away
+            if (numberOneAlwaysFavored && ra == 1) return game.away
+            if (numberOneAlwaysFavored && rh == 1) return game.home
+            return when {
+                rh - ra >= upsetRankGap -> game.away
+                ra - rh >= upsetRankGap -> game.home
+                else -> null
+            }
+        }
+        val pa = winPct(game.away.record) ?: return null
+        val ph = winPct(game.home.record) ?: return null
+        return when {
+            pa - ph >= upsetRecordGap -> game.away
+            ph - pa >= upsetRecordGap -> game.home
+            else -> null
+        }
+    }
+
+    // ---- Helpers ------------------------------------------------------------------------------
+
+    /** Both teams winning at least 60% of their games (pro defensive battles). */
+    protected fun bothWinning(game: Game): Boolean =
+        (winPct(game.away.record) ?: 0.0) >= 0.6 && (winPct(game.home.record) ?: 0.0) >= 0.6
+
+    /**
+     * College title games read e.g. "SEC Champ" or "Big 12 Champ" (from ESPN's game note,
+     * "Dr Pepper Big 12 Championship"); null for any other game.
+     */
+    protected fun championshipLabel(game: Game): String? {
+        val note = game.note ?: return null
+        if (!note.contains("Championship", ignoreCase = true) || note.contains("National", ignoreCase = true)) return null
+        val conf = CONFERENCE_SHORT.entries.firstOrNull { note.contains(it.key, ignoreCase = true) }?.value ?: "Conf"
+        return "$conf Champ"
+    }
+
+    protected fun sameGroup(game: Game, divisions: Map<String, String>): Boolean {
+        val a = divisions[game.away.id]
+        return a != null && a == divisions[game.home.id]
+    }
+
+    companion object {
+        /** Conference names in game notes → their short form, longest names first. */
+        private val CONFERENCE_SHORT = linkedMapOf(
+            "Mid-American" to "MAC", "Conference USA" to "C-USA", "Mountain West" to "MWC",
+            "Sun Belt" to "Sun Belt", "Big Ten" to "Big Ten", "Big 12" to "Big 12", "Big East" to "Big East",
+            "American" to "AAC", "Pac-12" to "Pac-12", "SEC" to "SEC", "ACC" to "ACC", "MAC" to "MAC",
+        )
+
+        fun of(league: League): SportRules = when (league) {
+            League.COLLEGE_FOOTBALL -> CollegeFootballRules
+            League.NFL -> NflRules
+            League.COLLEGE_BASKETBALL -> CollegeBasketballRules
+            League.NBA -> NbaRules
+            League.MLB -> MlbRules
+            League.MLS -> MlsRules
+        }
+    }
+}

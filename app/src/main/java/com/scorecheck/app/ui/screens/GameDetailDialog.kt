@@ -151,7 +151,7 @@ fun GameDetailDialog(
     onTeamClick: ((TeamScore) -> Unit)? = null,
     /** Reloads just the live field position (the scoreboard); polled quickly while the gamecast shows. */
     onFieldRefresh: () -> Unit = {},
-    /** Hot (when it is) and the Divisional/Conference label, shown under the score. */
+    /** The heartbeat, upset and matchup label, shown under the score. */
     badges: DetailBadges = DetailBadges(),
 ) {
     val isLive = state.currentGame.state == GameState.LIVE
@@ -202,9 +202,9 @@ fun GameDetailDialog(
     }
 }
 
-/** What the game card's header shows under the score besides the status: Hot (with why) and Divisional/Conference. */
+/** What the game card's header shows under the score besides the status: the heartbeat (with why), upset and matchup. */
 data class DetailBadges(
-    val heat: com.scorecheck.app.data.Heat? = null,
+    val excitement: com.scorecheck.app.data.Excitement? = null,
     val matchupLabel: String? = null,
     /** How the upset is going (sets the tag's colour); null for none. */
     val upsetLevel: com.scorecheck.app.data.UpsetLevel? = null,
@@ -700,23 +700,22 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
         game.situation?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        // Hot (and why) and the matchup type, between the status and the venue.
+        // The heartbeat (and why), upset and matchup type, between the status and the venue.
         val badges = LocalDetailBadges.current
-        if (badges.heat != null || badges.matchupLabel != null || badges.upsetLevel != null) {
+        if (badges.excitement != null || badges.matchupLabel != null || badges.upsetLevel != null) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                if (badges.heat != null) {
-                    com.scorecheck.app.ui.components.HotTag()
+                badges.excitement?.let {
+                    com.scorecheck.app.ui.components.ExciteTag(it.level)
                     Spacer(Modifier.width(6.dp))
                 }
                 if (badges.upsetLevel != null) {
                     com.scorecheck.app.ui.components.UpsetTag(level = badges.upsetLevel)
                     Spacer(Modifier.width(6.dp))
                 }
-                // The tags say Hot and Upset; the text adds the matchup and the other reasons.
-                val shown = setOf("Division rivals", "Conference game", "Conference rivals", "Upset alert")
+                // The tags say how exciting and Upset; the text adds the matchup and why it's exciting.
                 val why = listOfNotNull(
                     badges.matchupLabel,
-                    *(badges.heat?.reasons.orEmpty().filter { it !in shown }.take(2).toTypedArray()),
+                    *(badges.excitement?.reasons.orEmpty().take(2).toTypedArray()),
                 )
                 if (why.isNotEmpty()) {
                     Text(why.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
