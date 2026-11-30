@@ -27,6 +27,8 @@ import kotlin.math.abs
  *  - Overtime: Nail-biter.
  *  - Close in the final stretch ([finalStretch], within [closeMargin]): one level up.
  *  - Margin past [coolOffMargin]: back to resting (not in overtime).
+ *  - A live upset: orange at least Tense, red at least Racing, whatever else; red within
+ *    [upsetNailMargin] from [upsetNailFrom] on (the last 8 minutes in football): Nail-biter.
  *
  * Lead changes and comebacks come from the game feed's scoring plays (every score, in order),
  * or from the period-by-period line score when the feed hasn't loaded.
@@ -61,6 +63,10 @@ abstract class SportRules(val league: League) {
     open val defensiveLate = 0.75
     /** Who a defensive battle is worth watching between: both ranked by default. */
     open fun defensiveEligible(game: Game): Boolean = game.away.rank != null && game.home.rank != null
+
+    /** The underdog leading by at most [upsetNailMargin] from here on is a Nail-biter. */
+    abstract val upsetNailFrom: Double
+    open val upsetNailMargin: Int get() = closeMargin
 
     /** Tied from here on (the start of the 4th quarter) is at least Tense. */
     open val tiedLateFrom = 0.75
@@ -125,6 +131,19 @@ abstract class SportRules(val league: League) {
             found += level to "Close late"
         }
         if (!ot && margin > coolOffMargin) level = ExciteLevel.RESTING
+        // An upset on is always exciting: orange (the favorite tied or barely ahead) at least Tense,
+        // red (the underdog leading) at least Racing, however lopsided.
+        val upsetFloor = when (upsetLevel(game)) {
+            // The underdog ahead by a little with the end in sight: a Nail-biter.
+            UpsetLevel.ON -> if (p >= upsetNailFrom && margin <= upsetNailMargin) ExciteLevel.NAIL_BITER to "Upset brewing"
+                else ExciteLevel.RACING to "Upset brewing"
+            UpsetLevel.CLOSE -> ExciteLevel.TENSE to "Upset watch"
+            else -> null
+        }
+        if (upsetFloor != null) {
+            found += upsetFloor
+            if (level < upsetFloor.first) level = upsetFloor.first
+        }
         val reasons = if (level == ExciteLevel.RESTING) emptyList()
             else found.sortedByDescending { it.first }.map { it.second }.distinct()
         return Excitement(level, reasons)

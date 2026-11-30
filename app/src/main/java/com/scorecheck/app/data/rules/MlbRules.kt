@@ -26,6 +26,8 @@ object MlbRules : SportRules(League.MLB) {
     override val defensivePace = 3.0
     override val defensiveMargin = 1
     override val comebackDeficit = 4
+    /** The underdog up 2 or less from the 8th inning: Nail-biter. */
+    override val upsetNailFrom = 7.5 / 9.0
     /** Tied from the 7th inning on. */
     override val tiedLateFrom = 6.5 / 9.0
     /** The 9th inning. */

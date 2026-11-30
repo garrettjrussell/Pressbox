@@ -22,6 +22,9 @@ object CollegeFootballRules : SportRules(League.COLLEGE_FOOTBALL) {
     override val defensivePace = 30.0
     override val defensiveMargin = 7
     override val comebackDeficit = 14
+    /** The underdog up a touchdown or less in the last 8 minutes: Nail-biter. */
+    override val upsetNailFrom = 52.0 / 60.0
+    override val upsetNailMargin = 7
     /** The last 5 minutes. */
     override val finalStretch = 55.0 / 60.0
     /** Two scores. */

@@ -143,4 +143,19 @@ class ExcitementTest {
         // Tied in the last 5 minutes: Tense, bumped to Racing.
         assertEquals(RACING, ex(game(10, 10, 4, 200.0), listOf(3 to 0, 3 to 10, 10 to 10)).level)
     }
+
+    @Test fun upsetsAreAlwaysExciting() {
+        // Unranked Iowa up 13-7 on #4 Ohio State early in the 4th (a red upset): Racing.
+        val red = ex(game(13, 7, 4, 750.0, homeRank = 4), listOf(3 to 0, 3 to 7, 10 to 7, 13 to 7))
+        assertEquals(RACING, red.level)
+        assertTrue(red.reasons.contains("Upset brewing"))
+        // #4 up 3 in the 3rd (orange): Tense.
+        assertEquals(TENSE, ex(game(7, 10, 3, 600.0, homeRank = 4)).level)
+        // Iowa up 6 with 7 minutes left: Nail-biter. Up 6 with 10 left: still Racing; up 10 late: Racing.
+        assertEquals(NAIL_BITER, ex(game(13, 7, 4, 420.0, homeRank = 4)).level)
+        assertEquals(RACING, ex(game(13, 7, 4, 600.0, homeRank = 4)).level)
+        assertEquals(RACING, ex(game(17, 7, 4, 420.0, homeRank = 4)).level)
+        // Even an underdog blowout stays exciting.
+        assertEquals(RACING, ex(game(31, 7, 4, 600.0, homeRank = 4)).level)
+    }
 }
