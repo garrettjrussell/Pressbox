@@ -46,6 +46,10 @@ event logos from DGPT.com. None of these need an account or an API key.
   teams, conference/division games between respectable teams, division and conference races, and
   college football's playoff picture; two teams at .500 or worse rate very low. Lead changes and
   comebacks come from each game's feed of scoring plays. Rules per sport live in `data/rules/`.
+- **Player stats**: "See full player stats" under Game leaders opens a card with every player's
+  stats for both teams (a table per category in football and baseball, the box score in
+  basketball, the roster in soccer), with headshots and team colours. Tap a player for their own
+  card from their ESPN page: photo, bio, headline numbers, season and career stats, last 5 games.
 - **Race tags**: amber "Division race" (a team leading or within a game), "Conf race" (college:
   within a conference loss), "Playoff race" and "CFP bubble" (the CFP committee's top 12, 24
   from 2027) on upcoming and live games.

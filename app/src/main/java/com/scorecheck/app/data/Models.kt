@@ -297,6 +297,26 @@ data class GameDetail(
     val predictions: Predictions? = null,
     /** Highlight clips, when ESPN has any (often none, especially for the NFL). */
     val videos: List<VideoClip> = emptyList(),
+    /** Every player's stats, per team (away first), for the full player stats card. */
+    val playerStats: List<TeamPlayerStats> = emptyList(),
+)
+
+/** One team's player stats: a table per category (passing, rushing… or one box score). */
+data class TeamPlayerStats(val teamId: String, val tables: List<PlayerStatTable>)
+
+/** A stat category: its column labels and a row per player. */
+data class PlayerStatTable(val title: String, val labels: List<String>, val rows: List<PlayerStatRow>)
+
+/** One player's line. [detail]: position or jersey; [played] false for a DNP or unused sub. */
+data class PlayerStatRow(
+    val name: String,
+    val detail: String?,
+    val stats: List<String>,
+    val starter: Boolean = false,
+    val played: Boolean = true,
+    /** ESPN's athlete id and headshot, when the feed has them. */
+    val athleteId: String? = null,
+    val headshot: String? = null,
 )
 
 /** One highlight clip from the game feed: an MP4 to play in the app. */

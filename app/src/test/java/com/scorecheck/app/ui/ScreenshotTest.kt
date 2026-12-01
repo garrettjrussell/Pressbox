@@ -301,6 +301,45 @@ class ScreenshotTest {
         save("middle_all")
     }
 
+    /** The full player stats card: NFL (a table per category) and NBA (one box score). */
+    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    @Test fun playerStatsNfl() = playerStatsShot("players_nfl.json", "player_stats_nfl")
+
+    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    @Test fun playerStatsNba() = playerStatsShot("players_nba.json", "player_stats_nba")
+
+    private fun playerStatsShot(file: String, name: String) {
+        val detail = GameSummaryParser.parse("1", fixture(file))!!
+        compose.setContent {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
+                    com.scorecheck.app.ui.screens.PlayerStatsCard(detail.game, detail.playerStats, onClose = {}, modifier = Modifier.fillMaxWidth().heightIn(max = 860.dp))
+                }
+            }
+        }
+        save(name)
+    }
+
+    /** The player card, from a player's ESPN page. */
+    @Config(qualifiers = "w400dp-h1000dp-xhdpi")
+    @Test fun playerCardNba() = playerCardShot("athlete_nba", "player_card_nba")
+
+    @Config(qualifiers = "w400dp-h1000dp-xhdpi")
+    @Test fun playerCardNfl() = playerCardShot("athlete_nfl", "player_card_nfl")
+
+    private fun playerCardShot(base: String, name: String) {
+        val profile = com.scorecheck.app.data.PlayerProfileParser.parse(fixture("$base.json"), fixture("${base}_overview.json"))!!
+        val fallback = com.scorecheck.app.data.PlayerStatRow(profile.name, null, emptyList())
+        compose.setContent {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
+                    com.scorecheck.app.ui.screens.PlayerCard(Result.success(profile), fallback, onClose = {}, modifier = Modifier.fillMaxWidth().heightIn(max = 960.dp))
+                }
+            }
+        }
+        save(name)
+    }
+
     /** Every excitement icon style at every level. */
     @Config(qualifiers = "w320dp-h420dp-xxhdpi")
     @Test fun exciteIcons() {

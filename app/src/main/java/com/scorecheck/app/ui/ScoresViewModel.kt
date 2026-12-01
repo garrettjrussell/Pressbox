@@ -160,6 +160,13 @@ class ScoresViewModel(
         return out
     }
 
+    /** Player pages already loaded this session, by athlete id. */
+    private val playerCache = java.util.concurrent.ConcurrentHashMap<String, com.scorecheck.app.data.PlayerProfile>()
+
+    /** A player's page for the player card (cached for the session). */
+    suspend fun playerProfile(athleteId: String): com.scorecheck.app.data.PlayerProfile =
+        playerCache[athleteId] ?: repo.playerProfile(athleteId).also { playerCache[athleteId] = it }
+
     /** A game to open once the scoreboard has it. */
     private var pendingOpenId: String? = null
 

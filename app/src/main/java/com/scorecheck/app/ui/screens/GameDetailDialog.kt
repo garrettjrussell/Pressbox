@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -648,7 +650,14 @@ internal fun LazyListScope.gameDetailItems(
         item(contentType = "section") { Section("Scoring summary") { ScoringSummary(detail.scoringPlays, detail.game, periods) } }
     }
     if (detail.leaders.isNotEmpty()) {
-        item(contentType = "section") { Section("Game leaders") { Leaders(detail.leaders, detail.game) } }
+        item(contentType = "section") {
+            Section("Game leaders") {
+                Leaders(detail.leaders, detail.game)
+                SeeAllPlayers(detail)
+            }
+        }
+    } else if (detail.playerStats.isNotEmpty()) {
+        item(contentType = "section") { Section("Player stats") { SeeAllPlayers(detail) } }
     }
     if (detail.teamStats.isNotEmpty()) {
         item(contentType = "section") { Section("Team stats") { TeamStats(detail.teamStats, detail.game) } }
@@ -1072,4 +1081,15 @@ private fun GameInfo(detail: GameDetail) {
             }
         }
     }
+}
+
+/** "See full player stats": opens every player's stats in a card of its own. */
+@Composable
+private fun SeeAllPlayers(detail: GameDetail) {
+    if (detail.playerStats.isEmpty()) return
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Text("See full player stats")
+    }
+    if (open) PlayerStatsDialog(detail.game, detail.playerStats) { open = false }
 }

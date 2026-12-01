@@ -54,7 +54,71 @@ object GameSummaryParser {
             betting = parseBetting(root, live = game.state == GameState.LIVE),
             predictions = parsePredictions(root, game).takeIf { !it.isEmpty },
             videos = parseVideos(root),
+            playerStats = parsePlayerStats(root, game),
         )
+    }
+
+    /**
+     * Every player's stats: the box score's per-team categories (football, basketball, baseball),
+     * or soccer's rosters with each player's match stats. Away team first.
+     */
+    private fun parsePlayerStats(root: JsonObject, game: Game): List<TeamPlayerStats> {
+        val teams = root["boxscore"].obj?.get("players").arr?.mapNotNull { it.obj }?.mapNotNull { t ->
+            val id = t["team"].obj?.get("id").str ?: return@mapNotNull null
+            val tables = t["statistics"].arr.orEmpty().mapNotNull { it.obj }.mapNotNull { c ->
+                val labels = (c["labels"].arr ?: c["names"].arr).orEmpty().mapNotNull { it.str }
+                val rows = c["athletes"].arr.orEmpty().mapNotNull { it.obj }.mapNotNull { a ->
+                    val ath = a["athlete"].obj ?: return@mapNotNull null
+                    val stats = a["stats"].arr.orEmpty().mapNotNull { it.str }
+                    PlayerStatRow(
+                        name = ath["displayName"].str ?: ath["shortName"].str ?: return@mapNotNull null,
+                        detail = ath["position"].obj?.get("abbreviation").str ?: ath["jersey"].str?.let { "#$it" },
+                        stats = stats,
+                        starter = a["starter"].bool == true,
+                        played = a["didNotPlay"].bool != true && stats.isNotEmpty(),
+                        athleteId = ath["id"].str,
+                        headshot = ath["headshot"].obj?.get("href").str,
+                    )
+                }
+                if (labels.isEmpty() || rows.isEmpty()) null
+                else PlayerStatTable(statTitle(c["name"].str ?: c["type"].str ?: "Box score"), labels, rows)
+            }
+            if (tables.isEmpty()) null else TeamPlayerStats(id, tables)
+        }.orEmpty()
+        val list = teams.ifEmpty { soccerPlayers(root) }
+        // Away first, like the rest of the pop-up.
+        return list.sortedBy { if (it.teamId == game.away.id) 0 else 1 }
+    }
+
+    /** Soccer: rosters with each player's match stats, starters first; unused subs marked. */
+    private fun soccerPlayers(root: JsonObject): List<TeamPlayerStats> {
+        val columns = listOf("G", "A", "SHOT", "SOG", "FC", "FA", "YC", "RC", "SV", "GA")
+        return root["rosters"].arr.orEmpty().mapNotNull { it.obj }.mapNotNull { r ->
+            val id = r["team"].obj?.get("id").str ?: return@mapNotNull null
+            val players = r["roster"].arr.orEmpty().mapNotNull { it.obj }.mapNotNull { p ->
+                val ath = p["athlete"].obj ?: return@mapNotNull null
+                val stats = p["stats"].arr.orEmpty().mapNotNull { it.obj }
+                    .associate { (it["abbreviation"].str ?: "") to (it["displayValue"].str ?: "") }
+                val starter = p["starter"].bool == true
+                PlayerStatRow(
+                    name = ath["displayName"].str ?: return@mapNotNull null,
+                    detail = p["position"].obj?.get("abbreviation").str ?: ath["position"].obj?.get("abbreviation").str,
+                    stats = columns.map { stats[it] ?: "0" },
+                    starter = starter,
+                    played = starter || (stats["APP"]?.toIntOrNull() ?: 0) > 0 || p["subbedIn"].bool == true,
+                    athleteId = ath["id"].str,
+                    headshot = ath["headshot"].obj?.get("href").str,
+                )
+            }
+            if (players.isEmpty()) null
+            else TeamPlayerStats(id, listOf(PlayerStatTable("Players", columns, players.sortedBy { if (it.starter) 0 else if (it.played) 1 else 2 })))
+        }
+    }
+
+    /** "kickReturns" → "Kick returns"; "batting" → "Batting". */
+    private fun statTitle(raw: String): String {
+        val spaced = raw.replace(Regex("([a-z])([A-Z])")) { "${it.groupValues[1]} ${it.groupValues[2].lowercase()}" }
+        return spaced.replaceFirstChar { it.uppercase() }
     }
 
     /** Highlight clips: the HD MP4 (or the plain one), with headline, length and thumbnail. */

@@ -108,4 +108,32 @@ class GameSummaryParserTest {
         org.junit.Assert.assertTrue(c.url.startsWith("https://") && c.url.endsWith(".mp4"))
         org.junit.Assert.assertTrue(c.thumbnail!!.endsWith(".jpg"))
     }
+
+    private fun players(file: String) = GameSummaryParser.parse("1", javaClass.classLoader!!.getResource(file)!!.readText())!!
+
+    @Test fun playerStatsEverySport() {
+        // NFL: a table per category, passing first.
+        val nfl = players("players_nfl.json")
+        assertEquals(2, nfl.playerStats.size)
+        assertEquals(nfl.game.away.id, nfl.playerStats.first().teamId)
+        val passing = nfl.playerStats.first().tables.first()
+        assertEquals("Passing", passing.title)
+        assertEquals("C/ATT", passing.labels.first())
+        org.junit.Assert.assertTrue(nfl.playerStats.first().tables.any { it.title == "Kick returns" })
+        // NBA: one box score with minutes and points.
+        val nba = players("players_nba.json").playerStats.first().tables.single()
+        assertEquals("Box score", nba.title)
+        assertEquals(listOf("MIN", "PTS"), nba.labels.take(2))
+        org.junit.Assert.assertTrue(nba.rows.first().starter)
+        // Each player's id and headshot, for the photo and the player card.
+        assertEquals("6583", nba.rows.first().athleteId)
+        org.junit.Assert.assertTrue(nba.rows.first().headshot!!.startsWith("https://"))
+        // MLB: batting and pitching.
+        assertEquals(listOf("Batting", "Pitching"), players("players_mlb.json").playerStats.first().tables.map { it.title })
+        // MLS: the roster, starters first, with goals, assists, shots, cards, saves.
+        val mls = players("players_mls.json").playerStats.first().tables.single()
+        assertEquals(listOf("G", "A", "SHOT", "SOG"), mls.labels.take(4))
+        org.junit.Assert.assertTrue(mls.rows.first().starter)
+        org.junit.Assert.assertTrue(mls.rows.size >= 11)
+    }
 }

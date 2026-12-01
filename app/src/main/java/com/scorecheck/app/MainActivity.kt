@@ -254,6 +254,8 @@ private fun HomeScreen(
         )
     }
     detail?.let {
+        // Player names in the full stats card open the player's own card, loaded through here.
+        androidx.compose.runtime.CompositionLocalProvider(com.scorecheck.app.ui.screens.LocalPlayerLoader provides viewModel::playerProfile) {
         GameDetailDialog(
             state = it,
             onDismiss = viewModel::closeGame,
@@ -280,6 +282,7 @@ private fun HomeScreen(
             },
             onFieldRefresh = { viewModel.refresh() },
         )
+        }
     }
     scheduleState?.let { s ->
         com.scorecheck.app.ui.screens.TeamScheduleDialog(s, currentGameId = detail?.game?.id, onDismiss = viewModel::closeSchedule)

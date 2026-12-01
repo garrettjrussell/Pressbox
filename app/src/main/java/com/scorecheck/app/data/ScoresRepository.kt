@@ -105,6 +105,17 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
             ?.ranks?.associate { it.teamId to it.rank }.orEmpty()
     }
 
+    /** A player's page and overview (bio, season stats, recent games), for the player card. */
+    open suspend fun playerProfile(athleteId: String): PlayerProfile = withContext(Dispatchers.IO) {
+        val base = "$ATHLETE_BASE/${league.sportPath}/athletes/$athleteId"
+        val (bio, overview) = kotlinx.coroutines.coroutineScope {
+            val b = async { get(base) }
+            val o = async { runCatching { get("$base/overview") }.getOrNull() }
+            b.await() to o.await()
+        }
+        PlayerProfileParser.parse(bio, overview) ?: throw IOException("Player unavailable")
+    }
+
     /** Polls (college only): AP, Coaches, and the CFP committee's ranking once it's out. */
     open suspend fun rankings(): List<Poll> = withContext(Dispatchers.IO) {
         RankingsParser.parse(get("$BASE/${league.sportPath}/rankings"))
@@ -144,6 +155,8 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
     }
 
     companion object {
+        /** ESPN's player pages. */
+        const val ATHLETE_BASE = "https://site.web.api.espn.com/apis/common/v3/sports"
         private const val BASE = "https://site.api.espn.com/apis/site/v2/sports"
         private const val STANDINGS_BASE = "https://site.api.espn.com/apis/v2/sports"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
