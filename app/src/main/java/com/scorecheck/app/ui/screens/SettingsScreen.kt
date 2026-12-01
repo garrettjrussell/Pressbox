@@ -174,9 +174,9 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                     .joinToString(" · ").ifEmpty { "Off" },
             ) {
                 Hint(
-                    "Every live game has a heartbeat. It rests faintly until the game gets exciting: lead changes, " +
-                        "a close shootout, a tight defensive battle between ranked teams, a comeback, a close finish " +
-                        "or overtime. Tense, Racing and Nail-biter beat faster as it heats up.",
+                    "Live games that are worth watching get an excitement tag: Tense (close games that matter, " +
+                        "seesaws, defensive battles), Shootout (high-scoring and close), Comeback (back from a big " +
+                        "deficit) and Nail-biter (close late, or overtime). Quiet games show nothing.",
                 )
                 SwitchRow(
                     title = "Excitement heartbeat",
@@ -298,8 +298,9 @@ fun SettingsScreen(settings: Settings, store: SettingsStore, contentPadding: Pad
                         }
                         androidx.compose.runtime.CompositionLocalProvider(com.scorecheck.app.ui.components.LocalExciteIcon provides icon) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                listOf(com.scorecheck.app.data.ExciteLevel.RESTING, com.scorecheck.app.data.ExciteLevel.TENSE,
-                                    com.scorecheck.app.data.ExciteLevel.RACING, com.scorecheck.app.data.ExciteLevel.NAIL_BITER).forEach {
+                                listOf(com.scorecheck.app.data.ExciteLevel.TENSE,
+                                    com.scorecheck.app.data.ExciteLevel.RACING, com.scorecheck.app.data.ExciteLevel.COMEBACK,
+                                    com.scorecheck.app.data.ExciteLevel.NAIL_BITER).forEach {
                                     com.scorecheck.app.ui.components.Heartbeat(it)
                                 }
                             }

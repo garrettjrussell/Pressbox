@@ -12,9 +12,9 @@ object CollegeFootballRules : SportRules(League.COLLEGE_FOOTBALL) {
     }
 
     // ---- Excitement ----
-    /** Within 10 with 8 minutes or less left (if already exciting): Nail-biter. */
+    /** Within 8 with 8 minutes or less left (if already exciting): Nail-biter. */
     override val lateNailFrom = 52.0 / 60.0
-    override val lateNailMargin = 10
+    override val lateNailMargin = 8
     /** Over 30 points, within one score, in a weighted game: Racing. */
     override val highScore = 30
     /** One score: a touchdown and two-point try. */
@@ -27,11 +27,11 @@ object CollegeFootballRules : SportRules(League.COLLEGE_FOOTBALL) {
     override val defensivePace = 30.0
     override val defensiveMargin = 7
     override val comebackDeficit = 14
+    /** A comeback under way: 17 down, now within 3. */
+    override val rallyDeficit = 17
+    override val rallyWithin = 3
     /** One score in the final 2 minutes. */
     override val crunchFrom = 58.0 / 60.0
-    /** The underdog up a touchdown or less in the last 8 minutes: Nail-biter. */
-    override val upsetNailFrom = 52.0 / 60.0
-    override val upsetNailMargin = 7
     /** The last 5 minutes. */
     override val finalStretch = 55.0 / 60.0
     /** Two scores. */

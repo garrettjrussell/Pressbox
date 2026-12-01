@@ -170,7 +170,8 @@ class ScreenshotTest {
                         final.id to com.scorecheck.app.data.UpsetLevel.DONE,
                         games.last().id to com.scorecheck.app.data.UpsetLevel.PREGAME,
                     ),
-                    com.scorecheck.app.ui.components.LocalMatchupLabels provides mapOf("live0" to "SEC Champ", "live1" to "Conference", final.id to "Conference"),
+                    com.scorecheck.app.ui.components.LocalMatchupLabels provides mapOf("live0" to "SEC Champ", "live1" to "AFC West", final.id to "Conference"),
+                    com.scorecheck.app.ui.components.LocalRaceTags provides mapOf("live1" to "Division race", final.id to "Division race"),
                 ) {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionHeader("Live now · 4")
@@ -222,7 +223,8 @@ class ScreenshotTest {
         compose.setContent {
             PressboxTheme(mode = ThemeMode.PRESS_BOX) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.scorecheck.app.ui.components.LocalMatchupLabels provides mapOf("s1" to "Divisional", "s2" to "Big Ten Champ"),
+                    com.scorecheck.app.ui.components.LocalMatchupLabels provides mapOf("s1" to "NFC South", "s2" to "Big Ten Champ", "s4" to "B1G", "s5" to "AAC"),
+                    com.scorecheck.app.ui.components.LocalRaceTags provides mapOf("s1" to "Division race", "s2" to "CFP bubble", "s4" to "Playoff race", "s5" to "Conf race"),
                     com.scorecheck.app.ui.components.LocalUpsetLevels provides mapOf("s2" to com.scorecheck.app.data.UpsetLevel.PREGAME),
                 ) {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -230,6 +232,8 @@ class ScreenshotTest {
                         GameCard(g1, emptySet(), onClick = {})
                         GameCard(g2, emptySet(), onClick = {})
                         GameCard(g1.copy(id = "s3", spread = null), emptySet(), onClick = {})   // no odds: TV
+                        GameCard(g2.copy(id = "s4", away = g2.away.copy(name = "Penn State", shortName = "Penn State", rank = 6, record = "10-2"), home = g2.home.copy(name = "Ohio State", shortName = "Ohio State", rank = 3, record = "11-1"), spread = "-6.5", oddsFavoriteId = g2.home.id), emptySet(), onClick = {})
+                        GameCard(g2.copy(id = "s5", away = g2.away.copy(name = "Tulane", shortName = "Tulane", rank = null, record = "8-3"), home = g2.home.copy(name = "Memphis", shortName = "Memphis", rank = null, record = "8-3"), spread = "-2.5", oddsFavoriteId = g2.home.id), emptySet(), onClick = {})
                     }
                 }
             }
@@ -237,8 +241,68 @@ class ScreenshotTest {
         save("upcoming_spreads")
     }
 
+    /** Long names, a record and the possession football beside a division and race tag, at phone width. */
+    @Config(qualifiers = "w360dp-h400dp-xhdpi")
+    @Test fun tightMiddleColumn() {
+        val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
+        val live = games.first { it.state == com.scorecheck.app.data.GameState.LIVE }.copy(id = "pan", field = null)
+        val pan = live.copy(
+            away = live.away.copy(shortName = "Panthers", name = "Panthers", rank = null, record = "5-5", hasPossession = true, score = "3"),
+            home = live.home.copy(shortName = "Buccaneers", name = "Buccaneers", rank = null, record = "3-7", hasPossession = false, score = "0"),
+        )
+        compose.setContent {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.scorecheck.app.ui.components.LocalMatchupLabels provides mapOf("pan" to "NFC South", "pre" to "NFC South"),
+                    com.scorecheck.app.ui.components.LocalRaceTags provides mapOf("pan" to "Division race", "pre" to "Division race"),
+                    com.scorecheck.app.ui.components.LocalExcitement provides mapOf("pan" to com.scorecheck.app.data.ExciteLevel.TENSE),
+                ) {
+                    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GameCard(pan, emptySet(), onClick = {})
+                        GameCard(pan.copy(id = "pre", state = com.scorecheck.app.data.GameState.PRE, away = pan.away.copy(score = null, hasPossession = false), home = pan.home.copy(score = null)), emptySet(), onClick = {})
+                    }
+                }
+            }
+        }
+        save("tight_middle")
+    }
+
+    /** The middle column on every kind of card, one width: everything right-aligned against the scores. */
+    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    @Test fun middleColumnAll() {
+        val games = ScoreboardParser.parse(fixture("scoreboard.json")).games
+        val live = games.first { it.state == com.scorecheck.app.data.GameState.LIVE }.copy(field = null)
+        val final = games.first { it.state == com.scorecheck.app.data.GameState.FINAL }
+        fun t(tm: com.scorecheck.app.data.TeamScore, name: String, abbr: String, rec: String, rank: Int? = null, score: String? = null, ball: Boolean = false) =
+            tm.copy(name = name, shortName = name, abbreviation = abbr, record = rec, rank = rank, score = score, hasPossession = ball)
+        val panLive = live.copy(id = "a", away = t(live.away, "Panthers", "CAR", "5-5", score = "3", ball = true), home = t(live.home, "Buccaneers", "TB", "3-7", score = "0"))
+        val panPre = panLive.copy(id = "b", state = com.scorecheck.app.data.GameState.PRE, away = t(live.away, "Panthers", "CAR", "5-5"), home = t(live.home, "Buccaneers", "TB", "3-7"),
+            oddsFavoriteId = live.home.id, spread = "-3.5")
+        val iuPre = panPre.copy(id = "c", away = t(live.away, "Indiana", "IU", "10-2", 14), home = t(live.home, "UCLA", "UCLA", "10-2", 9), spread = "-13.5", oddsFavoriteId = live.away.id)
+        val michLive = live.copy(id = "d")
+        compose.setContent {
+            PressboxTheme(mode = ThemeMode.PRESS_BOX) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.scorecheck.app.ui.components.LocalMatchupLabels provides mapOf("a" to "NFC South", "b" to "NFC South", "c" to "Big Ten Champ", "d" to "SEC Champ", final.id to "AFC West"),
+                    com.scorecheck.app.ui.components.LocalRaceTags provides mapOf("a" to "Division race", "b" to "Division race", "c" to "CFP bubble"),
+                    com.scorecheck.app.ui.components.LocalUpsetLevels provides mapOf("c" to com.scorecheck.app.data.UpsetLevel.PREGAME, "d" to com.scorecheck.app.data.UpsetLevel.ON, final.id to com.scorecheck.app.data.UpsetLevel.DONE),
+                    com.scorecheck.app.ui.components.LocalExcitement provides mapOf("a" to com.scorecheck.app.data.ExciteLevel.TENSE, "d" to com.scorecheck.app.data.ExciteLevel.NAIL_BITER),
+                ) {
+                    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GameCard(panLive, emptySet(), onClick = {})
+                        GameCard(michLive, emptySet(), onClick = {})
+                        GameCard(panPre, emptySet(), onClick = {})
+                        GameCard(iuPre, emptySet(), onClick = {})
+                        GameCard(final, emptySet(), onClick = {})
+                    }
+                }
+            }
+        }
+        save("middle_all")
+    }
+
     /** Every excitement icon style at every level. */
-    @Config(qualifiers = "w320dp-h300dp-xxhdpi")
+    @Config(qualifiers = "w320dp-h420dp-xxhdpi")
     @Test fun exciteIcons() {
         compose.mainClock.autoAdvance = false
         compose.setContent {

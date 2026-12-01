@@ -62,13 +62,17 @@ enum class AppFont(val label: String, val note: String) {
 
 /** How the excitement meter is drawn. Every style keeps the same colours and beat speeds. */
 enum class ExciteIcon(val label: String, val note: String) {
+    ROAR("Crowd roar", "Bouncing sound bars"),
     HEARTBEAT("Heartbeat", "A heart monitor trace"),
     METER("Pulse meter", "Signal bars that fill up"),
     GAUGE("Gauge", "A needle that swings right"),
-    ROAR("Crowd roar", "Bouncing sound bars");
+    FLAME("Flame", "A flame that flares up"),
+    SONAR("Sonar", "Pings rippling out"),
+    WAVE("Wave", "A wave that swells"),
+    THERMO("Thermometer", "Heat rising in the tube");
 
     companion object {
-        val DEFAULT = HEARTBEAT
+        val DEFAULT = ROAR
     }
 }
 

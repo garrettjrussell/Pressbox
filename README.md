@@ -38,12 +38,17 @@ event logos from DGPT.com. None of these need an account or an API key.
 - **Standings**: the Standings button next to the week and season pickers opens a sheet with
   conference, division or league tables (tap a team for its schedule); college adds polls (CFP
   committee, AP, Coaches). Game pop-ups show where the game is played.
-- **Excitement heartbeat**: every live game has an animated heart-monitor trace. It rests faintly
-  until the game qualifies, then shows Tense (cyan), Racing (violet) or Nail-biter (pink), beating
-  faster as it climbs: lead changes (from each game's feed of scoring plays), close shootouts
-  (measured by the trailing team's scoring pace), low-scoring battles between ranked teams,
-  comebacks, overtime, and a level more when it's close in the final minutes. Rules per sport
-  live in `data/rules/`.
+- **Excitement tags**: live games worth watching get an animated tag (Crowd roar by default; seven
+  other styles in Settings → Theme): **Tense** (pink: close games that matter, seesaws, defensive
+  battles), **Shootout** (light blue: high-scoring and close), **Comeback** (violet: back from a
+  big deficit) and **Nail-biter** (red: within 8 in the last 8 minutes, one score in the last 2, or
+  overtime; 4th quarter only). Quiet games show nothing. Matchup weight counts: good or ranked
+  teams, conference/division games between respectable teams, division and conference races, and
+  college football's playoff picture; two teams at .500 or worse rate very low. Lead changes and
+  comebacks come from each game's feed of scoring plays. Rules per sport live in `data/rules/`.
+- **Race tags**: amber "Division race" (a team leading or within a game), "Conf race" (college:
+  within a conference loss), "Playoff race" and "CFP bubble" (the CFP committee's top 12, 24
+  from 2027) on upcoming and live games.
 - **Upset tags**: the favorite (by ranking, else record) losing. College football colours them:
   green before kickoff when the odds favor the lower-ranked team, orange when the favorite is tied
   or up a touchdown or less, red when the underdog leads; finished upsets are always red.

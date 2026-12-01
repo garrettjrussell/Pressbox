@@ -1,5 +1,6 @@
 package com.scorecheck.app.data
 
+import com.scorecheck.app.data.ExciteLevel.COMEBACK
 import com.scorecheck.app.data.ExciteLevel.NAIL_BITER
 import com.scorecheck.app.data.ExciteLevel.RACING
 import com.scorecheck.app.data.ExciteLevel.RESTING
@@ -62,12 +63,13 @@ class ExcitementTest {
     }
 
     @Test fun shootoutMeasuresTheTrailingTeam() {
-        // End of the 3rd: 31 for the trailing team is a 41-point pace (Tense), 35 a 47 pace (Racing).
+        // End of the 3rd: 31 for the trailing team is a 41-point pace (Tense), 35 a 47 pace (Shootout).
         assertEquals(TENSE, ex(game(35, 31, 3, 0.0)).level)
         assertEquals(RACING, ex(game(38, 35, 3, 0.0)).level)
-        assertEquals(NAIL_BITER, ex(game(42, 41, 3, 0.0)).level)
         // 49-20 is a lot of points but a blowout: resting.
         assertEquals(RESTING, ex(game(49, 20, 3, 0.0)).level)
+        // 14-14 early in the 2nd is a fast pace, but nobody's past 30: not a shootout.
+        assertEquals(RESTING, ex(game(14, 14, 2, 818.0)).level)
     }
 
     @Test fun defensiveBattleNeedsRankedTeamsAndASecondHalf() {
@@ -90,9 +92,11 @@ class ExcitementTest {
         assertTrue(hw.reasons.contains("Heavyweight matchup"))
         // Two scores apart: nothing from the matchup.
         assertEquals(RESTING, ex(game(21, 7, 2, 600.0, awayRank = 9, homeRank = 11)).level)
-        // A conference game between ordinary teams counts as weighted too.
+        // A conference game counts as weighted when someone in it is winning...
         val conf = game(7, 7, 1, 150.0).copy(conferenceGame = true)
-        assertEquals(TENSE, ex(conf).level)
+        assertEquals(TENSE, ex(conf.copy(away = conf.away.copy(record = "7-3"), home = conf.home.copy(record = "6-5"))).level)
+        // ...not between two teams without winning records.
+        assertEquals(RESTING, ex(conf).level)
         // NFL 8-3 vs 9-2, 27-21 in the 3rd: Tense; 2-9 vs 3-8 at the same score: resting.
         val nfl = Game(
             id = "n", startTime = null, state = GameState.LIVE, statusDetail = "Q3",
@@ -115,7 +119,7 @@ class ExcitementTest {
         assertEquals(RESTING, ex(game(38, 28, 3, 600.0, awayRank = 9, homeRank = 11)).level)
         // Unweighted, the same score is still Racing through the shootout rule (a 48-point pace).
         val plain = ex(game(31, 28, 3, 600.0))
-        assertTrue("Shootout" in plain.reasons && "High-scoring and close" !in plain.reasons)
+        assertTrue("Scoring pace" in plain.reasons && "High-scoring and close" !in plain.reasons)
     }
 
     @Test fun comebacks() {
@@ -156,7 +160,8 @@ class ExcitementTest {
             id = "n", startTime = null, state = GameState.LIVE, statusDetail = "Q3", away = team("A", 80, false), home = team("H", 76, true),
             broadcast = null, venue = null, situation = null, period = 3, clockSeconds = 400.0,
         )
-        val tl = (1..9).map { i -> if (i % 2 == 1) (i * 8 to i * 8 - 2) else (i * 8 - 2 to i * 8) } + (80 to 76)
+        // The lead flips nine times (away, home, away, ...), ending with the away team up 80-76.
+        val tl = (1..9).map { i -> if (i % 2 == 1) (i * 8 - 2 to i * 8) else (i * 8 to i * 8 - 2) } + (80 to 76)
         assertEquals(TENSE, GameRules.excitement(nba, League.NBA, tl)!!.level)
     }
 
@@ -195,22 +200,23 @@ class ExcitementTest {
         assertTrue(ex(game(23, 13, 4, 91.0), null, League.NFL).level < NAIL_BITER)
     }
 
-    @Test fun upsetsAreAlwaysExciting() {
-        // Unranked Iowa up 17-7 on #4 Ohio State early in the 4th (red: up 7 or more): Racing.
-        val red = ex(game(17, 7, 4, 750.0, homeRank = 4), listOf(3 to 0, 3 to 7, 10 to 7, 17 to 7))
-        assertEquals(RACING, red.level)
-        assertTrue(red.reasons.contains("Upset brewing"))
-        // Iowa up 3 in the 3rd (orange): Tense.
-        assertEquals(TENSE, ex(game(10, 7, 3, 600.0, homeRank = 4)).level)
-        // Iowa up 7 or less with 8 minutes or less left: Nail-biter (orange or red). Up 6 with 10 left: Tense.
-        assertEquals(NAIL_BITER, ex(game(13, 7, 4, 420.0, homeRank = 4)).level)
-        assertEquals(NAIL_BITER, ex(game(14, 7, 4, 420.0, homeRank = 4)).level)
-        assertEquals(TENSE, ex(game(13, 7, 4, 600.0, homeRank = 4)).level)
-        // Up 10 with 7 left: within 10 in the last 8 minutes, Nail-biter too; up 14 late: Racing.
-        assertEquals(NAIL_BITER, ex(game(17, 7, 4, 420.0, homeRank = 4)).level)
-        assertEquals(RACING, ex(game(21, 7, 4, 420.0, homeRank = 4)).level)
-        // Even an underdog blowout stays exciting.
-        assertEquals(RACING, ex(game(31, 7, 4, 600.0, homeRank = 4)).level)
+    @Test fun upsetsDontMoveTheHeartbeatButTopTeamsDo() {
+        // Iowa is 7-4 throughout.
+        fun exIowa(g: Game, tl: List<Pair<Int, Int>>? = null) = ex(g.copy(away = g.away.copy(record = "7-4")), tl)
+        // Unranked Iowa up 17-7 on #4 Ohio State early in the 4th: two scores apart, nothing exciting
+        // (the Upset tag says the rest).
+        val e = exIowa(game(17, 7, 4, 750.0, homeRank = 4), listOf(3 to 0, 3 to 7, 10 to 7, 17 to 7))
+        assertEquals(RESTING, e.level)
+        // 10-7 in the 3rd with #4 playing: a close game with a top team, Tense.
+        val close = exIowa(game(10, 7, 3, 600.0, homeRank = 4))
+        assertEquals(TENSE, close.level)
+        assertTrue(close.reasons.contains("Top team in a close game"))
+        assertTrue(close.reasons.none { it.startsWith("Upset") })
+        // Within 10 with 7 minutes left: Nail-biter; with 10 left: Tense.
+        assertEquals(NAIL_BITER, exIowa(game(13, 7, 4, 420.0, homeRank = 4)).level)
+        assertEquals(TENSE, exIowa(game(13, 7, 4, 600.0, homeRank = 4)).level)
+        // An underdog blowout: resting.
+        assertEquals(RESTING, exIowa(game(31, 7, 4, 600.0, homeRank = 4)).level)
     }
 
     @Test fun situationFitsOnOneLine() {
@@ -218,5 +224,82 @@ class ExcitementTest {
         assertEquals("3rd & 2 at IOWA 34", com.scorecheck.app.ui.components.fitSituation("3rd & 2 at IOWA 34", fits(20)))
         assertEquals("3rd & 2 at IO 34", com.scorecheck.app.ui.components.fitSituation("3rd & 2 at IOWA 34", fits(16)))
         assertEquals("3rd&2 IO 34", com.scorecheck.app.ui.components.fitSituation("3rd & 2 at IOWA 34", fits(12)))
+    }
+
+    @Test fun comebacksInWeightedGames() {
+        // #16 Tennessee down 0-21 to #22 Ole Miss, back to 21-21 in the 3rd: Comeback.
+        val tl = listOf(0 to 7, 0 to 14, 0 to 21, 7 to 21, 14 to 21, 21 to 21)
+        val e = ex(game(21, 21, 3, 600.0, awayRank = 16, homeRank = 22), tl)
+        assertEquals(COMEBACK, e.level)
+        assertTrue(e.reasons.contains("Comeback from 21 down"))
+        // Under way: down 17, now within 3 (17-20): Comeback too.
+        val rally = listOf(0 to 7, 0 to 17, 7 to 17, 14 to 17, 17 to 17, 17 to 20)
+        assertEquals(COMEBACK, ex(game(17, 20, 3, 600.0, awayRank = 16, homeRank = 22), listOf(0 to 7, 0 to 17, 7 to 17, 14 to 17, 17 to 20)).level)
+        // Same comeback, unweighted (unranked, non-conference, no records): just Tense.
+        assertEquals(TENSE, ex(game(21, 21, 3, 600.0), tl).level)
+        // Wins over Shootout: back from 21 down to 35-35 in a ranked game.
+        val big = listOf(0 to 7, 0 to 14, 0 to 21, 7 to 21, 14 to 21, 21 to 21, 21 to 28, 28 to 28, 28 to 35, 35 to 35)
+        assertEquals(COMEBACK, ex(game(35, 35, 3, 300.0, awayRank = 16, homeRank = 22), big).level)
+        // In the last 8 minutes within 8: Nail-biter takes over.
+        assertEquals(NAIL_BITER, ex(game(21, 21, 4, 400.0, awayRank = 16, homeRank = 22), tl).level)
+        // Pulls away past one score: back to normal.
+        assertTrue(ex(game(31, 21, 3, 300.0, awayRank = 16, homeRank = 22), tl + (31 to 21)).level < COMEBACK)
+    }
+
+    @Test fun lateNailBiterNeedsWithin8() {
+        // A Tense seesaw up 8 with 7:00 left: Nail-biter; up 9 (a 10-point rule no longer): not.
+        val tl = listOf(7 to 0, 7 to 10, 14 to 10, 14 to 17, 25 to 17)
+        assertEquals(NAIL_BITER, ex(game(25, 17, 4, 420.0, awayRank = 16, homeRank = 22), tl).level)
+        assertTrue(ex(game(26, 17, 4, 420.0, awayRank = 16, homeRank = 22), tl + (26 to 17)).level < NAIL_BITER)
+    }
+
+    @Test fun badMatchupsRateVeryLow() {
+        // Panthers 5-5 at Buccaneers 3-7, an NFC South game: a bad matchup (both .500 or worse).
+        val div = mapOf("A" to "NFC South", "H" to "NFC South")
+        fun nfl(a: Int, h: Int, period: Int, clock: Double) = Game(
+            id = "n", startTime = null, state = GameState.LIVE, statusDetail = "Q$period",
+            away = team("A", a, false, record = "5-5"), home = team("H", h, true, record = "3-7"),
+            broadcast = null, venue = null, situation = null, period = period, clockSeconds = clock,
+        )
+        // Tied in the 2nd, a seesaw, a shootout pace, tied in the 4th: all flat.
+        assertEquals(RESTING, GameRules.excitement(nfl(14, 14, 2, 300.0), League.NFL, null, div)!!.level)
+        assertEquals(RESTING, GameRules.excitement(nfl(31, 28, 3, 300.0), League.NFL, listOf(7 to 0, 7 to 10, 14 to 10, 14 to 17, 21 to 17, 21 to 28, 31 to 28), div)!!.level)
+        assertEquals(RESTING, GameRules.excitement(nfl(17, 17, 4, 600.0), League.NFL, null, div)!!.level)
+        // One score in the last 2 minutes, or overtime: Tense, no more.
+        assertEquals(TENSE, GameRules.excitement(nfl(20, 17, 4, 90.0), League.NFL, null, div)!!.level)
+        assertEquals(TENSE, GameRules.excitement(nfl(20, 20, 5, 600.0), League.NFL, null, div)!!.level)
+    }
+
+    @Test fun divisionRaceCountsWhateverTheRecords() {
+        // Panthers 5-5 lead the NFC South: their division game with the 3-7 Bucs matters.
+        val div = mapOf("A" to "NFC South", "H" to "NFC South")
+        val g = Game(
+            id = "n", startTime = null, state = GameState.LIVE, statusDetail = "Q2",
+            away = team("A", 14, false, record = "5-5"), home = team("H", 14, true, record = "3-7"),
+            broadcast = null, venue = null, situation = null, period = 2, clockSeconds = 300.0,
+        )
+        val e = GameRules.excitement(g, League.NFL, null, div, race = setOf("A"))!!
+        assertEquals(TENSE, e.level)
+        assertTrue(e.reasons.contains("Division race"))
+        // Without the race, it's a bad matchup: flat.
+        assertEquals(RESTING, GameRules.excitement(g, League.NFL, null, div)!!.level)
+    }
+
+    @Test fun mismatchesArentWeighted() {
+        // Cowboys 3-8 vs Eagles 9-2, an NFC East game, 0-7 in the 1st: a mismatch, so nothing.
+        val div = mapOf("A" to "NFC East", "H" to "NFC East")
+        fun nfl(a: Int, h: Int, ar: String, hr: String, period: Int = 1, clock: Double = 400.0) = Game(
+            id = "n", startTime = null, state = GameState.LIVE, statusDetail = "Q$period",
+            away = team("A", a, false, record = ar), home = team("H", h, true, record = hr),
+            broadcast = null, venue = null, situation = null, period = period, clockSeconds = clock,
+        )
+        assertEquals(RESTING, GameRules.excitement(nfl(0, 7, "3-8", "9-2"), League.NFL, null, div)!!.level)
+        // Raiders 2-9 vs Browns 9-2, 0-0: nothing either.
+        assertEquals(RESTING, GameRules.excitement(nfl(0, 0, "2-9", "9-2"), League.NFL)!!.level)
+        // A 6-5 team vs the 9-2 Eagles in the division, within a score: Tense.
+        assertEquals(TENSE, GameRules.excitement(nfl(0, 7, "6-5", "9-2"), League.NFL, null, div)!!.level)
+        // Unranked 7-4 Iowa vs #4: still counts (a top team against a respectable one).
+        val iowa = game(10, 7, 3, 600.0, homeRank = 4).let { it.copy(away = it.away.copy(record = "7-4")) }
+        assertEquals(TENSE, ex(iowa).level)
     }
 }

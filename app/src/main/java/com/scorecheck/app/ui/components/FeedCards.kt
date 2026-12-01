@@ -115,7 +115,7 @@ fun GridGameCard(game: Game, favoriteIds: Set<String>, onClick: () -> Unit, larg
         Column(if (large) Modifier.padding(horizontal = 10.dp, vertical = 8.dp) else Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    LocalExcitement.current[game.id]?.let { level ->
+                    LocalExcitement.current[game.id]?.takeIf { it != com.scorecheck.app.data.ExciteLevel.RESTING }?.let { level ->
                         Heartbeat(level, width = 16.dp, height = 10.dp)
                         Spacer(Modifier.width(2.dp))
                     }

@@ -94,10 +94,26 @@ fun ScoresScreen(
     val divisions by viewModel.divisions.collectAsStateWithLifecycle()
     // Every live game's heartbeat, from the score, clock and its game feed's scoring plays.
     val timelines by viewModel.timelines.collectAsStateWithLifecycle()
-    val excitement = remember(state.games, timelines, showHeartbeat, divisions) {
+    val race by viewModel.divisionRace.collectAsStateWithLifecycle()
+    val playoffRanks by viewModel.playoffRanks.collectAsStateWithLifecycle()
+    val playoff = remember(playoffRanks, state.season) { com.scorecheck.app.data.Playoff(playoffRanks, com.scorecheck.app.data.Playoff.fieldFor(state.season)) }
+    val college = viewModel.league == com.scorecheck.app.data.League.COLLEGE_FOOTBALL || viewModel.league == com.scorecheck.app.data.League.COLLEGE_BASKETBALL
+    // Upcoming games with something on the line: the playoff picture first, then the division
+    // (pros) or conference (college) race.
+    val raceTags = remember(state.games, divisions, race, playoff) {
+        // Upcoming and live: the stakes stay on the card while the game is on.
+        state.games.filter { it.state == GameState.PRE || it.state == GameState.LIVE }.mapNotNull { g ->
+            val inRace = g.away.id in race || g.home.id in race
+            val sameGroup = if (college) g.conferenceGame else divisions[g.away.id] != null && divisions[g.away.id] == divisions[g.home.id]
+            val tag = com.scorecheck.app.data.GameRules.playoffTag(g, playoff)
+                ?: if (inRace && sameGroup) (if (college) "Conf race" else "Division race") else null
+            tag?.let { g.id to it }
+        }.toMap()
+    }
+    val excitement = remember(state.games, timelines, showHeartbeat, divisions, race, playoff) {
         if (!showHeartbeat) emptyMap()
         else state.games.mapNotNull { g ->
-            com.scorecheck.app.data.GameRules.excitement(g, viewModel.league, timelines[g.id], divisions)?.let { g.id to it.level }
+            com.scorecheck.app.data.GameRules.excitement(g, viewModel.league, timelines[g.id], divisions, race, playoff)?.let { g.id to it.level }
         }.toMap()
     }
     // Upsets: live games where the favorite is losing, finished ones the underdog won.
@@ -190,6 +206,7 @@ fun ScoresScreen(
 
         CompositionLocalProvider(
             com.scorecheck.app.ui.components.LocalExcitement provides excitement,
+            com.scorecheck.app.ui.components.LocalRaceTags provides raceTags,
             com.scorecheck.app.ui.components.LocalUpsetLevels provides upsetLevels,
             com.scorecheck.app.ui.components.LocalMatchupLabels provides matchupLabels,
         ) {

@@ -33,6 +33,9 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -83,28 +86,62 @@ private fun CardRow(game: Game, favoriteIds: Set<String>, showField: Boolean) {
             val density = androidx.compose.ui.platform.LocalDensity.current
             val labelStyle = MaterialTheme.typography.labelSmall
             val scoreStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-            val labelW = maxOf(
-                matchup?.let { with(density) { measurer.measure(caps(it), labelStyle).size.width.toDp() } } ?: 0.dp,
-                // The Upset pill: bolt, gap, word, padding.
-                if (upsetLevel != null) with(density) { measurer.measure(caps("Upset"), labelStyle.copy(fontWeight = FontWeight.Bold)).size.width.toDp() } + 24.dp else 0.dp,
-            )
-            val middle = matchup != null || upsetLevel != null
-            val scoreW = listOfNotNull(game.away.score, game.home.score).maxOfOrNull {
-                with(density) { measurer.measure(it, scoreStyle).size.width.toDp() }
-            } ?: 0.dp
-            Box {
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    TeamLine(game.away, game, game.away.id in favoriteIds, reserve = if (middle) labelW + 6.dp else 0.dp)
-                    TeamLine(game.home, game, game.home.id in favoriteIds, reserve = if (middle) labelW + 6.dp else 0.dp)
+            val boldLabel = labelStyle.copy(fontWeight = FontWeight.Bold)
+            val allCaps = LocalAllCaps.current
+            fun w(text: String, style: androidx.compose.ui.text.TextStyle) =
+                with(density) { measurer.measure(if (allCaps) text.uppercase() else text, style).size.width.toDp() }
+            val upsetW = if (upsetLevel != null) w("Upset", boldLabel) + 24.dp else 0.dp
+            val raceFull = LocalRaceTags.current[game.id]?.takeIf { game.state == GameState.PRE || game.state == GameState.LIVE }
+            val scoreW = listOfNotNull(game.away.score, game.home.score).maxOfOrNull { w(it, scoreStyle) } ?: 0.dp
+            // Right-aligned against the score column, which is always at least two digits wide, so
+            // the column ends in the same place on upcoming cards (no score yet) as on the rest.
+            val scoreGap = maxOf(scoreW, w("00", scoreStyle)) + 8.dp
+            // How wide each team line wants to be: logo, rank, name, record, star, football.
+            val bodyLarge = MaterialTheme.typography.bodyLarge
+            fun nameStyle(t: TeamScore) = bodyLarge.copy(fontWeight = when {
+                game.state == GameState.FINAL && t.isWinner -> FontWeight.Bold
+                game.state == GameState.FINAL -> FontWeight.Normal
+                else -> FontWeight.SemiBold
+            })
+            fun lineW(t: TeamScore) = 28.dp + (t.rank?.let { w("$it", labelStyle) + 4.dp } ?: 0.dp) + w(t.shortName, nameStyle(t)) +
+                (t.record?.let { w(it, labelStyle) + 6.dp } ?: 0.dp) + (if (t.id in favoriteIds) 16.dp else 0.dp) + (if (t.hasPossession) 16.dp else 0.dp)
+            val namesW = maxOf(lineW(game.away), lineW(game.home))
+            // The width the teams have: an estimate from the screen until the first layout measures it.
+            val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+            var rowW by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(screenW - 32.dp - 16.dp - 84.dp - 17.dp) }
+            Box(Modifier.fillMaxWidth().onSizeChanged { with(density) { rowW = it.width.toDp() } }) {
+                // Room between the longest team line and the score slot.
+                val free = rowW - namesW - 8.dp - scoreGap
+                // Give way to the names: the full label and tag if they fit; else "Div race"; else
+                // just the race tag (the division's name goes).
+                fun widthOf(label: String?, race: String?) = maxOf(label?.let { w(it, labelStyle) } ?: 0.dp, upsetW, race?.let { w(it, boldLabel) + 12.dp } ?: 0.dp)
+                val shortRace = raceFull?.replace("Division race", "Div race")
+                val (matchupShown, raceText) = when {
+                    widthOf(matchup, raceFull) <= free || (matchup == null && raceFull == null) -> matchup to raceFull
+                    widthOf(matchup, shortRace) <= free -> matchup to shortRace
+                    raceFull != null -> null to shortRace
+                    else -> matchup to null
                 }
-                if (middle) {
-                    Column(
-                        Modifier.align(Alignment.CenterEnd).padding(end = scoreW + if (scoreW > 0.dp) 8.dp else 0.dp),
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        if (upsetLevel != null) UpsetTag(level = upsetLevel)
-                        if (matchup != null) MatchupLabel(matchup)
+                val contentW = widthOf(matchupShown, raceText)
+                val middle = matchupShown != null || upsetLevel != null || raceText != null
+                // Right-aligned beside the scores, as wide as its content (tags centred over the label).
+                val colW = contentW
+                val nameRoom = colW + 6.dp + (scoreGap - 8.dp - scoreW)
+                Box {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        TeamLine(game.away, game, game.away.id in favoriteIds, reserve = if (middle) nameRoom else 0.dp)
+                        TeamLine(game.home, game, game.home.id in favoriteIds, reserve = if (middle) nameRoom else 0.dp)
+                    }
+                    if (middle) {
+                        Column(
+                            Modifier.align(Alignment.CenterEnd).padding(end = scoreGap).width(colW),
+                            horizontalAlignment = Alignment.End,   // everything right-aligned against the scores
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (upsetLevel != null) UpsetTag(level = upsetLevel)
+                            if (matchupShown != null) MatchupLabel(matchupShown)
+                            if (raceText != null) DivisionRaceTag(raceText)
+                        }
                     }
                 }
             }
@@ -227,7 +264,11 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
         // The heartbeat on top, always with its word (resting is a wordless flatline). The Upset tag
         // lives beside the scores, so every card keeps the same height.
         val excite = LocalExcitement.current[game.id]
-        if (excite != null) {
+        // No tag below Tense: half its space above the clock and half below, so the clock sits
+        // centred and the card keeps the same height as one with a tag.
+        val quiet = excite == com.scorecheck.app.data.ExciteLevel.RESTING
+        if (quiet) Spacer(Modifier.height(8.dp))
+        if (excite != null && !quiet) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.padding(bottom = 1.dp),
@@ -284,6 +325,7 @@ private fun StatusColumn(game: Game, showField: Boolean, modifier: Modifier = Mo
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (quiet) Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -324,3 +366,4 @@ internal fun fitSituation(text: String, fits: (String) -> Boolean): String {
     if (fits(short)) return short
     return "${down.replace(" & ", "&")} ${team.take(2)} $yard"
 }
+

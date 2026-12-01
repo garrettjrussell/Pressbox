@@ -1,6 +1,7 @@
 package com.scorecheck.app.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -63,15 +64,45 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
      * weight. College uses the scoreboard's own conference-game flag instead, so it's empty there.
      * Fetched at most once a day per league and kept in memory.
      */
-    open suspend fun divisions(): Map<String, String> {
-        if (league == League.COLLEGE_FOOTBALL || league == League.COLLEGE_BASKETBALL) return emptyMap()
-        divisionCache[league]?.let { (at, map) -> if (System.currentTimeMillis() - at < DAY_MS) return map }
+    open suspend fun divisions(): Map<String, String> = divisionStandings().first
+
+    /**
+     * Teams in their division's race: leading it, or within 1 game of the lead, and not eliminated.
+     * A division game involving one matters whatever the records (the excitement heartbeat).
+     */
+    open suspend fun divisionRace(): Set<String> = divisionStandings().second
+
+    private suspend fun divisionStandings(): Pair<Map<String, String>, Set<String>> {
+        if (league == League.COLLEGE_FOOTBALL || league == League.COLLEGE_BASKETBALL) return emptyMap<String, String>() to conferenceRace()
+        divisionCache[league]?.let { (at, v) -> if (System.currentTimeMillis() - at < DAY_MS) return v }
         return withContext(Dispatchers.IO) {
             val level = if (league == League.MLS) "" else "?level=3"
             val groups = StandingsParser.parse(get("$STANDINGS_BASE/${league.sportPath}/standings$level"))
-            groups.flatMap { g -> g.rows.map { it.teamId to g.name } }.toMap()
-                .also { divisionCache[league] = System.currentTimeMillis() to it }
+            val names = groups.flatMap { g -> g.rows.map { it.teamId to g.name } }.toMap()
+            (names to divisionRaceOf(groups)).also { divisionCache[league] = System.currentTimeMillis() to it }
         }
+    }
+
+    /**
+     * College: teams in their conference race, from each conference's standings: leading it (or
+     * its division) or within one conference loss of the leader, not eliminated, once the leader
+     * has played [League.conferenceRaceFrom] conference games. Fetched at most once a day.
+     */
+    private suspend fun conferenceRace(): Set<String> {
+        conferenceRaceCache[league]?.let { (at, v) -> if (System.currentTimeMillis() - at < DAY_MS) return v }
+        val confs = league.conferences.filter { it.id != null && it.id != league.defaultConference.id && !it.name.contains("Independent") }
+        val groups = kotlinx.coroutines.coroutineScope {
+            confs.map { c -> async { runCatching { standings(c.id) }.getOrNull().orEmpty() } }.map { it.await() }.flatten()
+        }
+        return conferenceRaceOf(groups, if (league == League.COLLEGE_FOOTBALL) 5 else 8)
+            .also { conferenceRaceCache[league] = System.currentTimeMillis() to it }
+    }
+
+    /** College football: the CFP committee's ranking, team id → rank; empty until it's out. */
+    open suspend fun playoffRanks(): Map<String, Int> {
+        if (league != League.COLLEGE_FOOTBALL) return emptyMap()
+        return rankings().firstOrNull { it.name.contains("Playoff", ignoreCase = true) }
+            ?.ranks?.associate { it.teamId to it.rank }.orEmpty()
     }
 
     /** Polls (college only): AP, Coaches, and the CFP committee's ranking once it's out. */
@@ -116,6 +147,30 @@ open class ScoresRepository(private val league: League = League.COLLEGE_FOOTBALL
         private const val BASE = "https://site.api.espn.com/apis/site/v2/sports"
         private const val STANDINGS_BASE = "https://site.api.espn.com/apis/v2/sports"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
-        private val divisionCache = java.util.concurrent.ConcurrentHashMap<League, Pair<Long, Map<String, String>>>()
+        private val divisionCache = java.util.concurrent.ConcurrentHashMap<League, Pair<Long, Pair<Map<String, String>, Set<String>>>>()
+        private val conferenceRaceCache = java.util.concurrent.ConcurrentHashMap<League, Pair<Long, Set<String>>>()
+
+        /**
+         * Conference race from conference standings: in each table, the fewest conference losses
+         * ("vsconf" W-L) and everyone within one of it, minus the eliminated ("e"). Nothing until the
+         * leader has played [minGames] conference games (too early to call).
+         */
+        internal fun conferenceRaceOf(groups: List<StandingsGroup>, minGames: Int): Set<String> = groups.flatMap { g ->
+            val recs = g.rows.mapNotNull { r ->
+                val p = r.stats["vsconf"]?.split("-")?.mapNotNull { it.trim().toIntOrNull() } ?: return@mapNotNull null
+                if (p.size < 2) null else Triple(r, p[0], p[1])
+            }
+            val leader = recs.minByOrNull { it.third } ?: return@flatMap emptyList()
+            if (leader.second + leader.third < minGames) return@flatMap emptyList()
+            recs.filter { it.third <= leader.third + 1 && it.first.clincher != "e" }.map { it.first.teamId }
+        }.toSet()
+
+        /** Leaders and teams within a game of them ("gamesbehind" "-" or a number), minus the eliminated ("e"). */
+        internal fun divisionRaceOf(groups: List<StandingsGroup>): Set<String> = groups.flatMap { g ->
+            g.rows.filter { r ->
+                val gb = r.stats["gamesbehind"]?.let { if (it.trim() == "-") 0.0 else it.toDoubleOrNull() } ?: return@filter false
+                gb <= 1.0 && r.clincher != "e"
+            }.map { it.teamId }
+        }.toSet()
     }
 }

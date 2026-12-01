@@ -715,9 +715,10 @@ private fun ScoreHeader(game: Game, favoriteIds: Set<String>, onToggleFavorite: 
         }
         // The heartbeat (and why), upset and matchup type, between the status and the venue.
         val badges = LocalDetailBadges.current
-        if (badges.excitement != null || badges.matchupLabel != null || badges.upsetLevel != null) {
+        val showsExcitement = badges.excitement != null && badges.excitement.level != com.scorecheck.app.data.ExciteLevel.RESTING
+        if (showsExcitement || badges.matchupLabel != null || badges.upsetLevel != null) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                badges.excitement?.let {
+                badges.excitement?.takeIf { it.level != com.scorecheck.app.data.ExciteLevel.RESTING }?.let {
                     com.scorecheck.app.ui.components.ExciteTag(it.level)
                     Spacer(Modifier.width(6.dp))
                 }

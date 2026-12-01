@@ -115,6 +115,12 @@ class ScoresViewModel(
     /** Team → division/conference (pros), for the matchup labels. */
     private val _divisions = MutableStateFlow<Map<String, String>>(emptyMap())
     val divisions: StateFlow<Map<String, String>> = _divisions.asStateFlow()
+    /** Teams in their division race (leading or within a game), for the heartbeat. */
+    private val _divisionRace = MutableStateFlow<Set<String>>(emptySet())
+    val divisionRace: StateFlow<Set<String>> = _divisionRace.asStateFlow()
+    /** College football: the CFP committee's ranking (team id → rank), for the playoff picture. */
+    private val _playoffRanks = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val playoffRanks: StateFlow<Map<String, Int>> = _playoffRanks.asStateFlow()
     private var divisionsLoaded = false
 
     /**
@@ -366,6 +372,12 @@ class ScoresViewModel(
         divisionsLoaded = true
         kotlinx.coroutines.withTimeoutOrNull(6_000) { runCatching { repo.divisions() }.getOrNull() }
             ?.let { _divisions.value = it }
+        // College asks each conference for its standings, so give it longer.
+        kotlinx.coroutines.withTimeoutOrNull(if (league == League.COLLEGE_FOOTBALL || league == League.COLLEGE_BASKETBALL) 20_000 else 6_000) {
+            runCatching { repo.divisionRace() }.getOrNull()
+        }?.let { _divisionRace.value = it }
+        if (league == League.COLLEGE_FOOTBALL) kotlinx.coroutines.withTimeoutOrNull(6_000) { runCatching { repo.playoffRanks() }.getOrNull() }
+            ?.let { _playoffRanks.value = it }
     }
 
     /**

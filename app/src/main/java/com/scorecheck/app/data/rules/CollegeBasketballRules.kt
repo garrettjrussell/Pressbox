@@ -27,10 +27,11 @@ object CollegeBasketballRules : SportRules(League.COLLEGE_BASKETBALL) {
     override val defensivePace = 120.0
     override val defensiveMargin = 5
     override val comebackDeficit = 12
+    /** A comeback under way: 15 down, now within 3. */
+    override val rallyDeficit = 15
+    override val rallyWithin = 3
     /** Two possessions in the final 2 minutes. */
     override val crunchFrom = 38.0 / 40.0
-    /** The underdog up 6 or less in the last 8 minutes: Nail-biter. */
-    override val upsetNailFrom = 32.0 / 40.0
     /** Tied in the last 10 minutes. */
     override val tiedLateFrom = 0.75
     /** The last 5 minutes. */

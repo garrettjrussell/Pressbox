@@ -17,24 +17,30 @@ import kotlin.math.abs
  *
  * Excitement (live games only; every live game has a heartbeat, resting unless one of these fits):
  *  - Seesaw: lead changes ([seesawAt]: Tense, Racing, Nail-biter) while within [closeMargin].
- *  - Shootout: the trailing team scoring at a full-game pace of [shootoutPace] while within
- *    [closeMargin] (Nail-biter also needs [shootoutNailMargin] or less). Blowouts never count,
+ *  - Shootout: a team past [highScore] and the trailing team scoring at a full-game pace of
+ *    [shootoutPace] while within [closeMargin] (Nail-biter also needs [shootoutNailMargin] or less). Blowouts never count,
  *    because the trailing team's score is what's measured.
  *  - Defensive battle: [defensiveEligible] teams (college: both ranked) combining for at most
  *    [defensivePace] per full game, within [defensiveMargin], from [defensiveFrom] on.
- *  - Comeback: a team erased a [comebackDeficit] deficit (tied or ahead now): Racing.
+ *  - Comeback: a team erased a [comebackDeficit] deficit (tied or ahead now), or is within
+ *    [rallyWithin] after being [rallyDeficit] down. In a weighted game within one score that's the
+ *    Comeback level (alongside Shootout, and winning over it); otherwise Tense.
  *  - Tied from [tiedLateFrom] on (the 4th quarter): at least Tense.
  *  - Overtime: Nail-biter.
  *  - Tense or better and within [lateNailMargin] from [lateNailFrom] (the last 8 minutes): Nail-biter.
  *  - Close in the final couple of minutes ([crunchFrom], within [closeMargin]): Nail-biter.
  *  - Matchup weight ([matchupTier], or a conference/division game): Tense while within one score,
  *    from kickoff; Racing once a team passes [highScore] and it's still within one score (Nail-biter
- *    in the 4th); a wider margin drops it back. Two losing teams: a level less.
- *  - Seesaws, defensive battles and comebacks are Tense; shootouts and red upsets can be Racing.
+ *    in the 4th); a wider margin drops it back. A conference/division game only counts when
+ *    someone in it is winning.
+ *  - Division race: a division game with a team leading it or within a game counts as weighted,
+ *    whatever the records (not a bad matchup).
+ *  - Bad matchup (both teams .500 or worse): flat, except overtime or a one-score finish in the
+ *    last 2 minutes, and then only Tense.
+ *  - Seesaws, defensive battles and comebacks are Tense; high-scoring games can be Shootouts.
  *  - Margin past [coolOffMargin]: back to resting (not in overtime).
  *  - Nail-biter only from [nailBiterFrom] (the 4th quarter) or in overtime; before, Racing at most.
- *  - A live upset: orange at least Tense, red at least Racing, whatever else; red within
- *    [upsetNailMargin] from [upsetNailFrom] on (the last 8 minutes in football): Nail-biter.
+ *  - Upsets don't move the heartbeat: the Upset tag says that on its own.
  *
  * Lead changes and comebacks come from the game feed's scoring plays (every score, in order),
  * or from the period-by-period line score when the feed hasn't loaded.
@@ -70,9 +76,6 @@ abstract class SportRules(val league: League) {
     /** Who a defensive battle is worth watching between: both ranked by default. */
     open fun defensiveEligible(game: Game): Boolean = game.away.rank != null && game.home.rank != null
 
-    /** The underdog leading by at most [upsetNailMargin] from here on is a Nail-biter. */
-    abstract val upsetNailFrom: Double
-    open val upsetNailMargin: Int get() = closeMargin
 
     /** A Tense-or-better game within [lateNailMargin] from [lateNailFrom] on (the final 8 minutes): Nail-biter. */
     abstract val lateNailFrom: Double
@@ -97,6 +100,10 @@ abstract class SportRules(val league: League) {
     open val goodPct = 0.6
 
     abstract val comebackDeficit: Int
+    /** A comeback under way: back from this far down... */
+    abstract val rallyDeficit: Int
+    /** ...to within this. */
+    abstract val rallyWithin: Int
     /** The last few minutes: close games here get a level more. */
     abstract val finalStretch: Double
     /** Beyond this margin the heartbeat rests. */
@@ -106,7 +113,7 @@ abstract class SportRules(val league: League) {
      * The heartbeat for a live game (null for any other). [timeline]: the score after each
      * scoring play, in order (away, home), from the game feed; null to use the line score.
      */
-    /** How strong the matchup is: 2 heavyweights, 1 good (ranked or winning), 0 ordinary, -1 both losing. */
+    /** How strong the matchup is: 2 heavyweights, 1 good (ranked or winning), 0 ordinary, -1 both .500 or worse. */
     fun matchupTier(game: Game): Int {
         val ra = game.away.rank
         val rh = game.home.rank
@@ -116,12 +123,20 @@ abstract class SportRules(val league: League) {
         if (pa != null && ph != null) {
             if (pa >= heavyweightPct && ph >= heavyweightPct) return 2
             if (pa >= goodPct && ph >= goodPct) return 1
-            if (pa < 0.5 && ph < 0.5) return -1
+            if (pa <= 0.5 && ph <= 0.5) return -1          // both .500 or worse: a bad matchup
         }
         return 0
     }
 
-    fun excitement(game: Game, timeline: List<Pair<Int, Int>>? = null, divisions: Map<String, String> = emptyMap()): Excitement? {
+    fun excitement(
+        game: Game,
+        timeline: List<Pair<Int, Int>>? = null,
+        divisions: Map<String, String> = emptyMap(),
+        /** Teams leading their division (college: conference) or within a game of it: a division game with one matters. */
+        race: Set<String> = emptySet(),
+        /** College football's playoff picture: a game with a team in it matters. */
+        playoff: com.scorecheck.app.data.Playoff = com.scorecheck.app.data.Playoff.NONE,
+    ): Excitement? {
         if (game.state != GameState.LIVE) return null
         val a = game.away.score?.toIntOrNull() ?: return null
         val h = game.home.score?.toIntOrNull() ?: return null
@@ -138,11 +153,12 @@ abstract class SportRules(val league: League) {
         // Most things make a game Tense; Racing is for high-scoring games (and red upsets).
         if (margin <= closeMargin && changes >= seesawAt[0]) found += ExciteLevel.TENSE to "Seesaw · $changes lead changes"
 
-        if (margin <= closeMargin && p >= shootoutFrom) {
+        // A real shootout: a team actually past [highScore] (not just two early scores on a fast pace).
+        if (margin <= closeMargin && p >= shootoutFrom && maxOf(a, h) > highScore) {
             val trailingPace = minOf(a, h) / pace
             levelFor(trailingPace, shootoutPace.toList())?.let {
                 val level = if (it == ExciteLevel.NAIL_BITER && margin > shootoutNailMargin) ExciteLevel.RACING else it
-                found += level to "Shootout"
+                found += level to "Scoring pace"
             }
         }
 
@@ -167,11 +183,26 @@ abstract class SportRules(val league: League) {
         // A weighted game (good or heavyweight teams, or a conference/division game) is Tense while
         // it's within one score, from kickoff; Racing once a team has scored over [highScore] and
         // it's still within one score (a Nail-biter in the 4th). A wider margin drops it back.
-        val tier = matchupTier(game)
-        val crunch = p >= crunchFrom && margin <= closeMargin
-        if (tier < 0 && !ot && !crunch && level > ExciteLevel.RESTING) level = ExciteLevel.entries[level.ordinal - 1]
         val label = matchupLabel(game, divisions)
-        val weighted = tier > 0 || (tier == 0 && label != null)
+        // A division game with the division lead at stake counts, whatever the records.
+        val divisionRace = label != null && (game.away.id in race || game.home.id in race)
+        val playoffStatus = playoff.statusOf(game)
+        val tier = matchupTier(game).let { if ((divisionRace || playoffStatus != null) && it < 0) 0 else it }
+        val crunch = p >= crunchFrom && margin <= closeMargin
+        if (tier < 0 && !ot && !crunch && level > ExciteLevel.RESTING) level = when (level) {
+            ExciteLevel.NAIL_BITER -> ExciteLevel.RACING
+            ExciteLevel.COMEBACK, ExciteLevel.RACING -> ExciteLevel.TENSE
+            else -> ExciteLevel.RESTING
+        }
+        // Both teams have to be respectable (ranked, or .500 or better) for anything below to weigh in:
+        // a great team against a bad one isn't a big game.
+        fun respectable(t: TeamScore) = t.rank != null || (winPct(t.record) ?: 0.0) >= 0.5
+        fun top(t: TeamScore) = t.rank != null || (winPct(t.record) ?: 0.0) >= heavyweightPct
+        val bothRespectable = respectable(game.away) && respectable(game.home)
+        // A top team (ranked, or a pro team winning [heavyweightPct]) against a respectable one...
+        val topTeam = bothRespectable && (top(game.away) || top(game.home))
+        // ...or a conference/division game between two respectable teams.
+        val weighted = tier > 0 || divisionRace || playoffStatus != null || (tier == 0 && ((label != null && bothRespectable) || topTeam))
         if (weighted && margin <= closeMargin) {
             val high = maxOf(a, h) > highScore
             val floor = when {
@@ -180,36 +211,42 @@ abstract class SportRules(val league: League) {
                 else -> ExciteLevel.TENSE
             }
             if (level < floor) level = floor
-            found += floor to when { high -> "High-scoring and close"; tier == 2 -> "Heavyweight matchup"; tier == 1 -> "Quality matchup"; else -> label ?: "Rivals" }
+            found += floor to when {
+                high -> "High-scoring and close"
+                playoffStatus == com.scorecheck.app.data.Playoff.Status.BUBBLE -> "CFP bubble"
+                playoffStatus != null -> "Playoff race"
+                divisionRace -> if (league == League.COLLEGE_FOOTBALL || league == League.COLLEGE_BASKETBALL) "Conf race" else "Division race"
+                tier == 2 -> "Heavyweight matchup"
+                tier == 1 -> "Quality matchup"; label != null -> label; else -> "Top team in a close game"
+            }
             if (tier > 0 && high) found += ExciteLevel.TENSE to if (tier == 2) "Heavyweight matchup" else "Quality matchup"
             if (label != null) found += ExciteLevel.TENSE to label
         }
+        // Nail-biters belong to the 4th quarter (and overtime): earlier, Racing at most.
+        if (level == ExciteLevel.NAIL_BITER && p < nailBiterFrom && !ot) level = ExciteLevel.RACING
+        // Comeback: in a weighted game, a team back from [comebackDeficit] down to tied or ahead, or
+        // from [rallyDeficit] down to within [rallyWithin], while it's within one score. Wins over Shootout.
+        if (weighted && margin <= closeMargin && level < ExciteLevel.COMEBACK) {
+            val rally = rally(tl)
+            if (comeback >= comebackDeficit || rally >= rallyDeficit) {
+                level = ExciteLevel.COMEBACK
+                found += ExciteLevel.COMEBACK to "Comeback from ${maxOf(comeback, rally)} down"
+            }
+        }
         if (!ot && margin > coolOffMargin) level = ExciteLevel.RESTING
-        // An upset on is always exciting: orange (the favorite tied or barely ahead) at least Tense,
-        // red (the underdog leading) at least Racing, however lopsided.
-        val upset = upsetLevel(game)
-        val fav = favorite(game)
-        val underdogLead = if (fav == null) 0 else if (fav === game.away) h - a else a - h
-        val upsetFloor = when {
-            upset == null -> null
-            // The underdog ahead by a little with the end in sight: a Nail-biter.
-            underdogLead in 1..upsetNailMargin && p >= upsetNailFrom -> ExciteLevel.NAIL_BITER to "Upset brewing"
-            upset == UpsetLevel.ON -> ExciteLevel.RACING to "Upset brewing"
-            upset == UpsetLevel.CLOSE -> ExciteLevel.TENSE to "Upset watch"
-            else -> null
-        }
-        if (upsetFloor != null) {
-            found += upsetFloor
-            if (level < upsetFloor.first) level = upsetFloor.first
-        }
         // Anything exciting that's still within [lateNailMargin] in the last stretch ([lateNailFrom]:
         // the final 8 minutes) is a Nail-biter.
         if (level >= ExciteLevel.TENSE && p >= lateNailFrom && margin <= lateNailMargin && level < ExciteLevel.NAIL_BITER) {
             level = ExciteLevel.NAIL_BITER
             found += ExciteLevel.NAIL_BITER to "Close finish"
         }
-        // Nail-biters belong to the 4th quarter (and overtime): earlier, Racing at most.
-        if (level == ExciteLevel.NAIL_BITER && p < nailBiterFrom && !ot) level = ExciteLevel.RACING
+        // A bad matchup (both teams .500 or worse) is rated very low: flat, except overtime or a
+        // one-score finish in the last 2 minutes, and even then only Tense.
+        if (tier < 0) {
+            level = if (ot || crunch) ExciteLevel.TENSE else ExciteLevel.RESTING
+            found.removeAll { true }
+            if (ot) found += ExciteLevel.TENSE to overtimeLabel else if (crunch) found += ExciteLevel.TENSE to "Close finish"
+        }
         val reasons = if (level == ExciteLevel.RESTING) emptyList()
             else found.sortedByDescending { it.first }.map { it.second }.distinct()
         return Excitement(level, reasons)
@@ -248,6 +285,14 @@ abstract class SportRules(val league: League) {
             state = now
         }
         return changes
+    }
+
+    /** The trailing team's worst deficit, when it's now within [rallyWithin] (a comeback under way); 0 otherwise. */
+    fun rally(timeline: List<Pair<Int, Int>>): Int {
+        val (a, h) = timeline.lastOrNull() ?: return 0
+        if (a == h || abs(a - h) > rallyWithin) return 0
+        return if (a < h) timeline.maxOf { it.second - it.first }.coerceAtLeast(0)
+            else timeline.maxOf { it.first - it.second }.coerceAtLeast(0)
     }
 
     /** The biggest deficit a team has come back from to be tied or ahead now; 0 for none. */
