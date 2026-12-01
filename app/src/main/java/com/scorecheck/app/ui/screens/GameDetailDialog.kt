@@ -234,6 +234,11 @@ internal fun SwipeAwayCardDialog(
      * long list, like standings, so scrolling can't throw the card away by accident.
      */
     dragZone: Dp? = null,
+    /** The card's widest and tallest (as a share of the screen). */
+    maxCardWidth: Dp = 600.dp,
+    maxHeightFraction: Float = 0.9f,
+    /** Blur whatever is behind the card (Android 12+; older phones just dim it). */
+    blurBehind: Boolean = false,
     card: @Composable (dismiss: () -> Unit, modifier: Modifier) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -266,6 +271,10 @@ internal fun SwipeAwayCardDialog(
             dialogWindow ?: return@LaunchedEffect
             dialogWindow.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             dialogWindow.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            if (blurBehind && android.os.Build.VERSION.SDK_INT >= 31) {
+                dialogWindow.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                dialogWindow.attributes = dialogWindow.attributes.apply { blurBehindRadius = BLUR_BEHIND_RADIUS }
+            }
             // Dialogs get their own window, so ask it for the high refresh rate too.
             activityWindow?.let { aw ->
                 dialogWindow.attributes = dialogWindow.attributes.apply {
@@ -292,10 +301,10 @@ internal fun SwipeAwayCardDialog(
                 Modifier
                     // Narrow side margins so the card uses nearly the full width of a phone.
                     .padding(horizontal = 8.dp, vertical = 16.dp)
-                    .widthIn(max = 600.dp)
+                    .widthIn(max = maxCardWidth)
                     .fillMaxWidth()
                     // Shrink to fit short content (e.g. upcoming games), up to 90% of the screen.
-                    .heightIn(max = maxHeight * 0.9f)
+                    .heightIn(max = maxHeight * maxHeightFraction)
                     // Drag handling sits outside graphicsLayer so it measures finger movement in screen
                     // space; inside, positions would shift as the card moves with the finger.
                     .pointerInput(swipe) {
@@ -1093,3 +1102,6 @@ private fun SeeAllPlayers(detail: GameDetail) {
     }
     if (open) PlayerStatsDialog(detail.game, detail.playerStats) { open = false }
 }
+
+/** How far the window behind a blurred card is blurred, in pixels. */
+private const val BLUR_BEHIND_RADIUS = 64

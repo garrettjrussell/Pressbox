@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import com.scorecheck.app.ui.screens.GameDetailCard
 import androidx.compose.foundation.layout.PaddingValues
@@ -302,7 +303,7 @@ class ScreenshotTest {
     }
 
     /** The full player stats card: NFL (a table per category) and NBA (one box score). */
-    @Config(qualifiers = "w400dp-h900dp-xhdpi")
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun playerStatsNfl() = playerStatsShot("players_nfl.json", "player_stats_nfl")
 
     @Config(qualifiers = "w400dp-h900dp-xhdpi")
@@ -321,10 +322,10 @@ class ScreenshotTest {
     }
 
     /** The player card, from a player's ESPN page. */
-    @Config(qualifiers = "w400dp-h1000dp-xhdpi")
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun playerCardNba() = playerCardShot("athlete_nba", "player_card_nba")
 
-    @Config(qualifiers = "w400dp-h1000dp-xhdpi")
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
     @Test fun playerCardNfl() = playerCardShot("athlete_nfl", "player_card_nfl")
 
     private fun playerCardShot(base: String, name: String) {
@@ -332,8 +333,10 @@ class ScreenshotTest {
         val fallback = com.scorecheck.app.data.PlayerStatRow(profile.name, null, emptyList())
         compose.setContent {
             PressboxTheme(mode = ThemeMode.PRESS_BOX) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
-                    com.scorecheck.app.ui.screens.PlayerCard(Result.success(profile), fallback, onClose = {}, modifier = Modifier.fillMaxWidth().heightIn(max = 960.dp))
+                // On a key colour, at the card's real size (330dp wide, 70% of the screen tall), so the
+                // preview can lay it over a blurred screen.
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFFF00FF)), contentAlignment = Alignment.Center) {
+                    com.scorecheck.app.ui.screens.PlayerCard(Result.success(profile), fallback, onClose = {}, modifier = Modifier.width(330.dp).heightIn(max = 600.dp))
                 }
             }
         }

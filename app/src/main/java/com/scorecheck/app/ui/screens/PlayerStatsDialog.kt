@@ -175,6 +175,8 @@ internal fun StatTable(
     onRowClick: ((com.scorecheck.app.data.PlayerStatRow) -> Unit)? = null,
     /** A small picture beside each name (headshots; opponents' logos in a game log). */
     photos: Boolean = true,
+    nameWidth: androidx.compose.ui.unit.Dp = NAME_WIDTH,
+    compact: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -188,6 +190,7 @@ internal fun StatTable(
         }
     }
     val scroll = rememberScrollState()
+    val rowH = if (compact) 24.dp else ROW_HEIGHT
     Column(Modifier.padding(top = 14.dp)) {
         Row(Modifier.padding(start = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(3.dp).height(14.dp).background(accent, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
@@ -195,11 +198,11 @@ internal fun StatTable(
         }
         Row {
             // Names, pinned.
-            Column(Modifier.width(NAME_WIDTH)) {
-                Box(Modifier.height(ROW_HEIGHT))
+            Column(Modifier.width(nameWidth)) {
+                Box(Modifier.height(rowH))
                 table.rows.forEachIndexed { i, r ->
                     Row(
-                        Modifier.fillMaxWidth().height(ROW_HEIGHT).then(
+                        Modifier.fillMaxWidth().height(rowH).then(
                             if (i % 2 == 0) Modifier.background(accent.copy(alpha = 0.07f)) else Modifier,
                         ).then(
                             if (onRowClick != null && r.athleteId != null) Modifier.clickable { onRowClick(r) } else Modifier,
@@ -235,7 +238,7 @@ internal fun StatTable(
             }
             // Stats, scrolling sideways as one.
             Column(Modifier.weight(1f).horizontalScroll(scroll).padding(end = 12.dp)) {
-                Row(Modifier.height(ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.height(rowH), verticalAlignment = Alignment.CenterVertically) {
                     table.labels.forEachIndexed { c, label ->
                         Text(label, style = style, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(widths[c]))
@@ -243,7 +246,7 @@ internal fun StatTable(
                 }
                 table.rows.forEachIndexed { i, r ->
                     Row(
-                        Modifier.height(ROW_HEIGHT).then(
+                        Modifier.height(rowH).then(
                             if (i % 2 == 0) Modifier.background(accent.copy(alpha = 0.07f)) else Modifier,
                         ),
                         verticalAlignment = Alignment.CenterVertically,
@@ -276,7 +279,7 @@ fun PlayerCardDialog(
     val result by androidx.compose.runtime.produceState<Result<com.scorecheck.app.data.PlayerProfile>?>(null, athleteId) {
         value = runCatching { loader(athleteId) }
     }
-    SwipeAwayCardDialog(onDismiss = onDismiss, dragZone = 200.dp) { dismiss, modifier ->
+    SwipeAwayCardDialog(onDismiss = onDismiss, dragZone = 120.dp, maxCardWidth = 330.dp, maxHeightFraction = 0.7f, blurBehind = true) { dismiss, modifier ->
         PlayerCard(result, fallback, dismiss, modifier)
     }
 }
@@ -293,23 +296,23 @@ fun PlayerCard(
         com.scorecheck.app.ui.components.TeamColors.candidates(profile?.teamColor, profile?.teamAltColor).firstOrNull()
     } ?: MaterialTheme.colorScheme.onSurfaceVariant
     ElevatedCard(modifier, colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 18.dp)) {
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
             item {
-                // Header: photo with the team logo, name, number and position, on the team's colour.
+                // Header: photo with the team badge beside the name, on the team's colour.
                 Box(
                     Modifier.fillMaxWidth().background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(color.copy(alpha = 0.45f), androidx.compose.ui.graphics.Color.Transparent)),
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(color.copy(alpha = 0.45f), androidx.compose.ui.graphics.Color.Transparent)),
                     ),
                 ) {
                     profile?.teamLogo?.let {
-                        com.scorecheck.app.ui.components.TeamLogo(it, 120.dp, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).alpha(0.18f))
+                        com.scorecheck.app.ui.components.TeamLogo(it, 72.dp, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).alpha(0.18f))
                     }
-                    Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 36.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box {
                             Box(
-                                Modifier.size(104.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                Modifier.size(60.dp).clip(androidx.compose.foundation.shape.CircleShape)
                                     .background(color.copy(alpha = 0.25f))
-                                    .border(2.dp, color, androidx.compose.foundation.shape.CircleShape),
+                                    .border(1.5.dp, color, androidx.compose.foundation.shape.CircleShape),
                             ) {
                                 (profile?.headshot ?: fallback.headshot)?.let {
                                     coil3.compose.AsyncImage(it, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize())
@@ -317,70 +320,81 @@ fun PlayerCard(
                             }
                             profile?.teamLogo?.let {
                                 Box(
-                                    Modifier.align(Alignment.BottomEnd).size(34.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(4.dp),
-                                ) { com.scorecheck.app.ui.components.TeamLogo(it, 26.dp) }
+                                    Modifier.align(Alignment.BottomEnd).size(22.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
+                                ) { com.scorecheck.app.ui.components.TeamLogo(it, 16.dp) }
                             }
                         }
-                        Text(
-                            profile?.name ?: fallback.name,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 10.dp),
-                        )
-                        Text(
-                            listOfNotNull(profile?.subtitle?.ifBlank { null } ?: fallback.detail, profile?.teamName).joinToString(" · "),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(
+                                profile?.name ?: fallback.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                listOfNotNull(profile?.subtitle?.ifBlank { null } ?: fallback.detail, profile?.teamName).joinToString(" · "),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                            )
+                        }
                     }
-                    IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart)) { Icon(Icons.Filled.Close, contentDescription = "Close") }
+                    IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).size(36.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", modifier = Modifier.size(18.dp))
+                    }
                 }
             }
             when {
                 result == null -> item {
-                    Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+                    Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                     }
                 }
                 profile == null -> item {
                     Text(
                         "Couldn't load this player's page.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
                         textAlign = TextAlign.Center,
                     )
                 }
                 else -> {
-                    // Headline numbers: big figures in the team's colour.
+                    // Headline numbers: small tiles in the team's colour.
                     if (profile.headline.isNotEmpty()) item {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             profile.headline.forEach { (label, value) ->
                                 Column(
-                                    Modifier.weight(1f).background(color.copy(alpha = 0.14f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).padding(vertical = 8.dp),
+                                    Modifier.weight(1f).background(color.copy(alpha = 0.14f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(label, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.SemiBold)
+                                    Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                                    Text(label, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
                     }
-                    // Bio.
+                    // Bio: two columns, label over value.
                     if (profile.bio.isNotEmpty()) item {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            profile.bio.forEach { (k, v) ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                                    Text(k, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(96.dp))
-                                    Text(v, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            profile.bio.chunked(2).forEach { pair ->
+                                Row(Modifier.fillMaxWidth()) {
+                                    pair.forEach { (k, v) ->
+                                        Column(Modifier.weight(1f)) {
+                                            Text(k, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(v, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                    if (pair.size == 1) Box(Modifier.weight(1f))
                                 }
                             }
                         }
                     }
-                    profile.seasonStats?.let { t -> item { StatTable(t, color, photos = false) } }
-                    profile.recentGames?.let { t -> item { StatTable(t, color) } }
+                    profile.seasonStats?.let { t -> item { StatTable(t, color, photos = false, nameWidth = 116.dp, compact = true) } }
+                    profile.recentGames?.let { t -> item { StatTable(t, color, nameWidth = 128.dp, compact = true) } }
                 }
             }
         }
